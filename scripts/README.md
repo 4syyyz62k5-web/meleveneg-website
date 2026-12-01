@@ -98,8 +98,111 @@ either scraper above.
 python scripts/nawy_map_compounds.py
 ```
 
-## Note on the on-page import help text
+## nawy_refresh.py — refreshing everything that is already live
 
-`/admin/import`'s own help text (`templates/admin/import.html`) is stale — it's missing the
-`location` and `is_launch` columns that `app.py`'s import routes actually read. This script's column
-order matches what the code actually does, not that help text.
+The scrapers above were built for a first import. Uploading their output a second time does not
+update anything: `/admin/import` would create each compound again at `<slug>-2` and stack the new
+units on top of the old ones. `nawy_refresh.py` is the refresh path, together with two switches on
+`/admin/import`.
+
+```bash
+python scripts/nawy_refresh.py                   # count only -- SCRAPES NOTHING
+python scripts/nawy_refresh.py --plan            # the same, said explicitly
+python scripts/nawy_refresh.py --run             # scrape: existing, then new
+python scripts/nawy_refresh.py --run --only existing   # refresh what is on the site
+python scripts/nawy_refresh.py --run --only new        # compounds nawy.com has and the site doesn't
+python scripts/nawy_refresh.py --run --limit 20   # a small trial run
+python scripts/nawy_refresh.py --build-only      # rebuild the CSVs from what is already scraped
+```
+
+It reads the live compounds from the site's own `/api/public/compounds`, discovers every nawy.com
+compound (same `map` call as `nawy_map_compounds.py`; it reuses `all_compound_urls_top_level.txt`
+if that file exists — pass `--remap` to rediscover), scrapes each with the same `crawl_compound()`
+as `nawy_to_csv.py`, and matches each result to a live compound by name **and** developer.
+
+It is resumable. Each compound is appended to `scripts/output/refresh/state.jsonl` as it finishes;
+a re-run skips what is there, retries what failed, and Ctrl-C still builds the CSVs from everything
+scraped so far. It stops by itself on a Firecrawl 402 (out of credits) or five failures in a row.
+
+Output, all in `scripts/output/refresh/`:
+
+| File | What it is | Upload |
+|---|---|---|
+| `compounds_update.csv` | existing compounds, with their **live** slug | Step 1, **Update existing compounds** ticked |
+| `units_update.csv` | their fresh units | Step 2, **Replace existing units** ticked |
+| `compounds_new.csv` | compounds not on the site yet, that have Primary units | Step 1 |
+| `units_new.csv` | their units | Step 2 |
+| `compounds_new_staging.csv` | the new compounds + `about_text_raw`, to write descriptions from | — |
+| `compounds_new_no_units.csv` | new compounds with no Primary units | not as-is |
+| `held_for_review.csv` | existing compounds whose units were **not** refreshed, and why | — |
+| `not_on_nawy.csv` | live compounds no scraped page matched | — |
+| `excluded_units.csv` | every unit NOT imported — Resale, Nawy Now, and anything with no listing type — with the page it came from | — |
+| `changes_report.csv` | per compound: old vs new starting price, unit count, delivery year, units excluded | — |
+
+What the two switches do (see `_update_compound_from_row()` and `admin_units_import()` in `app.py`):
+
+- **Update existing compounds** — a row whose slug exists refreshes that compound. Prices, their
+  currency and delivery year are overwritten; the cover image is replaced unless the current one
+  was uploaded through the admin (`/uploads/...`); developer, location, area, descriptions, land
+  area and contact numbers are only filled in when empty; name, slug, Featured and Published are
+  never touched; `is_launch` is only ever switched on. A blank cell never erases anything.
+- **Replace existing units** — every compound with at least one row in the file gets its current
+  units deleted and replaced by the file's rows. Compounds not in the file are untouched. This
+  includes units that were added or edited by hand: there is no record of which those are.
+
+Guardrails specific to the refresh:
+
+- **Scraping is opt-in: without `--run` nothing is scraped.** A bare run discovers, counts, prints
+  what it would do and exits, spending nothing (and not even asking for `FIRECRAWL_API_KEY` unless
+  it has to rediscover the URL list). Every request costs credits against a finite plan, so the
+  irreversible option is the one that needs the flag — forgetting a flag should cost nothing.
+  `--plan` still works and still means the same thing; it is worth typing because a command in
+  someone else's shell history says what it does, where a bare one only says what it does if you
+  already know this default.
+
+- **The refresh imports a unit only if nawy.com calls it `Primary`.** This is stricter than the
+  first-import scrapers above, which keep a unit whose listing type could not be determined on the
+  principle of dropping only what is *explicitly* confirmed Resale or Nawy Now. That is the right
+  default when a compound is being added and a person is about to review it. A refresh is the
+  opposite situation: it overwrites the units and prices of compounds that are already published,
+  with **Replace existing units** ticked — so an `Unknown` unit that turns out to be a resale
+  listing becomes a primary unit on the live site and drags the compound's starting price down with
+  it. Here a doubtful unit costs more than a missed one, so only an explicit `Primary` is written
+  to `units_update.csv` / `units_new.csv`.
+
+  Everything else — Resale, Nawy Now, and every unit with no listing type — goes to
+  `excluded_units.csv`, with the same columns as a unit row plus `listing_type` and the `nawy_url`
+  it was scraped from. Nothing is silently dropped, and the url is there so a questionable row can
+  be checked against the page.
+
+  `changes_report.csv` counts the two separately, in `excluded_resale_units` and `unknown_units`.
+  The distinction is the useful part: a compound whose units are all Resale is a resale page
+  correctly identified, while one whose units are all `Unknown` is an extraction that failed to
+  read the listing type — the same number of dropped units, two different things to do about it.
+  A compound with any `Unknown` units also gets a note on its report row.
+
+  `nawy_to_csv.py` is unchanged by this. It keeps its own looser rule and its own
+  `excluded_units.csv` per compound (Resale / Nawy Now only).
+
+- **Compound prices come from the Primary units only.** `min_price` / `max_price` are computed from
+  exactly the units that get written, so a resale listing at a fraction of the developer price can
+  never set a compound's starting price.
+
+- **A short scrape never wipes a compound.** If the scrape found no Primary units, or fewer than
+  half of what the site shows now, the compound goes to `held_for_review.csv`: its units are left
+  out of `units_update.csv` and its price cells are left blank, so both stay as they are. When the
+  reason was that every unit was dropped for a missing listing type, the reason column says so —
+  "no Primary units" on its own reads like a compound that has sold out.
+- **A name is not enough to match.** Different developers reuse compound names. A scraped compound
+  only updates a live one when the developers agree; otherwise it is written as a new compound
+  with its own slug and the report says why.
+- **Starting-price moves of 50% or more are marked `CHECK`** in `changes_report.csv`. They are
+  still written — read those rows before uploading.
+- **Descriptions are never taken from nawy.com**, same as the scrapers above. Update rows carry
+  empty description cells (existing copy is kept); new compounds are imported with empty
+  descriptions, to be written from `about_text_raw`. The import also drops the literal
+  `[REWRITE NEEDED]` placeholder if a staging file is uploaded by mistake.
+
+The live API lists published compounds only. An unpublished compound therefore shows up under
+"new" in the report, but its row still carries the slug the site would give it, so with **Update
+existing compounds** ticked it is updated in place (and stays unpublished) rather than duplicated.

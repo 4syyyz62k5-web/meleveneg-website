@@ -9,25 +9,44 @@
 
     <h2 class="admin-subheading">Step 1 — Import Compounds</h2>
     <p class="empty-state">
-        Upload a CSV file with columns: <code>name, slug, developer, area, location_detail, short_description, full_description, min_price, max_price, land_area_acres, delivery_year, cover_image_url, contact_phone, contact_whatsapp, is_featured, is_published</code>.
-        Only <code>name</code> is required. <code>slug</code> is auto-generated if left empty. Use <code>true</code>/<code>false</code> for <code>is_featured</code> and <code>is_published</code>.
+        Upload a CSV file with columns: <code>name, slug, developer, location, area, location_detail, short_description, full_description, min_price, max_price, currency, land_area_acres, delivery_year, cover_image_url, contact_phone, contact_whatsapp, is_featured, is_launch, is_published</code>.
+        Only <code>name</code> is required. <code>slug</code> is auto-generated if left empty. Use <code>true</code>/<code>false</code> for <code>is_featured</code>, <code>is_launch</code> and <code>is_published</code>.
     </p>
     <form method="post" action="{{ url_for('admin_compounds_import') }}" enctype="multipart/form-data" class="admin-form">
         <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
         <label>CSV File *</label>
         <input type="file" name="csv_file" accept=".csv" required>
+        <label>
+            <input type="checkbox" name="update_existing" value="1">
+            Update existing compounds (match by slug)
+        </label>
+        <p class="empty-state">
+            When ticked, a row whose <code>slug</code> already exists refreshes that compound instead of creating a copy:
+            prices and delivery year are updated, the cover image is replaced unless you uploaded one yourself, and
+            empty fields are filled in. Name, descriptions you already wrote, contact numbers, Featured and Published are kept as they are.
+            Rows with a new slug are created as usual. Leave unticked to import everything as new compounds.
+        </p>
         <button type="submit" class="btn-primary">Import Compounds</button>
     </form>
 
     <h2 class="admin-subheading">Step 2 — Import Units</h2>
     <p class="empty-state">
-        Upload a CSV file with columns: <code>compound_slug, unit_type, phase, delivery_year, bedrooms, bathrooms, area_sqm, price, payment_plan, image_url, is_available</code>.
-        <code>compound_slug</code> must match a compound's slug that already exists (import compounds first). <code>phase</code> is the neighborhood/sub-community name (e.g. Shore Residence, Town Island, Lagoon Town). <code>delivery_year</code> is a 4-digit year (e.g. 2030). Use <code>true</code>/<code>false</code> for <code>is_available</code>.
+        Upload a CSV file with columns: <code>compound_slug, unit_type, phase, delivery_year, bedrooms, bathrooms, area_sqm, price, currency, payment_plan, image_url, is_available, is_launch</code>.
+        <code>compound_slug</code> must match a compound's slug that already exists (import compounds first). <code>phase</code> is the neighborhood/sub-community name (e.g. Shore Residence, Town Island, Lagoon Town). <code>delivery_year</code> is a 4-digit year (e.g. 2030). Use <code>true</code>/<code>false</code> for <code>is_available</code> and <code>is_launch</code>.
     </p>
     <form method="post" action="{{ url_for('admin_units_import') }}" enctype="multipart/form-data" class="admin-form">
         <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
         <label>CSV File *</label>
         <input type="file" name="csv_file" accept=".csv" required>
+        <label>
+            <input type="checkbox" name="replace_existing" value="1">
+            Replace existing units of the compounds in this file
+        </label>
+        <p class="empty-state">
+            When ticked, every compound that appears in this file has its current units deleted and replaced by the rows in the file,
+            including units added by hand. Compounds that are not in the file are left untouched.
+            Leave unticked to add the rows on top of the existing units.
+        </p>
         <button type="submit" class="btn-primary">Import Units</button>
     </form>
 </div>

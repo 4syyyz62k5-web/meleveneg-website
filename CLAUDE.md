@@ -103,11 +103,19 @@ in `home()`) plus a live AJAX endpoint, `GET /api/properties-count`, that re-run
 a local decorator (defined inside `create_app()`, not importable) checking `session["admin_logged_in"]`. There
 is no CSRF protection despite `Flask-WTF` being installed — it's not currently wired into the admin forms.
 
-**CSV bulk import** (`/admin/compounds/import`, `/admin/units/import`): compounds import generates a unique
-slug per row (via `slugify()`, disambiguated with a numeric suffix on collision) and prints
-`slug` back to server logs so admins can line up a matching units CSV afterwards; units import matches rows to
-an existing compound by `compound_slug` and skips + reports any unmatched slugs by name rather than failing
-the whole import.
+**CSV bulk import** (`/admin/compounds/import`, `/admin/units/import`): by default both only ever add rows.
+Compounds import generates a unique slug per row (via `slugify()`, disambiguated with a numeric suffix on
+collision) and prints `slug` back to server logs so admins can line up a matching units CSV afterwards; units
+import matches rows to an existing compound by `compound_slug` and skips + reports any unmatched slugs by name
+rather than failing the whole import.
+
+Each has an opt-in refresh switch (a checkbox on `/admin/import`), used to load a re-scrape over live data:
+`update_existing` makes a compound row whose slug already exists update that compound via
+`_update_compound_from_row()` — prices/currency/delivery year overwritten, cover replaced unless it is an
+`/uploads/` file, other fields filled only when empty, name/slug/`is_featured`/`is_published` never touched;
+`replace_existing` deletes the current units of every compound that appears in the units file before adding
+the file's rows, and leaves every other compound alone. Both are covered by `tests/test_import.py`. The files
+they expect are produced by `scripts/nawy_refresh.py` (see `scripts/README.md`).
 
 **Image uploads**: `save_uploaded_image()` validates extension (`ALLOWED_IMAGE_EXTENSIONS`), writes to
 `Config.UPLOAD_FOLDER` under a `uuid4`-based filename (collision-proof, discards the original name), and is

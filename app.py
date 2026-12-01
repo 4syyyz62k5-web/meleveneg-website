@@ -8,6 +8,7 @@ from datetime import datetime, timezone
 import uuid
 import xml.etree.ElementTree as ET
 from datetime import date, datetime
+from decimal import Decimal, InvalidOperation
 from functools import wraps
 from flask import Flask, render_template, request, redirect, url_for, flash, session, send_from_directory, jsonify, Response, abort, current_app
 from werkzeug.utils import secure_filename
@@ -2867,6 +2868,84 @@ def create_app():
     def admin_import():
         return render_template("admin/import.html")
 
+    # The scraper writes this literal into short_description/full_description so
+    # nawy.com's own copy never lands on the site. It must never be published
+    # either, so the import treats it as "no value".
+    IMPORT_REWRITE_PLACEHOLDER = "[REWRITE NEEDED]"
+
+    def _import_text(row, key):
+        value = (row.get(key) or "").strip()
+        return "" if value == IMPORT_REWRITE_PLACEHOLDER else value
+
+    def _update_compound_from_row(c, row):
+        """Refreshes an EXISTING compound from a CSV row without undoing work
+        done by hand in the admin. Three groups of fields:
+
+          refreshed  -- market data that goes stale: prices (+ their currency)
+                        and delivery_year. Overwritten whenever the row has a
+                        value; a blank cell never erases what is there.
+          fill-only  -- developer, location, area, location_detail, both
+                        descriptions, land_area_acres, contact numbers. Written
+                        only when the compound's own value is empty, so an
+                        edited description or a corrected area survives.
+          untouched  -- name, slug, is_featured, is_published.
+
+        cover_image_url is replaced unless the current one is a photo uploaded
+        through the admin (served from /uploads/). is_launch is only ever
+        switched ON here -- a launch flagged by hand is never cleared.
+
+        Returns the list of field names that actually changed."""
+        changed = []
+
+        def put(field, value):
+            if getattr(c, field) != value:
+                setattr(c, field, value)
+                changed.append(field)
+
+        def as_decimal(value):
+            try:
+                return Decimal(str(value).strip())
+            except (InvalidOperation, ValueError):
+                return None
+
+        min_price = as_decimal(row.get("min_price") or "")
+        max_price = as_decimal(row.get("max_price") or "")
+        if min_price is not None:
+            put("min_price", min_price)
+        if max_price is not None:
+            put("max_price", max_price)
+        if min_price is not None or max_price is not None:
+            currency = (row.get("currency") or "").strip().upper()
+            if currency:
+                put("currency", currency)
+
+        delivery_year = (row.get("delivery_year") or "").strip()
+        if delivery_year.isdigit():
+            put("delivery_year", int(delivery_year))
+
+        for field in ("developer", "location", "area", "location_detail",
+                      "short_description", "full_description",
+                      "contact_phone", "contact_whatsapp"):
+            if not (getattr(c, field) or "").strip():
+                value = _import_text(row, field)
+                if value:
+                    put(field, value)
+
+        if c.land_area_acres is None:
+            land = as_decimal(row.get("land_area_acres") or "")
+            if land is not None:
+                put("land_area_acres", land)
+
+        cover = (row.get("cover_image_url") or "").strip()
+        current_cover = (c.cover_image_url or "").strip()
+        if cover and not current_cover.startswith("/uploads/"):
+            put("cover_image_url", cover)
+
+        if parse_bool(row.get("is_launch")) and not c.is_launch:
+            put("is_launch", True)
+
+        return changed
+
     @app.route("/admin/compounds/import", methods=["POST"])
     @login_required
     def admin_compounds_import():
@@ -2875,10 +2954,14 @@ def create_app():
             flash("Please choose a CSV file.", "error")
             return redirect(url_for("admin_import"))
 
+        # Off by default: without it this route behaves exactly as it always
+        # has (every row is a new compound, a taken slug gets a -2 suffix).
+        update_existing = bool(request.form.get("update_existing"))
+
         stream = io.StringIO(file.stream.read().decode("utf-8-sig"))
         reader = csv.DictReader(stream)
 
-        created, skipped = 0, 0
+        created, updated, unchanged, skipped = 0, 0, 0, 0
         for row in reader:
             name = (row.get("name") or "").strip()
             if not name:
@@ -2886,6 +2969,19 @@ def create_app():
                 continue
 
             slug = (row.get("slug") or "").strip() or slugify(name)
+
+            if update_existing:
+                existing = Compound.query.filter_by(slug=slug).first()
+                if existing:
+                    changed = _update_compound_from_row(existing, row)
+                    if changed:
+                        updated += 1
+                        print(f"[compounds import] updated '{existing.name}' "
+                              f"(slug='{slug}'): {', '.join(changed)}")
+                    else:
+                        unchanged += 1
+                    continue
+
             base_slug, n = slug, 1
             while Compound.query.filter_by(slug=slug).first():
                 n += 1
@@ -2898,8 +2994,8 @@ def create_app():
                 location=(row.get("location") or "").strip(),
                 area=(row.get("area") or "").strip(),
                 location_detail=(row.get("location_detail") or "").strip(),
-                short_description=(row.get("short_description") or "").strip(),
-                full_description=(row.get("full_description") or "").strip(),
+                short_description=_import_text(row, "short_description"),
+                full_description=_import_text(row, "full_description"),
                 min_price=row.get("min_price") or None,
                 max_price=row.get("max_price") or None,
                 currency=(row.get("currency") or "").strip().upper() or "EGP",
@@ -2921,7 +3017,11 @@ def create_app():
             created += 1
 
         db.session.commit()
-        flash(f"Imported {created} compound(s). Skipped {skipped} row(s) without a name.", "success")
+        if update_existing:
+            flash(f"Updated {updated} existing compound(s), {unchanged} already up to date, "
+                  f"created {created} new. Skipped {skipped} row(s) without a name.", "success")
+        else:
+            flash(f"Imported {created} compound(s). Skipped {skipped} row(s) without a name.", "success")
         return redirect(url_for("admin_dashboard"))
 
     @app.route("/admin/units/import", methods=["POST"])
@@ -2932,18 +3032,35 @@ def create_app():
             flash("Please choose a CSV file.", "error")
             return redirect(url_for("admin_import"))
 
+        # Off by default: without it every row is appended, as before. With it,
+        # each compound that has at least one row in this file gets its current
+        # units deleted first, so the file becomes that compound's full unit
+        # list. A compound that does not appear in the file is never touched --
+        # which is what makes a partial refresh safe.
+        replace_existing = bool(request.form.get("replace_existing"))
+
         stream = io.StringIO(file.stream.read().decode("utf-8-sig"))
         reader = csv.DictReader(stream)
 
-        created, skipped, unknown_slugs = 0, 0, []
+        created, skipped, removed, unknown_slugs = 0, 0, 0, []
+        compounds_by_slug, cleared_ids = {}, set()
         for row in reader:
             compound_slug = (row.get("compound_slug") or "").strip()
-            compound = Compound.query.filter_by(slug=compound_slug).first()
+            if compound_slug not in compounds_by_slug:
+                compounds_by_slug[compound_slug] = Compound.query.filter_by(slug=compound_slug).first()
+            compound = compounds_by_slug[compound_slug]
             if not compound:
                 skipped += 1
                 if compound_slug not in unknown_slugs:
                     unknown_slugs.append(compound_slug)
                 continue
+
+            if replace_existing and compound.id not in cleared_ids:
+                # Before this compound's first new row is added, so the delete
+                # can never catch a unit that came from this same file.
+                removed += Unit.query.filter_by(compound_id=compound.id).delete(
+                    synchronize_session=False)
+                cleared_ids.add(compound.id)
 
             u = Unit(
                 compound_id=compound.id,
@@ -2963,9 +3080,16 @@ def create_app():
             db.session.add(u)
             created += 1
 
+        # One commit for the whole file: if any row fails, the deletes above
+        # roll back with it and no compound is left with its units wiped.
         db.session.commit()
 
-        message = f"Imported {created} unit(s). Skipped {skipped} row(s) with unknown compound_slug."
+        if replace_existing:
+            message = (f"Replaced the units of {len(cleared_ids)} compound(s): removed {removed} "
+                       f"old unit(s), imported {created} new. "
+                       f"Skipped {skipped} row(s) with unknown compound_slug.")
+        else:
+            message = f"Imported {created} unit(s). Skipped {skipped} row(s) with unknown compound_slug."
         if unknown_slugs:
             # Surface exactly which slugs didn't match, instead of failing silently.
             message += " Unknown slugs: " + ", ".join(unknown_slugs[:10])
