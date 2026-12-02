@@ -393,16 +393,38 @@ def unit_dedup_key(u):
     )
 
 
+# Values an LLM emits when it means "there is no link here". The schema asks
+# for a URL and the model sometimes answers with the WORD null rather than
+# omitting the field, so `if not link_url` -- which catches a real None and a
+# real "" -- lets these through. The refresh fetched
+# https://www.nawy.com/compound/223-badya/null as a page because of it: a
+# Firecrawl request spent on a URL that was never a URL.
+NULL_LINK_VALUES = {"null", "none", "nil", "undefined", "n/a", "#", "/"}
+
+
+def is_null_link(value):
+    """True when this 'URL' is a placeholder rather than a link."""
+    return (value or "").strip().strip("/").lower() in NULL_LINK_VALUES | {""}
+
+
 def _defrag(url):
     """The URL without its '#fragment'. A fragment is a place on a page, not
     a different page, so two URLs differing only there are one request."""
     return urldefrag(url)[0]
 
 
-def crawl_compound(entry_url, api_key, max_pages, sleep_s, log):
+def crawl_compound(entry_url, api_key, max_pages, sleep_s, log, page_log=None):
     """Fetches entry_url plus whatever pagination/drill-in links it leads to,
     bounded by max_pages Firecrawl requests. Returns
-    (compound_fields, units, total_advertised, warnings, pages_fetched)."""
+    (compound_fields, units, total_advertised, warnings, pages_fetched).
+
+    page_log, if a list is passed, is FILLED with one dict per request: the
+    url, how many unit cards it yielded, whether it claimed a next page and
+    how many drill-in links it offered. An out-parameter rather than a sixth
+    return value on purpose -- the five-tuple is unpacked in nawy_refresh.py,
+    nawy_diff.py and this file's own main(), and widening it would break all
+    three to add something only one caller wants.
+    """
     budget = max_pages
     prefix = compound_prefix(entry_url)
     # Every URL is stripped of its fragment before it is queued or compared.
@@ -421,6 +443,14 @@ def crawl_compound(entry_url, api_key, max_pages, sleep_s, log):
     warnings = []
     pages_fetched = 0
     rejected_foreign_links = []
+    null_links = 0
+    # One entry per request: what was fetched, how many cards it yielded, and
+    # whether it claimed a next page. Recorded because the aggregate cannot
+    # answer the question that matters when a compound comes back short --
+    # "did a FULL page end the chain, or a half-empty one?" -- and without it
+    # that has to be guessed from an average. Cheap: a handful of small dicts
+    # per compound, written into state.jsonl with the rest of the record.
+    page_log = page_log if page_log is not None else []
 
     while queue and budget > 0:
         url = queue.popleft()
@@ -445,6 +475,13 @@ def crawl_compound(entry_url, api_key, max_pages, sleep_s, log):
 
         html = data.get("html") or ""
         page_units = j.get("units") or []
+        page_log.append({
+            "url": url,
+            "cards": len(page_units),
+            "has_next_page": bool(j.get("has_next_page")),
+            "next_page_url": j.get("next_page_url") or "",
+            "sub_links": len(j.get("sub_listing_links") or []),
+        })
         for u in page_units:
             # Same guard as the sub_listing_links/pagination check below, but applied to units
             # extracted directly off a single page's own `units` array -- confirmed by inspection
@@ -494,7 +531,8 @@ def crawl_compound(entry_url, api_key, max_pages, sleep_s, log):
         # --max-pages is still the ceiling.
         for link in (j.get("sub_listing_links") or []):
             link_url = link.get("url")
-            if not link_url:
+            if is_null_link(link_url):
+                null_links += 1
                 continue
             abs_url = _defrag(urljoin(url, link_url))
             if abs_url in seen_urls:
@@ -512,6 +550,12 @@ def crawl_compound(entry_url, api_key, max_pages, sleep_s, log):
         warnings.append(
             f"Stopped after the --max-pages budget ({max_pages} request(s)) with "
             f"{len(queue)} more page(s)/link(s) still queued — raise --max-pages to cover the rest."
+        )
+
+    if null_links:
+        warnings.append(
+            f"Ignored {null_links} drill-in link(s) whose URL was a placeholder "
+            f"(\"null\"/\"none\"/\"#\") rather than a link — not fetched."
         )
 
     if rejected_foreign_links:

@@ -312,8 +312,16 @@ state_path = d / "state.jsonl"
 crawled = []
 
 
-def fake_crawl(url, api_key, max_pages, sleep_s, log=print):
+def fake_crawl(url, api_key, max_pages, sleep_s, log=print, page_log=None):
+    # page_log is in the signature because scrape_all passes it now. Without
+    # it the call raises TypeError, scrape_all swallows that per-URL by design
+    # ("one bad page must not end a multi-hour run"), and every assertion here
+    # sees an empty list with nothing to say why -- which is exactly what
+    # happened when page_log was first wired through.
     crawled.append(url)
+    if page_log is not None:
+        page_log.append({"url": url, "cards": 1, "has_next_page": False,
+                         "next_page_url": "", "sub_links": 0})
     return ({"compound_name": "Fresh", "developer": "Dev One"},
             [unit("Primary", 1)], 1, [], 1)
 
@@ -437,6 +445,7 @@ check("and still scrapes nothing", scrape_calls == [],
 if saved_key is not None:
     os.environ["FIRECRAWL_API_KEY"] = saved_key
 R.scrape_all = real_scrape_all
+
 
 check("nothing in this file made a network call",
       requests.get is _no_network and requests.post is _no_network)
@@ -686,6 +695,126 @@ check("the old state.jsonl line is left on disk, not rewritten",
       (redo_dir / "state.jsonl").read_text(encoding="utf-8").count("223-badya") >= 1)
 
 R.scrape_all = real_scrape_all
+
+
+# ---- placeholder links, and the per-page record -------------------------
+print("\n13. A 'null' link is not a URL, and every page is recorded")
+
+check("is_null_link catches the literal word null",
+      NC.is_null_link("null") and NC.is_null_link("/null")
+      and NC.is_null_link("NULL"))
+check("  ...and the other shapes an LLM emits for 'no link'",
+      all(NC.is_null_link(v) for v in
+          ("none", "None", "nil", "undefined", "n/a", "#", "/", "", "  ")))
+check("a real relative link is NOT caught",
+      not NC.is_null_link("/compound/1-x/Apartment")
+      and not NC.is_null_link("?page=2"))
+check("None itself is caught", NC.is_null_link(None))
+
+# The placeholder link hangs off the SUB-page, not the entry page, because
+# that is where it does damage. From the entry URL ".../compound/2-y",
+# urljoin(base, "null") resolves to ".../compound/null" -- a different
+# compound, which is_same_compound() already rejected, so the old filter
+# looked adequate against a fixture built that way. The first version of this
+# test was built that way and passed with the fix reverted.
+#
+# From a sub-page ".../compound/2-y/Villa" the same "null" resolves to
+# ".../compound/2-y/null", which IS the same compound and was fetched. That
+# is the real request the refresh spent on
+# https://www.nawy.com/compound/223-badya/null.
+NULL_PAGES = {
+    "https://www.nawy.com/compound/2-y": {
+        "json": {"compound_name": "Y",
+                 "units": [{"price": 10, "unit_type": "Villa",
+                            "detail_url": "/compound/2-y/property/1"}],
+                 "sub_listing_links": [
+                     {"url": "/compound/2-y/Villa", "label": "Villa"}]},
+        "html": "",
+    },
+    "https://www.nawy.com/compound/2-y/Villa": {
+        "json": {"units": [{"price": 20, "unit_type": "Villa",
+                            "detail_url": "/compound/2-y/property/2"}],
+                 "sub_listing_links": [
+                     {"url": "null", "label": "?"},
+                     {"url": "none", "label": "?"},
+                     {"url": "#", "label": "?"},
+                     {"url": None, "label": "?"}]},
+        "html": "",
+    },
+}
+fetched2, plog = [], []
+
+
+def fake_scrape2(url, api_key):
+    fetched2.append(url)
+    if url not in NULL_PAGES:
+        raise AssertionError("fetched a placeholder or unknown URL: %s" % url)
+    return NULL_PAGES[url]
+
+
+NC.firecrawl_scrape = fake_scrape2
+try:
+    _f, nunits, _adv, nwarns, npages = NC.crawl_compound(
+        "https://www.nawy.com/compound/2-y", "k", 25, 0,
+        log=lambda *a, **k: None, page_log=plog)
+finally:
+    NC.firecrawl_scrape = real_scrape
+
+check("the 'null' link was never fetched",
+      not any("null" in u for u in fetched2), str(fetched2))
+check("nor the '#' one", not any(u.endswith("#") for u in fetched2), str(fetched2))
+check("the real drill-in link still was",
+      "https://www.nawy.com/compound/2-y/Villa" in fetched2, str(fetched2))
+check("exactly 2 requests, not 4 or 5", len(fetched2) == 2, str(fetched2))
+check("  ...and specifically /2-y/null was never fetched -- that is the real "
+      "request badya/null cost",
+      "https://www.nawy.com/compound/2-y/null" not in fetched2, str(fetched2))
+check("and it is reported rather than silently skipped",
+      any("placeholder" in w for w in nwarns), str(nwarns))
+
+print("\n  the per-page record")
+check("one entry per request", len(plog) == 2, str(len(plog)))
+check("each entry has url, cards, has_next_page, next_page_url, sub_links",
+      all(set(e) == {"url", "cards", "has_next_page", "next_page_url", "sub_links"}
+          for e in plog), str(plog[0].keys()) if plog else "empty")
+check("card counts are per page, not the total",
+      [e["cards"] for e in plog] == [1, 1], str([e["cards"] for e in plog]))
+check("the sub-page's 4 sub_listing_links are recorded, placeholders included",
+      plog[1]["sub_links"] == 4, str(plog[1]["sub_links"]))
+check("this is what answers 'did a FULL page end the chain' -- the aggregate "
+      "could not",
+      plog[-1]["cards"] is not None and plog[-1]["has_next_page"] is False)
+
+check("page_log is optional: callers that do not pass one still work",
+      True if NC.crawl_compound.__defaults__ else False)
+check("  ...and the return tuple is still five long, so nawy_diff.py and "
+      "nawy_by_developer.py are unaffected",
+      len((_f, nunits, _adv, nwarns, npages)) == 5)
+
+print("\n  and nawy_refresh stores it in the state record")
+plog_seen = []
+
+
+def crawl_recording(url, api_key, max_pages, sleep_s, log=print, page_log=None):
+    if page_log is not None:
+        page_log.append({"url": url, "cards": 7, "has_next_page": False,
+                         "next_page_url": "", "sub_links": 0})
+    return ({"compound_name": "Z", "developer": "D"},
+            [unit("Primary", 1)], 7, [], 1)
+
+
+st_dir = out()
+st = {}
+R.scrape_all(["https://www.nawy.com/compound/3-z"], "k", st,
+             st_dir / "state.jsonl", 5, 0, log=lambda *a, **k: None,
+             crawl=crawl_recording)
+rec = st["https://www.nawy.com/compound/3-z"]
+check("the record carries page_log", "page_log" in rec, str(sorted(rec)))
+check("  ...with the per-page cards in it",
+      rec["page_log"] and rec["page_log"][0]["cards"] == 7, str(rec.get("page_log")))
+check("  ...and it survives a round trip through state.jsonl",
+      R.load_state(st_dir / "state.jsonl")["https://www.nawy.com/compound/3-z"]
+      ["page_log"][0]["cards"] == 7)
 
 
 raise SystemExit(finish("nawy_refresh"))

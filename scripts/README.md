@@ -222,6 +222,21 @@ Guardrails specific to the refresh:
   that primary stock was hidden behind the drill-ins was wrong for them specifically. The fix
   matters for the other 46 compounds in the same state, which may well have primary stock.
 
+- **A drill-in link whose URL is the word `null` is not a link.** The schema asks for a URL and
+  the model sometimes answers with the literal word rather than omitting the field, so a plain
+  truthiness check lets it through: the refresh fetched
+  `https://www.nawy.com/compound/223-badya/null` as a page. `null`, `none`, `nil`, `undefined`,
+  `n/a`, `#` and `/` are all treated as "no link" and reported in the warnings. It only matters
+  from a sub-page -- from the entry URL the same value resolves to a different compound, which
+  the existing check already rejected, which is why this went unnoticed.
+
+- **Every request is recorded in `state.jsonl` under `page_log`**: the url, how many unit cards
+  it yielded, whether it claimed a next page, and how many drill-in links it offered. The
+  aggregate `pages` count cannot answer the question that matters when a compound comes back
+  short -- did a FULL page end the chain, or a half-empty one -- and that had to be guessed from
+  an average once already. Collected for free on every run from now on, so the pagination
+  question can be answered from data next time rather than inferred.
+
 - **A `#fragment` is not another page.** Every URL is stripped of its fragment before being
   queued or compared, so the existing "already seen" check catches it. zed-east's entry page
   reported `next_page_url: '#results'`, which was being fetched as a whole extra Firecrawl

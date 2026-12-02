@@ -269,9 +269,10 @@ def scrape_all(urls, api_key, state, state_path, max_pages, sleep_s, log=print,
     failures_in_a_row = 0
     for i, url in enumerate(todo, 1):
         log(f"\n=== [{i}/{len(todo)}] {url} ===")
+        page_log = []
         try:
             fields, units, total_advertised, warnings, pages = crawl(
-                url, api_key, max_pages, sleep_s, log=log)
+                url, api_key, max_pages, sleep_s, log=log, page_log=page_log)
         except KeyboardInterrupt:
             return "interrupted"
         except Exception as e:  # noqa: BLE001 -- one bad page must not end a multi-hour run
@@ -290,6 +291,10 @@ def scrape_all(urls, api_key, state, state_path, max_pages, sleep_s, log=print,
         rec = {
             "url": url, "status": "ok", "fields": fields, "units": units,
             "total_advertised": total_advertised, "warnings": warnings, "pages": pages,
+            # Per-request detail, so "did a full page end the chain?" is a
+            # question the saved state can answer instead of one that has to
+            # be inferred from an average. Costs nothing to collect.
+            "page_log": page_log,
         }
         state[url] = rec
         append_state(state_path, rec)
