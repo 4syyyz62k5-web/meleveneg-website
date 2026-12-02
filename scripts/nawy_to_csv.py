@@ -41,7 +41,7 @@ import sys
 import time
 from collections import Counter, deque
 from pathlib import Path
-from urllib.parse import urljoin
+from urllib.parse import urldefrag, urljoin
 
 import requests
 from dotenv import load_dotenv
@@ -393,13 +393,26 @@ def unit_dedup_key(u):
     )
 
 
+def _defrag(url):
+    """The URL without its '#fragment'. A fragment is a place on a page, not
+    a different page, so two URLs differing only there are one request."""
+    return urldefrag(url)[0]
+
+
 def crawl_compound(entry_url, api_key, max_pages, sleep_s, log):
     """Fetches entry_url plus whatever pagination/drill-in links it leads to,
     bounded by max_pages Firecrawl requests. Returns
     (compound_fields, units, total_advertised, warnings, pages_fetched)."""
     budget = max_pages
     prefix = compound_prefix(entry_url)
-    queue = deque([entry_url])
+    # Every URL is stripped of its fragment before it is queued or compared.
+    # A fragment names a position on a page, not a page, so '...#results' and
+    # '...' are one request -- and nawy returned exactly that: zed-east's
+    # entry page gave next_page_url='#results', which was fetched as a whole
+    # extra Firecrawl request that re-scraped the page it came from. Defragging
+    # on the way in means the existing `url in seen_urls` check catches it,
+    # with no special case anywhere.
+    queue = deque([_defrag(entry_url)])
     seen_urls = set()
     units, unit_keys = [], set()
     compound_fields = {}
@@ -457,7 +470,7 @@ def crawl_compound(entry_url, api_key, max_pages, sleep_s, log):
             units.append(u)
 
         if j.get("has_next_page") and j.get("next_page_url"):
-            nxt = urljoin(url, j["next_page_url"])
+            nxt = _defrag(urljoin(url, j["next_page_url"]))
             if nxt in seen_urls:
                 pass
             elif is_same_compound(nxt, prefix):
@@ -465,19 +478,32 @@ def crawl_compound(entry_url, api_key, max_pages, sleep_s, log):
             else:
                 rejected_foreign_links.append(nxt)
 
-        if not page_units:
-            for link in (j.get("sub_listing_links") or []):
-                link_url = link.get("url")
-                if not link_url:
-                    continue
-                abs_url = urljoin(url, link_url)
-                if abs_url in seen_urls:
-                    continue
-                if is_same_compound(abs_url, prefix):
-                    queue.append(abs_url)
-                    branch_counts.append((link.get("label"), link.get("count")))
-                else:
-                    rejected_foreign_links.append(abs_url)
+        # Drill-in links are followed WHETHER OR NOT this page had cards.
+        # This used to be guarded by `if not page_units`, and that gate is
+        # why badya returned 12 of the 495 units its page advertises: the
+        # entry page showed 12 resale cards, so the gate concluded the
+        # per-type links (/Apartment, /Villa, /Townhouse) were unnecessary
+        # and never queued them. The primary stock is behind exactly those
+        # links. il-latini-city-edge worked only because its entry page
+        # happened to show no cards at all, which is not a property anyone
+        # chose.
+        #
+        # Following them when cards were already found costs requests and
+        # cannot duplicate units: seen_urls stops a page being fetched twice
+        # and unit_dedup_key() drops a unit that appears on two pages.
+        # --max-pages is still the ceiling.
+        for link in (j.get("sub_listing_links") or []):
+            link_url = link.get("url")
+            if not link_url:
+                continue
+            abs_url = _defrag(urljoin(url, link_url))
+            if abs_url in seen_urls:
+                continue
+            if is_same_compound(abs_url, prefix):
+                queue.append(abs_url)
+                branch_counts.append((link.get("label"), link.get("count")))
+            else:
+                rejected_foreign_links.append(abs_url)
 
         if queue:
             time.sleep(sleep_s)

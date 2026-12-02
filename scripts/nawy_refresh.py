@@ -85,7 +85,13 @@ MIN_UNIT_RATIO = 0.5
 # A starting price that moves this much between refreshes is flagged in the
 # report. It is still written -- launches do reprice hard -- but it is also what
 # a wrong match or a mixed-currency page looks like.
-BIG_PRICE_CHANGE_PCT = 50
+#
+# 30, not the 50 this started at. The first full run moved 166 compounds'
+# prices and flagged 14; another 14 moved between 30% and 50% and went by
+# unmarked, including -42.8%, -42.6% and +49.5%. A threshold that lets half
+# the large moves through unannotated is not doing the job the column exists
+# for, and the cost of the lower number is reading a few more rows.
+BIG_PRICE_CHANGE_PCT = 30
 
 # Stop the run after this many failures in a row: that is an outage or an
 # exhausted Firecrawl plan, and carrying on only burns the rest of the list.
@@ -316,6 +322,42 @@ def _pct(old, new):
     return f"{(new - old) / old * 100:+.1f}"
 
 
+def dedupe_urls(urls):
+    """One URL per compound, case-insensitively, keeping the lowercase form.
+
+    nawy.com serves the same compound under more than one capitalisation of
+    its slug -- /compound/2001-mayan and /compound/2001-MAYAN, same id -- and
+    firecrawl_map returns both. They are not two compounds: the full refresh
+    scraped 36 such pairs, and in every one of the 36 the non-lowercase URL
+    came back with ZERO unit cards while the lowercase one had the data. So
+    the uppercase variant is not an alternative spelling of a live page, it
+    is a page that does not work, and the run spent two Firecrawl requests on
+    each of them -- 72 requests, about 14% of that run, on empty pages.
+
+    They were not silently wrong, because assemble() already reports the
+    second page as duplicate-match and keeps whichever scrape found more
+    units -- which chose correctly all 36 times. This is purely about not
+    paying to fetch them.
+
+    LOWERCASE WINS ON PURPOSE, not just because it is tidier: it is the form
+    that returned data every time. Comparing on the id alone would be
+    narrower, but the id is nawy's and this only needs to not fetch the same
+    page twice.
+
+    compound_prefix() in nawy_to_csv.py is deliberately left alone: it is
+    shared with the other scrapers and their own output and tests depend on
+    what it returns today.
+    """
+    best = {}
+    for u in urls:
+        key = u.lower()
+        # A lowercase URL replaces a mixed-case one for the same key; the
+        # first of two equal-case URLs wins, so the result is stable.
+        if key not in best or (u == key and best[key] != key):
+            best[key] = u
+    return sorted(best.values())
+
+
 def split_primary_only(units):
     """(primary, excluded) -- primary is ONLY listing_type == "Primary".
 
@@ -544,6 +586,76 @@ def assemble(state, live, out_dir, live_unit_counts=None, log=print):
 
 # --------------------------------------------------------------------------
 
+def resolve_redo(what, out_dir, state, log=print):
+    """URLs to scrape again even though state says they are done.
+
+    `what` is either the word "held" -- read held_for_review.csv, which
+    already carries the nawy_url beside each slug -- or a path to a file of
+    one URL or live slug per line. A slug is resolved through
+    changes_report.csv, because that is where the mapping from a live slug to
+    the nawy page that claimed it is written.
+
+    WHY THIS IS NEEDED AT ALL: a resumable run skips anything already marked
+    ok, which is exactly right until the scraper itself changes. After the
+    drill-in fix, 46 compounds held for review would be worth another look --
+    and without this the only ways to get them were --fresh (re-scrape all
+    325, paying for 279 that were fine) or editing state.jsonl by hand.
+
+    Returns a list of URLs. The caller removes them from the in-memory state
+    so the normal skip-if-ok logic lets them through; their old state.jsonl
+    line stays on disk and is superseded by the new one, since load_state
+    keeps the last line for a URL. That leaves the previous attempt readable
+    rather than destroying it.
+    """
+    def slug_to_url():
+        mapping = {}
+        path = out_dir / "changes_report.csv"
+        if path.exists():
+            with open(path, newline="", encoding="utf-8") as fh:
+                for row in csv.DictReader(fh):
+                    if row.get("slug") and row.get("nawy_url"):
+                        mapping.setdefault(row["slug"], row["nawy_url"])
+        return mapping
+
+    urls, unresolved = [], []
+    if what == "held":
+        path = out_dir / "held_for_review.csv"
+        if not path.exists():
+            raise SystemExit(f"--redo held needs {path}, which does not exist. "
+                             f"Run a refresh first.")
+        with open(path, newline="", encoding="utf-8") as fh:
+            for row in csv.DictReader(fh):
+                if row.get("nawy_url"):
+                    urls.append(row["nawy_url"])
+                else:
+                    unresolved.append(row.get("slug") or "?")
+        log(f"--redo held: {len(urls)} compound(s) from {path}")
+    else:
+        path = Path(what)
+        if not path.exists():
+            raise SystemExit(f"--redo {what!r} is neither 'held' nor a file that exists.")
+        mapping = slug_to_url()
+        for line in path.read_text(encoding="utf-8").splitlines():
+            line = line.strip()
+            if not line or line.startswith("#"):
+                continue
+            if line.startswith("http"):
+                urls.append(line)
+            elif line in mapping:
+                urls.append(mapping[line])
+            else:
+                unresolved.append(line)
+        log(f"--redo {path}: {len(urls)} compound(s)")
+
+    if unresolved:
+        # Named, not counted. A slug that silently did not resolve is a
+        # compound somebody asked to re-scrape and did not get.
+        log(f"  {len(unresolved)} entr(ies) could not be resolved to a nawy.com "
+            f"URL and will NOT be scraped: {', '.join(unresolved[:8])}"
+            + (", ..." if len(unresolved) > 8 else ""))
+    return dedupe_urls(urls)
+
+
 def main():
     sys.stdout.reconfigure(line_buffering=True)
 
@@ -570,6 +682,11 @@ def main():
                         help="Re-run URL discovery even if all_compound_urls_top_level.txt exists")
     parser.add_argument("--urls-file", default=str(URLS_FILE),
                         help="One nawy.com compound URL per line (written by nawy_map_compounds.py)")
+    parser.add_argument("--redo", metavar="WHAT",
+                        help="Re-scrape compounds that are ALREADY done. 'held' takes them "
+                             "from held_for_review.csv in the output dir; anything else is "
+                             "read as a path to a file of one nawy.com URL or live slug per "
+                             "line. Still needs --run.")
     parser.add_argument("--skip-live-units", action="store_true",
                         help="Don't fetch each live compound's unit count (faster; the under-50%% "
                              "guard is then off, only 'no units at all' holds a compound back)")
@@ -614,8 +731,16 @@ def main():
     if not args.build_only:
         urls_file = Path(args.urls_file)
         if urls_file.exists() and not args.remap:
-            urls = [u.strip() for u in urls_file.read_text(encoding="utf-8").splitlines() if u.strip()]
+            raw = [u.strip() for u in urls_file.read_text(encoding="utf-8").splitlines() if u.strip()]
+            # Deduped on load as well as after a map, because the saved file
+            # was written by an earlier run that did not do this -- reading it
+            # back unfiltered would pay for the duplicates all over again.
+            urls = dedupe_urls(raw)
+            dropped = len(raw) - len(urls)
             print(f"Using {len(urls)} compound URL(s) from {urls_file} (pass --remap to rediscover).")
+            if dropped:
+                print(f"  ({dropped} case-duplicate URL(s) in that file ignored -- "
+                      f"same compound, different capitalisation)")
         else:
             print("Discovering every compound on nawy.com ...")
             links = firecrawl_map("https://www.nawy.com", api_key, 50000)
@@ -625,18 +750,34 @@ def main():
                 p = compound_prefix(u) if u else None
                 if p and p not in by_prefix:
                     by_prefix[p] = "https://www.nawy.com" + p
-            urls = sorted(by_prefix.values())
+            urls = dedupe_urls(by_prefix.values())
+            dropped = len(by_prefix) - len(urls)
             urls_file.parent.mkdir(parents=True, exist_ok=True)
             urls_file.write_text("\n".join(urls) + "\n", encoding="utf-8")
             print(f"Found {len(urls)} distinct compound(s) -> {urls_file}")
+            if dropped:
+                print(f"  ({dropped} case-duplicate URL(s) collapsed -- same compound, "
+                      f"different capitalisation; the lowercase form is kept)")
 
         existing_urls = [u for u in urls if index.likely_live(u)]
         new_urls = [u for u in urls if not index.likely_live(u)]
         print(f"\n{len(live)} compound(s) live. On nawy.com: {len(existing_urls)} look like live ones, "
               f"{len(new_urls)} look new.")
 
-        selected = {"existing": existing_urls, "new": new_urls, "all": existing_urls + new_urls}[args.only]
-        pending = [u for u in selected if state.get(u, {}).get("status") != "ok"]
+        if args.redo:
+            selected = resolve_redo(args.redo, out_dir, state)
+            # Dropped from the in-memory state only, so scrape_all stops
+            # skipping them. The old line stays in state.jsonl and is
+            # superseded by the new one -- load_state keeps the last line for
+            # a URL -- so the previous attempt is still there to compare
+            # against rather than overwritten in place.
+            for u in selected:
+                state.pop(u, None)
+            pending = list(selected)
+        else:
+            selected = {"existing": existing_urls, "new": new_urls,
+                        "all": existing_urls + new_urls}[args.only]
+            pending = [u for u in selected if state.get(u, {}).get("status") != "ok"]
         if args.limit:
             pending = pending[:args.limit]
         print(f"This run: {len(pending)} compound(s) to scrape, at most {args.max_pages} Firecrawl "

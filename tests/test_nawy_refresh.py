@@ -55,6 +55,17 @@ def out():
     return Path(tempfile.mkdtemp(prefix="nawy-refresh-test-"))
 
 
+def _raises(fn):
+    """True if fn() exits or raises. Used for the two --redo error paths,
+    which call sys.exit rather than returning an empty list -- asking to
+    re-scrape a file that is not there should stop, not quietly do nothing."""
+    try:
+        fn()
+    except (SystemExit, OSError):
+        return True
+    return False
+
+
 def rows(path):
     if not path.exists():
         return []
@@ -437,5 +448,244 @@ _key = saved_key or os.environ.get("FIRECRAWL_API_KEY") or ""
 check("no recorded value carries the Firecrawl key",
       not _key or not any(_key in str(c) for c in scrape_calls),
       "a recorded call contains the API key")
+
+# ---- case-insensitive URL dedupe ----------------------------------------
+print("\n9. The same compound under two capitalisations is one URL")
+
+# Not hypothetical: the full run of 325 found 36 such pairs, and in every one
+# the non-lowercase page returned ZERO unit cards while the lowercase one had
+# the data -- 72 Firecrawl requests on pages that do not work.
+PAIRS = [
+    ("https://www.nawy.com/compound/2001-mayan",
+     "https://www.nawy.com/compound/2001-MAYAN"),
+    ("https://www.nawy.com/compound/1961-c9",
+     "https://www.nawy.com/compound/1961-C9"),
+    ("https://www.nawy.com/compound/1977-village-de-la-capitale",
+     "https://www.nawy.com/compound/1977-VILLAGE-DE-LA-CAPITALE"),
+]
+for lower, upper in PAIRS:
+    check(f"{upper.rsplit('/', 1)[-1]} collapses into the lowercase form",
+          R.dedupe_urls([upper, lower]) == [lower],
+          str(R.dedupe_urls([upper, lower])))
+    check("  ...and the order it was given in does not matter",
+          R.dedupe_urls([lower, upper]) == [lower])
+
+check("lowercase is the one kept, not just the first seen -- it is the form "
+      "that returned data all 36 times",
+      R.dedupe_urls(["https://www.nawy.com/compound/5-Foo"])
+      == ["https://www.nawy.com/compound/5-Foo"],
+      "a lone mixed-case URL is still kept; there is nothing to prefer it to")
+check("two genuinely different compounds are both kept",
+      len(R.dedupe_urls(["https://www.nawy.com/compound/1-a",
+                         "https://www.nawy.com/compound/2-b"])) == 2)
+check("the result is sorted, so the saved file is stable between runs",
+      R.dedupe_urls(["https://www.nawy.com/compound/2-b",
+                     "https://www.nawy.com/compound/1-a"])
+      == ["https://www.nawy.com/compound/1-a",
+          "https://www.nawy.com/compound/2-b"])
+check("a three-way case clash still collapses to one",
+      R.dedupe_urls(["https://www.nawy.com/compound/9-X",
+                     "https://www.nawy.com/compound/9-x",
+                     "https://www.nawy.com/compound/9-X"])
+      == ["https://www.nawy.com/compound/9-x"])
+
+
+# ---- the price-move threshold -------------------------------------------
+print("\n10. A 30% price move is flagged, not just a 50% one")
+
+check("BIG_PRICE_CHANGE_PCT is 30", R.BIG_PRICE_CHANGE_PCT == 30,
+      str(R.BIG_PRICE_CHANGE_PCT))
+
+LIVE_PRICED = [live("priced", "Priced", "Palm Hills", min_price=10_000_000)]
+# -42.8% and -42.6% were two real moves the 50% threshold let through.
+moved = assemble([scraped(NAWY_URL, "Priced", [unit("Primary", 5_720_000)],
+                          developer="Palm Hills")],
+                 LIVE_PRICED, {"priced": 1})("changes_report.csv")[0]
+check("a -42.8% move is now marked CHECK", moved["notes"].startswith("CHECK"),
+      moved["notes"][:90])
+check("  ...and the percentage is recorded",
+      moved["min_price_change_pct"] not in ("", None),
+      moved["min_price_change_pct"])
+
+small = assemble([scraped(NAWY_URL, "Priced", [unit("Primary", 9_000_000)],
+                          developer="Palm Hills")],
+                 LIVE_PRICED, {"priced": 1})("changes_report.csv")[0]
+check("a -10% move is still not flagged", not small["notes"].startswith("CHECK"),
+      small["notes"][:90])
+
+
+# ---- the crawler: drill-ins and fragments -------------------------------
+print("\n11. Drill-in links are followed even when the page had cards")
+
+sys.path.insert(0, str(REPO_ROOT / "scripts"))
+import nawy_to_csv as NC  # noqa: E402
+
+# This is the badya bug exactly: an entry page WITH cards plus per-type
+# drill-in links. Before the fix the `if not page_units` gate meant those
+# links were never queued, and badya returned 12 of 489 advertised units.
+PAGES = {
+    "https://www.nawy.com/compound/1-x": {
+        "json": {"compound_name": "X", "units": [
+                     {"price": 100, "unit_type": "Apartment",
+                      "detail_url": "/compound/1-x/property/1"}],
+                 "total_units_advertised": 40,
+                 "sub_listing_links": [
+                     {"url": "/compound/1-x/Apartment", "label": "Apartment", "count": 20},
+                     {"url": "/compound/1-x/Villa", "label": "Villa", "count": 19}],
+                 "has_next_page": True, "next_page_url": "#results"},
+        "html": "",
+    },
+    "https://www.nawy.com/compound/1-x/Apartment": {
+        "json": {"units": [{"price": 200, "unit_type": "Apartment",
+                            "detail_url": "/compound/1-x/property/2"}]},
+        "html": "",
+    },
+    "https://www.nawy.com/compound/1-x/Villa": {
+        "json": {"units": [{"price": 300, "unit_type": "Villa",
+                            "detail_url": "/compound/1-x/property/3"}]},
+        "html": "",
+    },
+}
+fetched = []
+
+
+def fake_scrape(url, api_key):
+    fetched.append(url)
+    if url not in PAGES:
+        raise AssertionError("fetched a URL the test did not define: %s" % url)
+    return PAGES[url]
+
+
+real_scrape = NC.firecrawl_scrape
+NC.firecrawl_scrape = fake_scrape
+try:
+    fields, units, adv, warns, pages = NC.crawl_compound(
+        "https://www.nawy.com/compound/1-x", "fake-key", 25, 0,
+        log=lambda *a, **k: None)
+finally:
+    NC.firecrawl_scrape = real_scrape
+
+check("the entry page's own card was kept",
+      100 in [u["price"] for u in units], str([u["price"] for u in units]))
+check("BOTH drill-in links were followed despite the entry page having a card",
+      "https://www.nawy.com/compound/1-x/Apartment" in fetched
+      and "https://www.nawy.com/compound/1-x/Villa" in fetched, str(fetched))
+check("so all three units came back, not just the first page's one",
+      sorted(u["price"] for u in units) == [100, 200, 300],
+      str(sorted(u["price"] for u in units)))
+check("pages fetched is 3", pages == 3, str(pages))
+
+print("\n  and a '#fragment' is not a second page")
+check("next_page_url='#results' was NOT fetched as its own request",
+      not any("#" in u for u in fetched), str(fetched))
+check("  ...and the entry URL was fetched exactly once",
+      fetched.count("https://www.nawy.com/compound/1-x") == 1, str(fetched))
+check("_defrag strips the fragment",
+      NC._defrag("https://x/y#results") == "https://x/y",
+      NC._defrag("https://x/y#results"))
+check("  ...and leaves a URL without one alone",
+      NC._defrag("https://x/y?page=2") == "https://x/y?page=2")
+check("nawy_to_csv.filter_primary_units is UNCHANGED -- still keeps Unknown",
+      NC.filter_primary_units([{"listing_type": "Unknown"}])[0] != [],
+      "the shared function was altered")
+
+
+# ---- --redo --------------------------------------------------------------
+print("\n12. --redo re-scrapes compounds already marked ok")
+
+d = out()
+with open(d / "held_for_review.csv", "w", newline="", encoding="utf-8") as fh:
+    w = csv.DictWriter(fh, fieldnames=R.HELD_FIELDS)
+    w.writeheader()
+    w.writerow({"slug": "badya", "name": "Badya",
+                "nawy_url": "https://www.nawy.com/compound/223-badya",
+                "live_units": "65", "scraped_units": "0", "reason": "no Primary units"})
+    w.writerow({"slug": "zed-east", "name": "ZED East",
+                "nawy_url": "https://www.nawy.com/compound/345-zed-east",
+                "live_units": "56", "scraped_units": "0", "reason": "no Primary units"})
+with open(d / "changes_report.csv", "w", newline="", encoding="utf-8") as fh:
+    w = csv.DictWriter(fh, fieldnames=R.REPORT_FIELDS)
+    w.writeheader()
+    w.writerow({**dict.fromkeys(R.REPORT_FIELDS, ""), "slug": "badya",
+                "nawy_url": "https://www.nawy.com/compound/223-badya"})
+
+got = R.resolve_redo("held", d, {}, log=lambda *a, **k: None)
+check("--redo held reads the nawy_url beside each slug",
+      got == ["https://www.nawy.com/compound/223-badya",
+              "https://www.nawy.com/compound/345-zed-east"], str(got))
+
+listfile = d / "mine.txt"
+listfile.write_text("# a comment\n"
+                    "https://www.nawy.com/compound/345-zed-east\n"
+                    "badya\n"
+                    "\n"
+                    "not-a-known-slug\n", encoding="utf-8")
+msgs = []
+got = R.resolve_redo(str(listfile), d, {}, log=lambda *a, **k: msgs.append(a[0]))
+check("--redo <file> takes a URL as given",
+      "https://www.nawy.com/compound/345-zed-east" in got, str(got))
+check("  ...resolves a live slug through changes_report.csv",
+      "https://www.nawy.com/compound/223-badya" in got, str(got))
+check("  ...skips blank lines and # comments", len(got) == 2, str(got))
+check("  ...and NAMES what it could not resolve rather than counting it",
+      any("not-a-known-slug" in m for m in msgs), str(msgs))
+
+check("a missing file is an error, not an empty run",
+      _raises(lambda: R.resolve_redo(str(d / "nope.txt"), d, {},
+                                     log=lambda *a, **k: None)))
+check("--redo held with no held_for_review.csv is an error too",
+      _raises(lambda: R.resolve_redo("held", out(), {}, log=lambda *a, **k: None)))
+
+# The point of the flag: these URLs are 'ok' in state and must be scraped
+# anyway.
+#
+# The stub is reinstalled here. Section 8 put the real scrape_all back when it
+# finished, and scrape_all swallows a per-URL exception by design ("one bad
+# page must not end a multi-hour run") -- so the real one ran, the network
+# stub raised inside it, the failure was recorded as a row, and these two
+# checks saw an empty scrape_calls with no error to explain it.
+R.scrape_all = lambda urls, *a, **k: scrape_calls.append(list(urls)) or ""
+scrape_calls.clear()
+redo_dir = out()
+(redo_dir / "urls.txt").write_text("https://www.nawy.com/compound/223-badya\n",
+                                   encoding="utf-8")
+with open(redo_dir / "held_for_review.csv", "w", newline="", encoding="utf-8") as fh:
+    w = csv.DictWriter(fh, fieldnames=R.HELD_FIELDS)
+    w.writeheader()
+    w.writerow({"slug": "badya", "name": "Badya",
+                "nawy_url": "https://www.nawy.com/compound/223-badya",
+                "live_units": "65", "scraped_units": "0", "reason": "x"})
+(redo_dir / "state.jsonl").write_text(
+    json.dumps({"url": "https://www.nawy.com/compound/223-badya", "status": "ok",
+                "fields": {"compound_name": "Badya"}, "units": [], "warnings": []}) + "\n",
+    encoding="utf-8")
+
+R.fetch_live_compounds = lambda site, log=print: []
+run_main(["nawy_refresh.py", "--out-dir", str(redo_dir),
+          "--urls-file", str(redo_dir / "urls.txt"), "--skip-live-units",
+          "--run", "--redo", "held"])
+check("a compound already 'ok' IS passed to scrape_all when --redo asks",
+      scrape_calls == [["https://www.nawy.com/compound/223-badya"]],
+      str(scrape_calls))
+
+scrape_calls.clear()
+run_main(["nawy_refresh.py", "--out-dir", str(redo_dir),
+          "--urls-file", str(redo_dir / "urls.txt"), "--skip-live-units",
+          "--run"])
+check("  ...and WITHOUT --redo the same compound is skipped as done",
+      scrape_calls == [[]], str(scrape_calls))
+
+scrape_calls.clear()
+run_main(["nawy_refresh.py", "--out-dir", str(redo_dir),
+          "--urls-file", str(redo_dir / "urls.txt"), "--skip-live-units",
+          "--redo", "held"])
+check("--redo still obeys the opt-in default: no --run, no scraping",
+      scrape_calls == [], str(scrape_calls))
+
+check("the old state.jsonl line is left on disk, not rewritten",
+      (redo_dir / "state.jsonl").read_text(encoding="utf-8").count("223-badya") >= 1)
+
+R.scrape_all = real_scrape_all
+
 
 raise SystemExit(finish("nawy_refresh"))

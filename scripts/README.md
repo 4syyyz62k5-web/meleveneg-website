@@ -196,8 +196,43 @@ Guardrails specific to the refresh:
 - **A name is not enough to match.** Different developers reuse compound names. A scraped compound
   only updates a live one when the developers agree; otherwise it is written as a new compound
   with its own slug and the report says why.
-- **Starting-price moves of 50% or more are marked `CHECK`** in `changes_report.csv`. They are
-  still written — read those rows before uploading.
+- **Starting-price moves of 30% or more are marked `CHECK`** in `changes_report.csv`. They are
+  still written — read those rows before uploading. 30 rather than the 50 this started at: the
+  first full run moved 166 compounds' prices and flagged 14, while another 14 moved between 30%
+  and 50% unmarked, including -42.8% and +49.5%. A threshold that lets half the large moves past
+  is not doing the job the column exists for.
+
+- **`--redo` re-scrapes compounds state already calls done.** A resumable run skips anything
+  marked ok, which is right until the scraper itself changes — after the drill-in fix below, the
+  held compounds were worth another look, and the only alternatives were `--fresh` (pay to
+  re-scrape all 325) or editing `state.jsonl` by hand. `--redo held` takes them from
+  `held_for_review.csv`; `--redo <file>` takes one nawy.com URL or live slug per line. The old
+  `state.jsonl` line stays on disk and is superseded by the new one, so the previous attempt is
+  still there to compare against. Still needs `--run`.
+
+- **Drill-in links are followed whether or not a page already had unit cards.** They used to be
+  queued only when a page produced none, and that is why `badya` returned 12 of the 489 units its
+  page advertises: its entry page showed 12 resale cards, so the per-type links (`/Apartment`,
+  `/Villa`, ...) were judged unnecessary and never fetched — and the stock is behind exactly
+  those links. Measured on the two worst cases at `--max-pages 60`: badya 12 → 52 units
+  (3 → 13 pages), zed-east 11 → 48 (3 → 15), 28 requests for both.
+
+  Worth knowing what that did NOT fix: both still come back with zero *Primary* units, because
+  all 52 and all 48 are Resale. Those two really are resale-only pages now; the earlier diagnosis
+  that primary stock was hidden behind the drill-ins was wrong for them specifically. The fix
+  matters for the other 46 compounds in the same state, which may well have primary stock.
+
+- **A `#fragment` is not another page.** Every URL is stripped of its fragment before being
+  queued or compared, so the existing "already seen" check catches it. zed-east's entry page
+  reported `next_page_url: '#results'`, which was being fetched as a whole extra Firecrawl
+  request that re-scraped the page it came from.
+
+- **Compound URLs are deduplicated case-insensitively, keeping the lowercase form.** nawy.com
+  serves the same compound id under more than one capitalisation and the map returns both. The
+  full run scraped 36 such pairs, and in all 36 the non-lowercase page returned zero unit cards
+  while the lowercase one had the data — 72 requests, about 14% of that run, spent on pages
+  that do not work. Nothing was imported wrongly (the report already called the second one
+  `duplicate-match` and kept the fuller scrape) — this is purely about not paying for them.
 - **Descriptions are never taken from nawy.com**, same as the scrapers above. Update rows carry
   empty description cells (existing copy is kept); new compounds are imported with empty
   descriptions, to be written from `about_text_raw`. The import also drops the literal
