@@ -9,6 +9,7 @@ import uuid
 import xml.etree.ElementTree as ET
 from datetime import date, datetime, timedelta
 from decimal import Decimal, InvalidOperation
+from urllib.parse import urlencode
 from functools import wraps
 from flask import Flask, render_template, request, redirect, url_for, flash, session, send_from_directory, jsonify, Response, abort, current_app
 from werkzeug.utils import secure_filename
@@ -2270,13 +2271,56 @@ def create_app():
         parts.append("Compare prices and payment plans with Meleven Consultancy.")
         return {"title": title, "description": _seo_clip(" ".join(parts), SEO_DESCRIPTION_LIMIT)}
 
+    # Parameters that identify a visitor or a campaign, never a page. Matched
+    # as whole names, plus the utm_ family by prefix -- utm_source, utm_medium,
+    # utm_campaign, utm_term, utm_content and the ones analytics tools keep
+    # inventing (utm_id, utm_source_platform...).
+    CANONICAL_DROP_PARAMS = {
+        "fbclid",        # Facebook
+        "gclid", "dclid", "gbraid", "wbraid",   # Google Ads
+        "msclkid",       # Microsoft Ads
+        "ttclid",        # TikTok
+        "igshid",        # Instagram
+        "mc_cid", "mc_eid",                      # Mailchimp
+        "ref", "ref_src",                        # generic referral tags
+        "_ga", "_gl",                            # Google Analytics linker
+        "yclid", "twclid", "li_fat_id",
+    }
+    CANONICAL_DROP_PREFIXES = ("utm_",)
+
+    def _canonical_for(path, args):
+        """The absolute URL a page should name as its own, with tracking
+        parameters removed and the rest kept in a stable order.
+
+        Sorted on purpose: ?area=X&type=Y and ?type=Y&area=X are one page, and
+        a canonical that differs by argument order defeats itself. Repeated
+        values are preserved -- ?type=Villa&type=Chalet is two filters, not a
+        duplicate.
+        """
+        kept = []
+        for key in sorted(args.keys()):
+            low = key.lower()
+            if low in CANONICAL_DROP_PARAMS or low.startswith(CANONICAL_DROP_PREFIXES):
+                continue
+            for value in args.getlist(key):
+                kept.append((key, value))
+        base = app.config["SITE_URL"].rstrip("/") + path
+        return base + ("?" + urlencode(kept) if kept else "")
+
     @app.context_processor
     def inject_canonical_url():
         # Built from SITE_URL, not from the request: the same page reached as
         # http://, through the Render hostname or through Cloudflare would
         # otherwise each announce itself as the canonical copy.
-        path = request.full_path.rstrip("?") if request.query_string else request.path
-        return {"canonical_url": app.config["SITE_URL"].rstrip("/") + path}
+        #
+        # The query string is KEPT, because /compounds?area=North+Coast is a
+        # different page with its own title and description and should be
+        # indexed as itself -- but tracking parameters are stripped first. A
+        # link shared from Facebook arrives as ?area=X&fbclid=..., and without
+        # this every share would mint one more "canonical" copy of the same
+        # listing page, which is the exact duplication a canonical exists to
+        # prevent.
+        return {"canonical_url": _canonical_for(request.path, request.args)}
 
     @app.route("/robots.txt")
     def robots_txt():

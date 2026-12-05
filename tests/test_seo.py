@@ -138,6 +138,54 @@ check("several areas at once keep the general title", mixed["title"] == plain["t
 check("a filtered listing is canonical to itself, on the real domain",
       by_area["canon"] == "https://meleveneg.com/compounds?area=Ras+El+Hekma", by_area["canon"])
 
+# ---- tracking parameters are not part of the page --------------------------
+# Every share from Facebook arrives as ?fbclid=..., every ad click as ?gclid=.
+# Keeping those in the canonical means one more "canonical" copy of the same
+# listing page per share, which is precisely the duplication a canonical is
+# there to prevent. The filter is kept, because that one really is a different
+# page with its own title and description.
+AREA = "https://meleveneg.com/compounds?area=Ras+El+Hekma"
+
+check("the requested case: ?area=X&utm_source=facebook is canonical to ?area=X",
+      head("/compounds?area=Ras+El+Hekma&utm_source=facebook")["canon"] == AREA,
+      head("/compounds?area=Ras+El+Hekma&utm_source=facebook")["canon"])
+
+for junk in ("utm_source=fb", "utm_medium=cpc", "utm_campaign=launch",
+             "utm_term=villa", "utm_content=ad1", "utm_id=99",
+             "fbclid=IwAR123", "gclid=abc", "msclkid=xyz", "dclid=d1",
+             "igshid=i1", "mc_cid=m1", "ttclid=t1", "_ga=GA1.2.3"):
+    got = head("/compounds?area=Ras+El+Hekma&" + junk)["canon"]
+    check("  %-22s is dropped" % junk.split("=")[0], got == AREA, got)
+
+check("several tracking params at once are all dropped",
+      head("/compounds?utm_source=fb&area=Ras+El+Hekma&fbclid=x&gclid=y")["canon"] == AREA,
+      head("/compounds?utm_source=fb&area=Ras+El+Hekma&fbclid=x&gclid=y")["canon"])
+check("tracking params alone leave a clean path, with no trailing '?'",
+      head("/compounds?utm_source=fb&fbclid=x")["canon"]
+      == "https://meleveneg.com/compounds",
+      head("/compounds?utm_source=fb&fbclid=x")["canon"])
+check("UTM_SOURCE in capitals is dropped too",
+      head("/compounds?area=Ras+El+Hekma&UTM_SOURCE=fb")["canon"] == AREA,
+      head("/compounds?area=Ras+El+Hekma&UTM_SOURCE=fb")["canon"])
+
+# A real parameter must survive, or this has broken the thing it was keeping.
+check("a real filter is NOT dropped",
+      "area=Ras+El+Hekma" in head("/compounds?area=Ras+El+Hekma&fbclid=x")["canon"])
+check("a parameter whose name merely contains 'ref' is kept",
+      "preference=x" in head("/compounds?preference=x")["canon"],
+      head("/compounds?preference=x")["canon"])
+check("argument order does not change the canonical -- it is sorted",
+      head("/compounds?area=Cairo&type=Villa")["canon"]
+      == head("/compounds?type=Villa&area=Cairo")["canon"],
+      head("/compounds?type=Villa&area=Cairo")["canon"])
+check("a repeated parameter keeps both values",
+      head("/compounds?type=Villa&type=Chalet")["canon"].count("type=") == 2,
+      head("/compounds?type=Villa&type=Chalet")["canon"])
+check("a compound page with tracking params is canonical to the bare page",
+      head("/compound/badya?utm_source=fb&fbclid=z")["canon"]
+      == "https://meleveneg.com/compound/badya",
+      head("/compound/badya?utm_source=fb&fbclid=z")["canon"])
+
 # ---- robots.txt ------------------------------------------------------------
 r = c.get("/robots.txt")
 body = r.get_data(as_text=True)
