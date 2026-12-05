@@ -358,7 +358,8 @@
       overflow: visible; padding-bottom: 0;
     }
     .mv-launch-card{ width: auto; aspect-ratio: 4 / 4.2; }
-    .mv-launch-card:nth-child(n+4){ display: none; }
+    /* Two rows of three. The rest are one click away on /new-launches. */
+    .mv-launch-card:nth-child(n+7){ display: none; }
     .mv-launch-card__scrim{
       background: linear-gradient(180deg, rgba(10,33,68,0) 45%, rgba(10,33,68,.95) 100%);
     }
@@ -907,7 +908,7 @@
         <p class="mv-eyebrow">Just Announced</p>
         <h2 class="mv-title">New Launches</h2>
       </div>
-      <a class="mv-viewall" href="{{ url_for('compounds') }}">View all compounds →</a>
+      <a class="mv-viewall" href="{{ url_for('new_launches') }}">View all launches →</a>
     </div>
 
     <div class="mv-hscroll">

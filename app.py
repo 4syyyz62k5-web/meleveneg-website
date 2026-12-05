@@ -1153,6 +1153,7 @@ def create_app():
         for endpoint, changefreq, priority in [
             ("home", "daily", "1.0"),
             ("compounds", "daily", "0.8"),
+            ("new_launches", "daily", "0.8"),
             ("resale_listings", "weekly", "0.6"),
             ("rent_listings", "weekly", "0.6"),
             ("sell_property", "monthly", "0.5"),
@@ -1179,6 +1180,25 @@ def create_app():
         return Response(xml_bytes, mimetype="application/xml")
 
     # ---------- Public pages ----------
+
+    # How many launches the homepage row carries (desktop shows the first six
+    # as two rows of three; a phone swipes through all of them).
+    HOME_LAUNCHES_LIMIT = 12
+
+    def _launches_query():
+        """Published compounds that are a launch: flagged as a whole
+        (Compound.is_launch) or through at least one unit (Unit.is_launch),
+        newest first. The single definition of "a launch" for every page."""
+        return (
+            Compound.query
+            .outerjoin(Unit, Unit.compound_id == Compound.id)
+            .filter(
+                Compound.is_published == True,
+                db.or_(Compound.is_launch == True, Unit.is_launch == True),
+            )
+            .distinct()
+            .order_by(Compound.created_at.desc(), Compound.id.desc())
+        )
 
     @app.route("/")
     def home():
@@ -1266,18 +1286,12 @@ def create_app():
         # belongs in the section is decided by the is_launch flag in the admin, so
         # raise this if more compounds get flagged than it currently allows,
         # otherwise the newest ones silently push older flagged ones out of view.
-        new_launches = (
-            Compound.query
-            .outerjoin(Unit, Unit.compound_id == Compound.id)
-            .filter(
-                Compound.is_published == True,
-                db.or_(Compound.is_launch == True, Unit.is_launch == True),
-            )
-            .distinct()
-            .order_by(Compound.created_at.desc())
-            .limit(14)
-            .all()
-        )
+        # The homepage shows the newest few and links to /new-launches for
+        # the rest. The cap is only how many cards a phone has to swipe
+        # through here -- the full list has its own page now, so nothing
+        # flagged is ever out of reach the way it was when this row was the
+        # only place launches appeared.
+        new_launches = _launches_query().limit(HOME_LAUNCHES_LIMIT).all()
         if not new_launches:
             new_launches = (
                 Compound.query
@@ -2276,6 +2290,32 @@ def create_app():
             "",
         ]
         return Response("\n".join(lines), mimetype="text/plain")
+
+    @app.route("/new-launches")
+    def new_launches():
+        """Every launch on one page, as a plain grid: photo on top, then area,
+        name, developer and starting price underneath. The homepage row only
+        ever showed three of them on a desktop."""
+        launches = _launches_query().all()
+        # Area chips, most launches first; 'area' falls back to the region for
+        # the few rows that have no area.
+        counts = {}
+        for c in launches:
+            place = (c.area or c.location or "").strip()
+            if place:
+                counts[place] = counts.get(place, 0) + 1
+        areas = [name for name, _ in sorted(counts.items(), key=lambda kv: (-kv[1], kv[0]))]
+        selected_area = request.args.get("area", "").strip()
+        if selected_area and selected_area not in counts:
+            selected_area = ""          # an unknown area shows everything, not an empty page
+        shown = [c for c in launches
+                 if not selected_area or (c.area or c.location or "").strip() == selected_area]
+        logos = {d.name: d.logo_url for d in Developer.query.all() if (d.logo_url or "").strip()}
+        return render_template(
+            "new_launches.html",
+            launches=shown, total=len(launches), areas=areas, area_counts=counts,
+            selected_area=selected_area, developer_logos=logos,
+        )
 
     @app.route("/compound/<slug>")
     def compound_detail(slug):

@@ -281,6 +281,7 @@
         <nav class="main-nav" id="main-nav" aria-label="Main navigation">
             <a href="{{ url_for('home') }}" {% if request.endpoint == 'home' %}class="is-active" aria-current="page"{% endif %}>Home</a>
             <a href="{{ url_for('compounds') }}" {% if request.endpoint == 'compounds' %}class="is-active" aria-current="page"{% endif %}>Properties</a>
+            <a href="{{ url_for('new_launches') }}" {% if request.endpoint == 'new_launches' %}class="is-active" aria-current="page"{% endif %}>New Launches</a>
             <a href="{{ url_for('resale_listings') }}" {% if request.endpoint == 'resale_listings' %}class="is-active" aria-current="page"{% endif %}>Resale</a>
             {# Rent stays hidden for now — resale is the side being launched, and
                /rent has no approved listings to show yet. The route still works
@@ -335,6 +336,7 @@
                 <div class="footer-col-links">
                     <a href="{{ url_for('home') }}">Home</a>
                     <a href="{{ url_for('compounds') }}">Properties</a>
+                    <a href="{{ url_for('new_launches') }}">New Launches</a>
                     <a href="{{ url_for('resale_listings') }}">Resale</a>
                     {# Rent stays hidden — see the matching comment in the nav above.
                     <a href="{{ url_for('rent_listings') }}">Rent</a>

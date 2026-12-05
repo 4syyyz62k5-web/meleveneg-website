@@ -1,0 +1,179 @@
+{% extends "base.html" %}
+{% block title %}{% if selected_area %}New Launches in {{ selected_area }} — Prices & Payment Plans | Meleven{% else %}New Launches in Egypt — Latest Projects & Prices | Meleven{% endif %}{% endblock %}
+{% block meta_description %}{% if selected_area %}{{ launches|length }} new real estate launch{{ '' if launches|length == 1 else 'es' }} in {{ selected_area }}, Egypt, with starting prices and payment plans. Reserve early with Meleven Consultancy.{% else %}{{ total }} new real estate launches across New Cairo, Ras El Hekma, Sheikh Zayed, New Zayed and more, with starting prices and payment plans. Reserve early with Meleven Consultancy.{% endif %}{% endblock %}
+{% block content %}
+<style>
+  .launches-hero{
+    background: var(--color-navy-dark);
+    color: var(--color-white);
+    padding: 110px 24px 44px;
+    text-align: center;
+  }
+  .launches-hero p.launches-hero__eyebrow{
+    font-family: var(--font-body); font-size: 12px; font-weight: 600; letter-spacing: .14em;
+    text-transform: uppercase; color: var(--color-gold); margin: 0 0 10px;
+  }
+  .launches-hero h1{
+    font-family: var(--font-heading); font-weight: 800; font-size: 36px; line-height: 1.15;
+    color: var(--color-white); margin: 0 0 12px; text-transform: uppercase;
+  }
+  .launches-hero p{
+    font-family: var(--font-body); color: #d7dbe2; font-size: 16px; line-height: 1.5;
+    max-width: 600px; margin: 0 auto;
+  }
+
+  .launches-wrap{ max-width: 1240px; margin: 0 auto; padding: 32px 24px 80px; }
+
+  /* Area chips: one tap narrows the grid to an area, like a filter that is
+     already filled in. */
+  .launches-chips{ display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 28px; }
+  .launches-chip{
+    font-family: var(--font-body); font-size: 13.5px; font-weight: 500; color: var(--color-navy);
+    background: var(--color-white); border: 1px solid #d9d3c7; border-radius: 999px;
+    padding: 7px 14px; text-decoration: none; white-space: nowrap;
+    transition: background .15s ease, border-color .15s ease, color .15s ease;
+  }
+  .launches-chip:hover{ border-color: var(--color-gold); }
+  .launches-chip.is-active{ background: var(--color-navy); border-color: var(--color-navy); color: var(--color-white); }
+  .launches-chip span{ color: var(--color-text-muted); margin-left: 4px; font-size: 12px; }
+  .launches-chip.is-active span{ color: #c7cedb; }
+
+  .launches-grid{
+    display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 32px 24px;
+  }
+  @media (max-width: 980px){ .launches-grid{ grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+  @media (max-width: 620px){
+    .launches-grid{ grid-template-columns: 1fr; gap: 26px; }
+    .launches-hero{ padding: 96px 20px 34px; }
+    .launches-hero h1{ font-size: 27px; }
+    .launches-wrap{ padding: 24px 16px 60px; }
+    /* On a phone the chips become one swipeable row instead of four wrapped lines. */
+    .launches-chips{ flex-wrap: nowrap; overflow-x: auto; -webkit-overflow-scrolling: touch; padding-bottom: 6px; }
+  }
+
+  /* The photo stands on its own and the text sits underneath. Launch artwork
+     usually has the project's own logo and lettering baked in, and writing the
+     name over it (as the homepage cards do) puts text on top of text. */
+  .launch-tile{ display: block; text-decoration: none; color: inherit; }
+  .launch-tile__photo{
+    position: relative; aspect-ratio: 16 / 9; border-radius: 12px; overflow: hidden;
+    background: #e9e5dd;
+  }
+  .launch-tile__photo img{
+    width: 100%; height: 100%; object-fit: cover; display: block;
+    transition: transform .4s ease;
+  }
+  .launch-tile:hover .launch-tile__photo img{ transform: scale(1.04); }
+  .launch-tile__badge{
+    position: absolute; top: 12px; left: 12px;
+    font-family: var(--font-body); font-size: 10.5px; font-weight: 700; letter-spacing: .06em;
+    text-transform: uppercase; color: var(--color-navy-dark); background: var(--color-gold);
+    padding: 4px 9px; border-radius: 4px;
+  }
+  .launch-tile__body{ padding: 14px 2px 0; }
+  .launch-tile__area{
+    font-family: var(--font-body); font-size: 13.5px; color: var(--color-text-muted); margin: 0 0 3px;
+  }
+  .launch-tile__name{
+    font-family: var(--font-heading); font-size: 19px; font-weight: 700; line-height: 1.25;
+    color: var(--color-navy); margin: 0 0 3px;
+  }
+  .launch-tile:hover .launch-tile__name{ color: var(--color-navy-dark); text-decoration: underline; text-underline-offset: 3px; }
+  .launch-tile__developer{
+    font-family: var(--font-body); font-size: 14.5px; color: var(--color-text); margin: 0 0 6px;
+    display: flex; align-items: center; gap: 8px;
+  }
+  .launch-tile__developer img{ height: 18px; max-width: 80px; object-fit: contain; }
+  .launch-tile__price{
+    font-family: var(--font-body); font-size: 17px; font-weight: 700; color: var(--color-navy-dark); margin: 0;
+    font-variant-numeric: tabular-nums;
+  }
+  .launch-tile__price small{ font-size: 12.5px; font-weight: 400; color: var(--color-text-muted); margin-left: 6px; }
+  .launch-tile__price--ask{ font-size: 14.5px; font-weight: 500; color: var(--color-text-muted); }
+
+  .launches-empty{
+    font-family: var(--font-body); color: var(--color-text-muted); text-align: center; padding: 60px 0;
+  }
+  .launches-cta{
+    margin-top: 56px; padding: 30px 28px; border-radius: 14px; background: var(--color-cream);
+    display: flex; align-items: center; justify-content: space-between; gap: 20px; flex-wrap: wrap;
+  }
+  .launches-cta h2{ font-family: var(--font-heading); font-size: 20px; color: var(--color-navy); margin: 0 0 4px; }
+  .launches-cta p{ font-family: var(--font-body); font-size: 15px; color: var(--color-text); margin: 0; }
+  .launches-cta a{
+    font-family: var(--font-body); font-weight: 600; font-size: 14.5px; text-decoration: none;
+    background: var(--color-navy); color: var(--color-white); padding: 12px 22px; border-radius: 8px; white-space: nowrap;
+  }
+  .launches-cta a:hover{ background: var(--color-navy-dark); }
+</style>
+
+<section class="launches-hero">
+  <p class="launches-hero__eyebrow">Just announced</p>
+  <h1>{% if selected_area %}New Launches in {{ selected_area }}{% else %}New Launches{% endif %}</h1>
+  <p>The newest projects from Egypt's developers, with launch prices and payment plans. Reserve early, while every unit is still available.</p>
+</section>
+
+<div class="launches-wrap">
+  {% if areas|length > 1 %}
+  <nav class="launches-chips" aria-label="Filter launches by area">
+    <a class="launches-chip {% if not selected_area %}is-active{% endif %}" href="{{ url_for('new_launches') }}"
+       {% if not selected_area %}aria-current="page"{% endif %}>All <span>{{ total }}</span></a>
+    {% for area in areas %}
+    <a class="launches-chip {% if selected_area == area %}is-active{% endif %}" href="{{ url_for('new_launches', area=area) }}"
+       {% if selected_area == area %}aria-current="page"{% endif %}>{{ area }} <span>{{ area_counts[area] }}</span></a>
+    {% endfor %}
+  </nav>
+  {% endif %}
+
+  {% if selected_area %}
+  <script>
+    // On a phone the chips are one swipeable row; bring the chosen one into view.
+    (function () {
+      var chip = document.querySelector('.launches-chip.is-active');
+      if (chip && chip.scrollIntoView) { chip.scrollIntoView({ inline: 'center', block: 'nearest' }); }
+    })();
+  </script>
+  {% endif %}
+
+  {% if launches %}
+  <div class="launches-grid">
+    {% for c in launches %}
+    <a class="launch-tile" href="{{ url_for('compound_detail', slug=c.slug) }}">
+      <div class="launch-tile__photo">
+        <img src="{{ c.cover_image_url or url_for('static', filename='img/placeholder.jpg') }}"
+             alt="{{ c.name }}{% if c.developer %} by {{ c.developer }}{% endif %}"
+             loading="{{ 'eager' if loop.index <= 3 else 'lazy' }}"
+             onerror="this.onerror=null;this.src='{{ url_for('static', filename='img/placeholder.jpg') }}';">
+        <span class="launch-tile__badge">New launch</span>
+      </div>
+      <div class="launch-tile__body">
+        <p class="launch-tile__area">{{ c.area or c.location or 'Egypt' }}</p>
+        <h2 class="launch-tile__name">{{ c.name }}</h2>
+        {% if c.developer %}
+        <p class="launch-tile__developer">
+          {% if c.developer in developer_logos %}<img src="{{ developer_logos[c.developer] }}" alt="" loading="lazy">{% endif %}
+          {{ c.developer }}
+        </p>
+        {% endif %}
+        {% if c.min_price %}
+        <p class="launch-tile__price">{{ "{:,.0f}".format(c.min_price) }} {{ c.currency or 'EGP' }}<small>Start price</small></p>
+        {% else %}
+        <p class="launch-tile__price launch-tile__price--ask">Price on request</p>
+        {% endif %}
+      </div>
+    </a>
+    {% endfor %}
+  </div>
+  {% else %}
+  <p class="launches-empty">No launches are listed right now. New projects are added here as soon as they are announced.</p>
+  {% endif %}
+
+  <div class="launches-cta">
+    <div>
+      <h2>Want first pick in a launch?</h2>
+      <p>Tell us the project and your budget. We will send the launch prices, the payment plan and how to reserve.</p>
+    </div>
+    <a href="{{ url_for('contact') }}">Talk to an advisor</a>
+  </div>
+</div>
+{% endblock %}
