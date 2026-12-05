@@ -1,5 +1,20 @@
 {% extends "base.html" %}
-{% block title %}Properties — Meleven Consultancy{% endblock %}
+{# One selected area or developer makes this a page about that area or
+   developer, and it should say so; any other filter mix keeps the general title. #}
+{% set seo_areas = request.args.getlist('area') | reject('equalto', '') | list %}
+{% set seo_developer = request.args.get('developer', '') | trim %}
+{% if seo_areas | length == 1 and not seo_developer %}
+{% set seo_title = "Properties in " ~ seo_areas[0] ~ " — Prices & Payment Plans | Meleven" %}
+{% set seo_description = "Compounds and new launches in " ~ seo_areas[0] ~ ", Egypt, with starting prices, unit types and payment plans. Compare projects and book with Meleven Consultancy." %}
+{% elif seo_developer and not seo_areas %}
+{% set seo_title = seo_developer ~ " Projects — Prices & Payment Plans | Meleven" %}
+{% set seo_description = "All " ~ seo_developer ~ " compounds in Egypt with starting prices, unit types and payment plans. Compare projects and book with Meleven Consultancy." %}
+{% else %}
+{% set seo_title = "Properties for Sale in Egypt — Compounds & New Launches | Meleven" %}
+{% set seo_description = "Browse compounds and new launches across New Cairo, the North Coast, Ras El Hekma, West Cairo and more, with starting prices and payment plans from Meleven Consultancy." %}
+{% endif %}
+{% block title %}{{ seo_title }}{% endblock %}
+{% block meta_description %}{{ seo_description }}{% endblock %}
 {% block content %}
 <style>
     .browse-layout {

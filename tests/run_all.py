@@ -22,7 +22,7 @@ from pathlib import Path
 
 TESTS = Path(__file__).resolve().parent
 SUITES = ["test_resale.py", "test_spam.py", "test_gallery.py", "test_import.py",
-          "test_nawy_refresh.py", "test_cleanup.py"]
+          "test_nawy_refresh.py", "test_cleanup.py", "test_seo.py"]
 
 # Hides pillow_heif at import, the way Render's environment does.
 HIDE_HEIF = """

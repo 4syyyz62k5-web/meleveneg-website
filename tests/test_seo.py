@@ -1,0 +1,165 @@
+"""What each public page tells a search engine about itself.
+
+Search Console showed 15 pages indexed and 337 "Discovered - currently not
+indexed", with every compound page sending the same meta description. These
+cases pin the fix: each page describes ITSELF, in the words people search.
+"""
+
+import html
+import json
+import os
+import re
+
+os.environ["FORM_MIN_SECONDS"] = "0"
+
+import support
+from support import application, check, finish, assert_foreign_keys_enforced
+
+assert_foreign_keys_enforced()
+
+from models import db, Compound, Unit   # noqa: E402
+
+c = application.test_client()
+
+with application.app_context():
+    badya = Compound(name="Badya", slug="badya", developer="Palm Hills Developments",
+                     location="West Cairo", area="October Gardens", min_price=6967000,
+                     max_price=24031000, delivery_year=2028, cover_image_url="/uploads/b.jpg",
+                     is_published=True)
+    ogami = Compound(name="Ogami Ras El Hekma", slug="ogami-ras-el-hekma", developer="SODIC",
+                     location="North Coast", area="Ras El Hekma", min_price=16999000,
+                     cover_image_url="https://cdn.example/o.webp", is_published=True)
+    launch = Compound(name="Yemm Links Villas", slug="yemm-links-villas", developer="Modon",
+                      location="North Coast", area="Ras El Hekma", is_launch=True, is_published=True)
+    long_name = Compound(name="Mountain View Executive Residence Katameya", slug="mv-exec",
+                         developer="Mountain View", location="New Cairo", area="",
+                         min_price=880000, is_published=True)
+    hidden = Compound(name="Hidden", slug="hidden", developer="SODIC", is_published=False)
+    db.session.add_all([badya, ogami, launch, long_name, hidden])
+    db.session.commit()
+    for t in ("Apartment", "Townhouse", "Villa"):
+        db.session.add(Unit(compound_id=badya.id, unit_type=t, price=1))
+    db.session.commit()
+
+
+def head(path):
+    page = c.get(path).get_data(as_text=True)
+    title = html.unescape(re.search(r"<title>(.*?)</title>", page, re.S).group(1).strip())
+    desc = html.unescape(re.search(r'<meta name="description" content="(.*?)">', page, re.S).group(1))
+    canon = html.unescape(re.search(r'rel="canonical" href="(.*?)"', page).group(1))
+    og_image = html.unescape(re.search(r'og:image" content="(.*?)"', page).group(1))
+    blocks = [json.loads(b) for b in
+              re.findall(r'<script type="application/ld\+json">(.*?)</script>', page, re.S)]
+    return {"page": page, "title": title, "desc": desc, "canon": canon, "og": og_image, "ld": blocks}
+
+
+b, o, l, m = head("/compound/badya"), head("/compound/ogami-ras-el-hekma"), \
+             head("/compound/yemm-links-villas"), head("/compound/mv-exec")
+everything = [b, o, l, m]
+
+# ---- titles ----------------------------------------------------------------
+check("title names the developer, the area and what the page offers",
+      b["title"] == "Badya by Palm Hills, October Gardens — Prices & Payment Plans", b["title"])
+check("no title is longer than a result can show", all(len(x["title"]) <= 65 for x in everything),
+      str([len(x["title"]) for x in everything]))
+check("a place already in the compound's name is not repeated in the title",
+      o["title"].count("Ras El Hekma") == 1, o["title"])
+check("a very long name still gets a title of its own",
+      m["title"].startswith("Mountain View Executive Residence Katameya"), m["title"])
+check("every compound has a different title", len({x["title"] for x in everything}) == 4)
+
+# ---- descriptions ----------------------------------------------------------
+check("every compound has a different description", len({x["desc"] for x in everything}) == 4)
+check("no compound page sends the consultancy's own blurb",
+      not any("boutique Egyptian real estate advisory" in x["desc"] for x in everything))
+check("description carries developer, place and starting price",
+      "Palm Hills Developments" in b["desc"] and "October Gardens" in b["desc"]
+      and "from 6.97M EGP" in b["desc"], b["desc"])
+check("no description is longer than a snippet", all(len(x["desc"]) <= 160 for x in everything),
+      str([len(x["desc"]) for x in everything]))
+check("descriptions end on a whole sentence", all(x["desc"].endswith(".") for x in everything),
+      str([x["desc"][-20:] for x in everything]))
+check("a launch with no price says so instead of inventing one",
+      "New launch." in l["desc"] and "Prices from" not in l["desc"] and "Ask Meleven" in l["desc"], l["desc"])
+check("a price under a million is shown in thousands", "from 880K EGP" in m["desc"], m["desc"])
+
+# ---- canonical / social image ----------------------------------------------
+check("canonical URL is built from the real domain, not the request host",
+      b["canon"] == "https://meleveneg.com/compound/badya", b["canon"])
+check("an uploaded cover becomes an absolute social image", b["og"] == "https://meleveneg.com/uploads/b.jpg", b["og"])
+check("an external cover is used as it is", o["og"] == "https://cdn.example/o.webp")
+check("a compound with no cover falls back to the site image", l["og"].endswith("img/hero-cover.jpg"), l["og"])
+
+# ---- structured data -------------------------------------------------------
+listing = next((x for x in b["ld"] if x.get("@type") == "RealEstateListing"), None)
+crumbs = next((x for x in b["ld"] if x.get("@type") == "BreadcrumbList"), None)
+check("compound page carries a listing and a breadcrumb trail, both valid JSON",
+      listing is not None and crumbs is not None)
+check("listing gives the price range and currency",
+      listing and listing["offers"]["lowPrice"] == 6967000.0
+      and listing["offers"]["highPrice"] == 24031000.0
+      and listing["offers"]["priceCurrency"] == "EGP" and listing["offers"]["offerCount"] == 3)
+check("listing gives the address in Egypt",
+      listing and listing["mainEntity"]["address"]["addressLocality"] == "October Gardens"
+      and listing["mainEntity"]["address"]["addressCountry"] == "EG")
+no_price = next(x for x in l["ld"] if x.get("@type") == "RealEstateListing")
+check("a compound with no price publishes no offer", "offers" not in no_price)
+check("breadcrumb ends on the compound's own URL",
+      crumbs and crumbs["itemListElement"][-1]["item"] == "https://meleveneg.com/compound/badya")
+check("the site-wide agent block is still there",
+      any(x.get("@type") == "RealEstateAgent" for x in b["ld"]))
+
+# A name with characters that would break out of a <script> or an attribute.
+with application.app_context():
+    db.session.add(Compound(name='Evil </script><b>"x"', slug="evil", developer="A & B",
+                            location="New Cairo", area="5th Settlement", is_published=True))
+    db.session.commit()
+e = head("/compound/evil")
+check("a hostile compound name cannot break the page head",
+      "</script><b>" not in e["page"].split("</head>")[0]
+      and any(x.get("name") == 'Evil </script><b>"x"' for x in e["ld"]))
+
+# ---- developer and listing pages -------------------------------------------
+d = head("/developer/sodic")
+check("developer page is titled for the developer",
+      d["title"] == "SODIC Projects in Egypt — Prices & Payment Plans | Meleven", d["title"])
+check("developer description counts only published projects and names them",
+      d["desc"].startswith("1 SODIC project in Ras El Hekma: Ogami Ras El Hekma.") and "Hidden" not in d["desc"],
+      d["desc"])
+
+plain, by_area, by_dev, mixed = head("/compounds"), head("/compounds?area=Ras+El+Hekma"), \
+                                head("/compounds?developer=SODIC"), head("/compounds?area=A&area=B")
+check("the full listing has a general title", plain["title"].startswith("Properties for Sale in Egypt"))
+check("one selected area titles the page for that area",
+      by_area["title"] == "Properties in Ras El Hekma — Prices & Payment Plans | Meleven", by_area["title"])
+check("one selected developer titles the page for that developer",
+      by_dev["title"].startswith("SODIC Projects"), by_dev["title"])
+check("several areas at once keep the general title", mixed["title"] == plain["title"])
+check("a filtered listing is canonical to itself, on the real domain",
+      by_area["canon"] == "https://meleveneg.com/compounds?area=Ras+El+Hekma", by_area["canon"])
+
+# ---- robots.txt ------------------------------------------------------------
+r = c.get("/robots.txt")
+body = r.get_data(as_text=True)
+check("robots.txt is served as plain text", r.status_code == 200 and r.mimetype == "text/plain")
+check("robots.txt allows the site and points at the sitemap",
+      "User-agent: *" in body and "Allow: /" in body
+      and "Sitemap: https://meleveneg.com/sitemap.xml" in body)
+check("robots.txt keeps crawlers out of the admin and the API",
+      "Disallow: /admin" in body and "Disallow: /api/" in body)
+check("robots.txt does not block compound pages or uploaded images",
+      "Disallow: /compound" not in body and "Disallow: /uploads" not in body and "Disallow: /\n" not in body)
+
+# ---- the years of experience ----------------------------------------------
+home = c.get("/").get_data(as_text=True)
+about = c.get("/about").get_data(as_text=True)
+sell = c.get("/sell").get_data(as_text=True)
+# "12 Years" on its own is a legitimate option in the instalment-years
+# dropdown; the claim being corrected is "12 years of ...".
+check("no live page still claims 12 years of experience",
+      not re.search(r"\b12\s+years\s+of\b", home + about + sell, re.I))
+check("the about and sell pages say 11",
+      "11 years of experience" in about and "11 Years of Trusted" in sell)
+check("the site description says 11 years", "11 years of experience" in home)
+
+raise SystemExit(finish("seo"))

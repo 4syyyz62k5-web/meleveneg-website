@@ -2068,10 +2068,219 @@ def create_app():
             sub_area_bar=sub_area_bar,
         )
 
+    # ---------- SEO: what each page tells a search engine about itself ----------
+    #
+    # Search Console showed 15 pages indexed and 337 "Discovered - currently
+    # not indexed". Every compound page was sending the same meta description
+    # (the consultancy's own blurb) under a title of just "<name> — Meleven
+    # Consultancy", so 350 pages described themselves identically and none
+    # carried the words people actually search: the developer, the area,
+    # "prices", "payment plan". Everything below builds those from the row.
+
+    SEO_TITLE_LIMIT = 65          # roughly what a result shows before "..."
+    SEO_DESCRIPTION_LIMIT = 160
+
+    def _seo_clip(text, limit):
+        text = re.sub(r"\s+", " ", text or "").strip()
+        if len(text) <= limit:
+            return text
+        return text[:limit - 1].rsplit(" ", 1)[0].rstrip(" ,;:.—-") + "…"
+
+    def _seo_money(value):
+        """6967000 -> '6.97M', 880000 -> '880K'. A snippet has no room for
+        '6,967,000', and nobody searches the exact figure."""
+        if value is None:
+            return ""
+        n = float(value)
+        if n >= 1_000_000:
+            return f"{n / 1_000_000:.2f}".rstrip("0").rstrip(".") + "M"
+        if n >= 1_000:
+            return f"{round(n / 1_000):d}K"
+        return f"{int(n)}"
+
+    def _seo_place(c):
+        """'Ras El Hekma, North Coast' -- area first, because that is what
+        people type. Empty when the compound's own name already says it
+        ('Ogami Ras El Hekma'), so the title never repeats itself."""
+        area, location = (c.area or "").strip(), (c.location or "").strip()
+        parts = [area] if area else []
+        if location and location.lower() != area.lower():
+            parts.append(location)
+        name = (c.name or "").lower()
+        return ", ".join(x for x in parts if x.lower() not in name)
+
+    def _absolute_url(path_or_url):
+        value = (path_or_url or "").strip()
+        if not value:
+            return ""
+        if value.startswith("/"):
+            return app.config["SITE_URL"].rstrip("/") + value
+        return value
+
+    def _compound_seo(c):
+        name = (c.name or "").strip()
+        developer = (c.developer or "").strip()
+        place = _seo_place(c)
+
+        # 'Palm Hills Developments' -> 'Palm Hills' in the TITLE only, where
+        # every character counts; the description keeps the full name.
+        short_developer = re.sub(r"\s+(Developments?|Developers)$", "", developer, flags=re.I).strip()
+        area = (c.area or "").strip()
+        area_only = area if area and area.lower() not in name.lower() else ""
+
+        def subject_with(dev):
+            return name + (f" by {dev}" if dev and dev.lower() not in name.lower() else "")
+
+        def placed(text, where):
+            return text + (f", {where}" if where else "")
+
+        tail = " — Prices & Payment Plans"
+        # Most informative first; each later line gives up the least useful
+        # part still present. The area outlives the developer's full name:
+        # "Badya October Gardens" is searched far more than "Badya Developments".
+        candidates = [
+            placed(subject_with(developer), place) + tail + " | Meleven",
+            placed(subject_with(developer), place) + tail,
+            placed(subject_with(short_developer), place) + tail,
+            placed(subject_with(short_developer), area_only) + tail,
+            placed(name, area_only) + tail,
+            subject_with(short_developer) + tail,
+            name + tail,
+            name + " — Prices",
+        ]
+        title = next((t for t in candidates if len(t) <= SEO_TITLE_LIMIT), _seo_clip(name, SEO_TITLE_LIMIT))
+
+        subject = subject_with(developer)
+        currency = c.currency or "EGP"
+        opening = subject + (f" in {place}" if place else "") + "."
+        closing = ("Payment plans and availability from Meleven Consultancy."
+                   if c.min_price is not None else
+                   "Ask Meleven Consultancy for prices and payment plans.")
+        optional = []          # in the order they should read
+        if c.is_launch:
+            optional.append((2, "New launch."))
+        if c.min_price is not None:
+            price = f"Prices from {_seo_money(c.min_price)} {currency}"
+            if c.max_price is not None and c.max_price != c.min_price:
+                price += f" to {_seo_money(c.max_price)}"
+            optional.append((1, price + "."))
+        types = []
+        for u in c.units:
+            t = (u.unit_type or "").strip()
+            if t and t not in types:
+                types.append(t)
+        if types:
+            optional.append((3, ", ".join(types[:4]) + (" and more" if len(types) > 4 else "") + "."))
+        if c.delivery_year:
+            optional.append((4, f"Delivery {c.delivery_year}."))
+        # Whole sentences only: a snippet that ends "Payment plans…" reads as
+        # broken. Keep adding by priority (price first) while the result fits.
+        kept = set()
+        for priority, sentence in sorted(optional):
+            trial = [opening] + [s2 for p2, s2 in optional if p2 in kept or p2 == priority] + [closing]
+            if len(" ".join(trial)) <= SEO_DESCRIPTION_LIMIT:
+                kept.add(priority)
+        description = _seo_clip(
+            " ".join([opening] + [s2 for p2, s2 in optional if p2 in kept] + [closing]),
+            SEO_DESCRIPTION_LIMIT)
+
+        url = app.config["SITE_URL"].rstrip("/") + url_for("compound_detail", slug=c.slug)
+        image = _absolute_url(c.cover_image_url)
+        listing = {
+            "@context": "https://schema.org",
+            "@type": "RealEstateListing",
+            "name": name,
+            "url": url,
+            "description": description,
+            "mainEntity": {
+                "@type": "Residence",
+                "name": name,
+                "address": {
+                    "@type": "PostalAddress",
+                    "addressLocality": (c.area or c.location or "").strip(),
+                    "addressRegion": (c.location or "").strip(),
+                    "addressCountry": "EG",
+                },
+            },
+        }
+        if image:
+            listing["image"] = image
+        if developer:
+            listing["provider"] = {"@type": "Organization", "name": developer}
+        if c.min_price is not None:
+            listing["offers"] = {
+                "@type": "AggregateOffer",
+                "priceCurrency": currency,
+                "lowPrice": float(c.min_price),
+                "highPrice": float(c.max_price if c.max_price is not None else c.min_price),
+            }
+            if c.units:
+                listing["offers"]["offerCount"] = len(c.units)
+        breadcrumbs = {
+            "@context": "https://schema.org",
+            "@type": "BreadcrumbList",
+            "itemListElement": [
+                {"@type": "ListItem", "position": 1, "name": "Home",
+                 "item": app.config["SITE_URL"].rstrip("/") + "/"},
+                {"@type": "ListItem", "position": 2, "name": "Properties",
+                 "item": app.config["SITE_URL"].rstrip("/") + url_for("compounds")},
+                {"@type": "ListItem", "position": 3, "name": name, "item": url},
+            ],
+        }
+        return {"title": title, "description": description, "image": image,
+                "structured_data": [listing, breadcrumbs]}
+
+    def _developer_seo(developer_name, compounds):
+        count = len(compounds)
+        title = next(
+            (t for t in (f"{developer_name} Projects in Egypt — Prices & Payment Plans | Meleven",
+                         f"{developer_name} Projects — Prices & Payment Plans",
+                         f"{developer_name} Projects in Egypt")
+             if len(t) <= SEO_TITLE_LIMIT),
+            _seo_clip(developer_name, SEO_TITLE_LIMIT))
+        areas = []
+        for c in compounds:
+            a = (c.area or c.location or "").strip()
+            if a and a not in areas:
+                areas.append(a)
+        sentence = f"{count} {developer_name} project{'s' if count != 1 else ''}"
+        if areas:
+            sentence += " in " + ", ".join(areas[:3])
+        names = ", ".join(c.name for c in compounds[:3])
+        prices = [c.min_price for c in compounds if c.min_price is not None]
+        parts = [sentence + (f": {names}." if names else ".")]
+        if prices:
+            currencies = {c.currency or "EGP" for c in compounds if c.min_price is not None}
+            if len(currencies) == 1:
+                parts.append(f"Prices from {_seo_money(min(prices))} {currencies.pop()}.")
+        parts.append("Compare prices and payment plans with Meleven Consultancy.")
+        return {"title": title, "description": _seo_clip(" ".join(parts), SEO_DESCRIPTION_LIMIT)}
+
+    @app.context_processor
+    def inject_canonical_url():
+        # Built from SITE_URL, not from the request: the same page reached as
+        # http://, through the Render hostname or through Cloudflare would
+        # otherwise each announce itself as the canonical copy.
+        path = request.full_path.rstrip("?") if request.query_string else request.path
+        return {"canonical_url": app.config["SITE_URL"].rstrip("/") + path}
+
+    @app.route("/robots.txt")
+    def robots_txt():
+        lines = [
+            "User-agent: *",
+            "Allow: /",
+            "Disallow: /admin",
+            "Disallow: /api/",
+            "",
+            f"Sitemap: {app.config['SITE_URL'].rstrip('/')}/sitemap.xml",
+            "",
+        ]
+        return Response("\n".join(lines), mimetype="text/plain")
+
     @app.route("/compound/<slug>")
     def compound_detail(slug):
         compound = Compound.query.filter_by(slug=slug, is_published=True).first_or_404()
-        return render_template("compound_detail.html", compound=compound)
+        return render_template("compound_detail.html", compound=compound, seo=_compound_seo(compound))
 
     @app.route("/developer/<slug>")
     def developer_detail(slug):
@@ -2102,6 +2311,7 @@ def create_app():
         return render_template(
             "developer_detail.html",
             developer_name=developer_name, developer=developer, compounds=compounds,
+            seo=_developer_seo(developer_name, compounds),
         )
 
     @app.route("/about")
