@@ -1,0 +1,126 @@
+{% extends "admin/base.html" %}
+{% block title %}Data Cleanup — Meleven Admin{% endblock %}
+{% block content %}
+<div class="admin-container">
+    <div class="admin-page-header">
+        <h1>Data Cleanup</h1>
+        <a href="{{ url_for('admin_dashboard') }}" class="admin-cancel-link">← Back to Compounds</a>
+    </div>
+
+    <p class="empty-state">
+        Nothing on this page changes until you tick a fix and press <strong>Apply ticked fixes</strong>.
+        The lists further down are for review only: open each compound and decide yourself.
+    </p>
+
+    {% set fixable = plan.developer_groups or plan.misplaced or plan.bad_bedrooms %}
+
+    <h2 class="admin-subheading">Fixes you can apply</h2>
+    {% if fixable %}
+    <form method="post" action="{{ url_for('admin_cleanup') }}" class="admin-form"
+          onsubmit="return confirm('Apply the ticked fixes to the live data?');">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+        {% if plan.developer_groups %}
+        <h3>Same developer, written differently</h3>
+        <p class="empty-state">
+            Each row is one company spelled more than one way, which splits its developer page and logo.
+            Ticking a row moves every compound to the spelling in <strong>Keep</strong>.
+            Untick a row if they are really two different companies.
+        </p>
+        <table class="admin-table">
+            <thead><tr><th></th><th>Keep</th><th>Rename to it</th><th>Compounds changed</th></tr></thead>
+            <tbody>
+                {% for g in plan.developer_groups %}
+                <tr>
+                    <td><input type="checkbox" name="developer_group" value="{{ g.key }}" checked></td>
+                    <td><strong>{{ g.keep }}</strong> ({{ g.variants[0].count }})</td>
+                    <td>{% for v in g.variants[1:] %}{{ v.name }} ({{ v.count }}){% if not loop.last %}, {% endif %}{% endfor %}</td>
+                    <td>{{ g.affected }}</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+        {% endif %}
+
+        {% if plan.misplaced %}
+        <h3>6th Settlement filed under the wrong region</h3>
+        <label>
+            <input type="checkbox" name="fix_location" value="1" checked>
+            Move {{ plan.misplaced|length }} compound(s) in 6th Settlement to <strong>New Cairo</strong>:
+            {% for c in plan.misplaced %}{{ c.name }} (now {{ c.location or 'no region' }}){% if not loop.last %}, {% endif %}{% endfor %}
+        </label>
+        {% endif %}
+
+        {% if plan.bad_bedrooms %}
+        <h3>Units with {{ plan.max_bedrooms }} or more "bedrooms"</h3>
+        <label>
+            <input type="checkbox" name="fix_bedrooms" value="1" checked>
+            Clear the bedroom count on {{ plan.bad_bedroom_units }} unit(s). These are offices and shops whose size was read as bedrooms; the units themselves are kept.
+        </label>
+        <table class="admin-table">
+            <thead><tr><th>Compound</th><th>Units affected</th><th>Highest value</th></tr></thead>
+            <tbody>
+                {% for b in plan.bad_bedrooms %}
+                <tr><td>{{ b.name }}</td><td>{{ b.units }}</td><td>{{ b.max }}</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+        {% endif %}
+
+        <button type="submit" class="btn-primary">Apply ticked fixes</button>
+    </form>
+    {% else %}
+    <p class="empty-state">Nothing to fix automatically.</p>
+    {% endif %}
+
+    <h2 class="admin-subheading">For you to review</h2>
+
+    <h3>Possible duplicates ({{ plan.lookalikes|length }})</h3>
+    {% if plan.lookalikes %}
+    <p class="empty-state">Same name, or a slug ending in a number because the plain one was taken. Some are real second phases. Nothing here is deleted for you.</p>
+    <table class="admin-table">
+        <thead><tr><th>Compound</th><th>Slug</th><th>Developer</th><th>Price</th><th>Units</th><th></th></tr></thead>
+        <tbody>
+            {% for group in plan.lookalikes %}
+                {% for c in group %}
+                <tr>
+                    <td>{{ c.name }}</td><td><code>{{ c.slug }}</code></td><td>{{ c.developer or '—' }}</td>
+                    <td>{{ c.price_range_display() }}</td><td>{{ c.units|length }}</td>
+                    <td><a href="{{ url_for('admin_compound_edit', compound_id=c.id) }}">Edit</a></td>
+                </tr>
+                {% endfor %}
+                {% if not loop.last %}<tr><td colspan="6">&nbsp;</td></tr>{% endif %}
+            {% endfor %}
+        </tbody>
+    </table>
+    {% else %}<p class="empty-state">None found.</p>{% endif %}
+
+    <h3>No area ({{ plan.no_area|length }})</h3>
+    {% if plan.no_area %}
+    <p class="empty-state">These do not appear under any area filter, and they are why the area list has a blank entry.</p>
+    <table class="admin-table">
+        <thead><tr><th>Compound</th><th>Developer</th><th>Region</th><th></th></tr></thead>
+        <tbody>
+            {% for c in plan.no_area %}
+            <tr><td>{{ c.name }}</td><td>{{ c.developer or '—' }}</td><td>{{ c.location or '—' }}</td>
+                <td><a href="{{ url_for('admin_compound_edit', compound_id=c.id) }}">Edit</a></td></tr>
+            {% endfor %}
+        </tbody>
+    </table>
+    {% else %}<p class="empty-state">None.</p>{% endif %}
+
+    <h3>Published with no price ({{ plan.no_price|length }})</h3>
+    {% if plan.no_price %}
+    <p class="empty-state">Shown on the site as "Price on request".</p>
+    <table class="admin-table">
+        <thead><tr><th>Compound</th><th>Developer</th><th>Units</th><th></th></tr></thead>
+        <tbody>
+            {% for c in plan.no_price %}
+            <tr><td>{{ c.name }}</td><td>{{ c.developer or '—' }}</td><td>{{ c.units|length }}</td>
+                <td><a href="{{ url_for('admin_compound_edit', compound_id=c.id) }}">Edit</a></td></tr>
+            {% endfor %}
+        </tbody>
+    </table>
+    {% else %}<p class="empty-state">None.</p>{% endif %}
+</div>
+{% endblock %}

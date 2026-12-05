@@ -165,4 +165,126 @@ check("import page offers both switches",
 check("import page lists the columns the code reads",
       "location, area" in page and "is_launch, is_published" in page and "currency, payment_plan" in page)
 
+# ---- undo a recent import -------------------------------------------------
+from datetime import datetime, timedelta   # noqa: E402
+from models import Lead                    # noqa: E402
+
+with application.app_context():
+    # Everything above was created seconds ago. Age the established ones, the
+    # way the real catalogue is, so only the "just imported" rows are recent.
+    old = datetime.utcnow() - timedelta(days=30)
+    for slug in ("alpha-bay", "beta-hills", "gamma"):
+        Compound.query.filter_by(slug=slug).one().created_at = old
+    db.session.commit()
+    recent_ids = {x.slug: x.id for x in Compound.query.filter(Compound.slug.in_(["delta-park", "gamma-2"])).all()}
+    db.session.add(Lead(name="Asker", phone="0100", compound_id=recent_ids["delta-park"],
+                        source_page="compound:delta-park"))
+    db.session.commit()
+
+page = c.get("/admin/import").get_data(as_text=True)
+check("undo list shows compounds added recently", "delta-park" in page and "gamma-2" in page)
+check("undo list leaves out the established catalogue",
+      "<code>alpha-bay</code>" not in page and "<code>beta-hills</code>" not in page)
+
+
+def post_undo(ids):
+    token, _ = fields(c, "/admin/import")
+    return c.post("/admin/import/undo", data={"csrf_token": token, "compound_ids": [str(i) for i in ids]},
+                  follow_redirects=True)
+
+
+r = post_undo([])
+check("undo with nothing ticked removes nothing", "Tick at least one compound" in r.get_data(as_text=True))
+
+r = post_undo([ids["alpha-bay"]])
+with application.app_context():
+    check("undo refuses a compound older than the window",
+          Compound.query.filter_by(slug="alpha-bay").first() is not None
+          and "older than 72 hours" in r.get_data(as_text=True), r.get_data(as_text=True)[:300])
+
+r = post_undo([recent_ids["delta-park"], recent_ids["gamma-2"], ids["beta-hills"]])
+html = r.get_data(as_text=True)
+check("undo reports what it removed", "Removed 2 compound(s) and 1 unit(s)." in html, html[:300])
+with application.app_context():
+    check("ticked recent compounds are gone",
+          Compound.query.filter(Compound.slug.in_(["delta-park", "gamma-2"])).count() == 0)
+    check("their units went with them", Unit.query.filter_by(compound_id=recent_ids["delta-park"]).count() == 0)
+    check("an old compound posted alongside is kept, with its units",
+          Compound.query.filter_by(slug="beta-hills").first() is not None
+          and Unit.query.filter_by(compound_id=ids["beta-hills"]).count() == 2)
+    lead = Lead.query.filter_by(name="Asker").first()
+    check("an enquiry about a removed compound is kept and detached",
+          lead is not None and lead.compound_id is None)
+    check("the original the copy was made from is untouched",
+          Compound.query.filter_by(slug="gamma").first() is not None)
+
+# gamma is 30 days old, so the window would refuse it anyway. Make it recent:
+# these two cases must be stopped by CSRF and by the login, not by the window.
+with application.app_context():
+    Compound.query.filter_by(slug="gamma").one().created_at = datetime.utcnow()
+    db.session.commit()
+
+r = c.post("/admin/import/undo", data={"compound_ids": [str(ids["gamma"])]})
+with application.app_context():
+    check("undo without a csrf token removes nothing",
+          r.status_code != 200 and Compound.query.filter_by(slug="gamma").first() is not None,
+          str(r.status_code))
+
+anon = application.test_client()
+token, _ = fields(anon, "/admin/login")
+r = anon.post("/admin/import/undo", data={"csrf_token": token, "compound_ids": [str(ids["gamma"])]})
+with application.app_context():
+    check("undo needs an admin session",
+          r.status_code in (302, 303) and Compound.query.filter_by(slug="gamma").first() is not None,
+          str(r.status_code))
+
+# Control: the same request from the logged-in client, with a token, does remove it.
+r = post_undo([ids["gamma"]])
+with application.app_context():
+    check("the same request with login and token does remove it",
+          Compound.query.filter_by(slug="gamma").first() is None)
+
+
+# ---- a compound somebody enquired about ----------------------------------
+# THE ONE CASE THIS REPO HAS ALREADY BEEN BURNED BY. leads.compound_id is a
+# foreign key with no cascade and no backref, so SQLAlchemy does not know
+# those rows exist: deleting the compound makes Postgres refuse the whole
+# statement. That is the 500 that escaped 195 passing tests once (see the
+# note in support.py) and it is why admin_compound_delete nulls the column
+# by hand -- and why admin_import_undo has to do the same.
+#
+# Nothing here covered it: removing the detach from the undo route left the
+# whole suite green, which is how this test came to be written.
+with application.app_context():
+    enq = Compound(name="Enquired", slug="enquired", is_published=True)
+    db.session.add(enq)
+    db.session.flush()
+    db.session.add(Unit(compound_id=enq.id, unit_type="Villa", price=1))
+    db.session.add(Lead(name="A Buyer", phone="01000000000",
+                        message="is this still available?",
+                        compound_id=enq.id, source_page="compound:enquired"))
+    db.session.commit()
+    enq_id, lead_id = enq.id, Lead.query.filter_by(compound_id=enq.id).first().id
+
+r = post_undo([enq_id])
+html = r.get_data(as_text=True)
+with application.app_context():
+    check("a compound with an enquiry is removed, not a 500",
+          r.status_code in (200, 302)
+          and Compound.query.filter_by(slug="enquired").first() is None,
+          "HTTP %s" % r.status_code)
+    lead = Lead.query.get(lead_id)
+    check("  ...the enquiry is KEPT -- somebody asked, and deleting the "
+          "compound does not unask it",
+          lead is not None)
+    if lead is not None:
+        check("  ...with compound_id nulled rather than the row deleted",
+              lead.compound_id is None, repr(lead.compound_id))
+        check("  ...and source_page still says which compound it was about",
+              lead.source_page == "compound:enquired", repr(lead.source_page))
+    check("  ...and its units went with the compound",
+          Unit.query.filter_by(compound_id=enq_id).count() == 0)
+check("the flash counts the detached enquiry",
+      "no longer linked" in html, html[:300])
+
 raise SystemExit(finish("import"))

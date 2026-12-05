@@ -49,5 +49,57 @@
         </p>
         <button type="submit" class="btn-primary">Import Units</button>
     </form>
+
+    <h2 class="admin-subheading">Undo a recent import</h2>
+    <p class="empty-state">
+        Compounds added in the last {{ undo_window_hours }} hours, newest first. Tick the ones that should not be there and remove them;
+        their units go with them. Use this after an upload made without <strong>Update existing compounds</strong>:
+        the copies it created are the rows whose slug ends in <code>-2</code>.
+        This cannot restore prices an import updated on an existing compound, or units an import replaced.
+    </p>
+    {% if recent_compounds %}
+    <form method="post" action="{{ url_for('admin_import_undo') }}" class="admin-form"
+          onsubmit="return confirm('Remove the ticked compounds and their units? This cannot be undone.');">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <table class="admin-table">
+            <thead>
+                <tr>
+                    <th><input type="checkbox" id="undo-select-all" aria-label="Select all"></th>
+                    <th>Name</th>
+                    <th>Slug</th>
+                    <th>Developer</th>
+                    <th>Price</th>
+                    <th>Units</th>
+                    <th>Added (UTC)</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for c in recent_compounds %}
+                <tr>
+                    <td><input type="checkbox" name="compound_ids" value="{{ c.id }}" class="undo-row"></td>
+                    <td>{{ c.name }}</td>
+                    <td><code>{{ c.slug }}</code></td>
+                    <td>{{ c.developer or '—' }}</td>
+                    <td>{{ c.price_range_display() }}</td>
+                    <td>{{ c.units|length }}</td>
+                    <td>{{ c.created_at.strftime('%d %b %H:%M') if c.created_at else '—' }}</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+        <button type="submit" class="btn-primary">Remove selected compounds</button>
+    </form>
+    <script>
+      (function () {
+        var all = document.getElementById('undo-select-all');
+        if (!all) return;
+        all.addEventListener('change', function () {
+          document.querySelectorAll('.undo-row').forEach(function (box) { box.checked = all.checked; });
+        });
+      })();
+    </script>
+    {% else %}
+    <p class="empty-state">No compounds were added in the last {{ undo_window_hours }} hours.</p>
+    {% endif %}
 </div>
 {% endblock %}

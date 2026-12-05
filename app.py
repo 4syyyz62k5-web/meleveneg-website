@@ -7,7 +7,7 @@ import os
 from datetime import datetime, timezone
 import uuid
 import xml.etree.ElementTree as ET
-from datetime import date, datetime
+from datetime import date, datetime, timedelta
 from decimal import Decimal, InvalidOperation
 from functools import wraps
 from flask import Flask, render_template, request, redirect, url_for, flash, session, send_from_directory, jsonify, Response, abort, current_app
@@ -1075,7 +1075,10 @@ def create_app():
             "New Zayed": "West Cairo",
             "El Sheikh Zayed": "West Cairo",
             "6th of October City": "West Cairo",
-            "6th Settlement": "West Cairo",
+            # 6th Settlement is East Cairo (ZED East is there). It was listed
+            # under West Cairo; rows already saved that way are corrected from
+            # /admin/cleanup, since this backfill only fills empty locations.
+            "6th Settlement": "New Cairo",
             "October Gardens": "West Cairo",
             "Ain Sokhna": "Ain Sokhna",
             "New Capital City": "New Capital",
@@ -2863,10 +2866,235 @@ def create_app():
     def parse_bool(value):
         return str(value).strip().lower() in ("1", "true", "yes", "y")
 
+    # How far back "Undo a recent import" reaches. It is a window, not a
+    # record of what an import created: compounds carry created_at but no
+    # import id, and this had to work for an import that had already happened.
+    # Three days is long enough to notice a bad upload and short enough that
+    # the list is only ever the recent additions, never the whole catalogue.
+    IMPORT_UNDO_WINDOW_HOURS = 72
+
+    def _recent_compounds():
+        cutoff = datetime.utcnow() - timedelta(hours=IMPORT_UNDO_WINDOW_HOURS)
+        return (Compound.query
+                .filter(Compound.created_at >= cutoff)
+                .order_by(Compound.created_at.desc(), Compound.id.desc())
+                .all())
+
     @app.route("/admin/import", methods=["GET"])
     @login_required
     def admin_import():
-        return render_template("admin/import.html")
+        return render_template("admin/import.html",
+                               recent_compounds=_recent_compounds(),
+                               undo_window_hours=IMPORT_UNDO_WINDOW_HOURS)
+
+    # ---------- Admin: data cleanup ----------
+    #
+    # The catalogue was built from scraped pages, so the same developer arrives
+    # spelled several ways, offices get their floor area read as bedrooms, and
+    # so on. /admin/cleanup shows what it WOULD change and changes nothing
+    # until the admin ticks the fixes and submits. Anything that needs a
+    # judgement (which of two look-alike compounds is the real one) is only
+    # listed, with a link to the edit form -- never changed here.
+
+    # A unit with this many bedrooms or more is a data error, not a home:
+    # every case found was an office or retail unit whose size had been read
+    # into the bedrooms column ("47 Bed"). The largest real villas on the site
+    # have 7-8.
+    CLEANUP_MAX_BEDROOMS = 10
+
+    def _developer_key(name):
+        """Two developer strings with the same key are the same company written
+        differently: case, '&' vs 'and', punctuation, and a trailing
+        'Development(s)'. Deliberately NOT cleverer than that -- 'Modon',
+        'Modon Egypt' and 'Modon Properties' keep three keys, because whether
+        those are one company is a business question, not a spelling one."""
+        key = (name or "").lower().replace("&", " and ")
+        key = re.sub(r"[^a-z0-9]+", " ", key).strip()
+        key = re.sub(r"\s+developments?$", "", key).strip()
+        return key
+
+    def _cleanup_plan():
+        dev_counts = dict(
+            db.session.query(Compound.developer, db.func.count(Compound.id))
+            .filter(Compound.developer.isnot(None), Compound.developer != "")
+            .group_by(Compound.developer).all()
+        )
+        with_logo = {d.name for d in Developer.query.all() if (d.logo_url or "").strip()}
+        groups = {}
+        for name, count in dev_counts.items():
+            groups.setdefault(_developer_key(name), []).append((name, count))
+        developer_groups = []
+        for key, variants in sorted(groups.items()):
+            if len(variants) < 2 or not key:
+                continue
+            # Keep the spelling that already has a logo; otherwise the one most
+            # compounds use; otherwise the first alphabetically, so the choice
+            # is the same every time the page is loaded.
+            variants.sort(key=lambda v: (v[0] not in with_logo, -v[1], v[0]))
+            developer_groups.append({
+                "key": key,
+                "keep": variants[0][0],
+                "variants": [{"name": n, "count": c} for n, c in variants],
+                "affected": sum(c for _, c in variants[1:]),
+            })
+
+        misplaced = (Compound.query
+                     .filter(Compound.area == "6th Settlement", Compound.location != "New Cairo")
+                     .order_by(Compound.name.asc()).all())
+
+        bad_bedroom_rows = (
+            db.session.query(Compound.name, Compound.slug, db.func.count(Unit.id), db.func.max(Unit.bedrooms))
+            .join(Unit, Unit.compound_id == Compound.id)
+            .filter(Unit.bedrooms >= CLEANUP_MAX_BEDROOMS)
+            .group_by(Compound.id, Compound.name, Compound.slug)
+            .order_by(Compound.name.asc()).all()
+        )
+
+        no_area = (Compound.query
+                   .filter(db.or_(Compound.area.is_(None), Compound.area == ""))
+                   .order_by(Compound.name.asc()).all())
+        no_price = (Compound.query
+                    .filter(Compound.min_price.is_(None), Compound.is_published == True)
+                    .order_by(Compound.name.asc()).all())
+
+        # Look-alikes: the same name, or a slug that only exists because the
+        # plain one was taken ('creekview-2' next to 'creekview').
+        all_compounds = Compound.query.order_by(Compound.name.asc()).all()
+        by_slug = {c.slug: c for c in all_compounds}
+        by_name = {}
+        for c in all_compounds:
+            by_name.setdefault(re.sub(r"[^a-z0-9]+", " ", (c.name or "").lower()).strip(), []).append(c)
+        seen, lookalikes = set(), []
+        for same in by_name.values():
+            if len(same) > 1:
+                ids = tuple(sorted(c.id for c in same))
+                if ids not in seen:
+                    seen.add(ids)
+                    lookalikes.append(sorted(same, key=lambda c: c.id))
+        for c in all_compounds:
+            m = re.match(r"^(.*)-\d+$", c.slug or "")
+            if m and m.group(1) in by_slug:
+                pair = sorted([by_slug[m.group(1)], c], key=lambda x: x.id)
+                ids = tuple(x.id for x in pair)
+                if ids not in seen and not any(set(ids) <= set(s) for s in seen):
+                    seen.add(ids)
+                    lookalikes.append(pair)
+
+        return {
+            "developer_groups": developer_groups,
+            "misplaced": misplaced,
+            "bad_bedrooms": [{"name": n, "slug": sl, "units": u, "max": mx} for n, sl, u, mx in bad_bedroom_rows],
+            "bad_bedroom_units": sum(u for _, _, u, _ in bad_bedroom_rows),
+            "no_area": no_area,
+            "no_price": no_price,
+            "lookalikes": lookalikes,
+            "max_bedrooms": CLEANUP_MAX_BEDROOMS,
+        }
+
+    @app.route("/admin/cleanup", methods=["GET", "POST"])
+    @login_required
+    def admin_cleanup():
+        if request.method == "GET":
+            return render_template("admin/cleanup.html", plan=_cleanup_plan())
+
+        # The plan is rebuilt here from the database, never taken from the
+        # form: the form only says WHICH of the current findings to apply.
+        plan = _cleanup_plan()
+        done = []
+
+        chosen = set(request.form.getlist("developer_group"))
+        renamed = 0
+        for group in plan["developer_groups"]:
+            if group["key"] not in chosen:
+                continue
+            keep = group["keep"]
+            for variant in group["variants"][1:]:
+                renamed += (Compound.query.filter_by(developer=variant["name"])
+                            .update({"developer": keep}, synchronize_session=False))
+                # The logo table is keyed by the same free-text name. Keep at
+                # most one row per company: move the old row onto the kept
+                # name if that has none, otherwise drop it.
+                old_row = Developer.query.filter_by(name=variant["name"]).first()
+                if old_row:
+                    kept_row = Developer.query.filter_by(name=keep).first()
+                    if kept_row:
+                        if not (kept_row.logo_url or "").strip() and (old_row.logo_url or "").strip():
+                            kept_row.logo_url = old_row.logo_url
+                        db.session.delete(old_row)
+                    else:
+                        old_row.name = keep
+                    db.session.flush()
+        if chosen:
+            done.append(f"{renamed} compound(s) moved to one developer spelling")
+
+        if request.form.get("fix_location"):
+            moved = (Compound.query
+                     .filter(Compound.area == "6th Settlement", Compound.location != "New Cairo")
+                     .update({"location": "New Cairo"}, synchronize_session=False))
+            done.append(f"{moved} compound(s) in 6th Settlement moved to New Cairo")
+
+        if request.form.get("fix_bedrooms"):
+            cleared = (Unit.query.filter(Unit.bedrooms >= CLEANUP_MAX_BEDROOMS)
+                       .update({"bedrooms": None}, synchronize_session=False))
+            done.append(f"bedrooms cleared on {cleared} unit(s)")
+
+        db.session.commit()
+        if done:
+            print("[cleanup] " + "; ".join(done))
+            flash("Cleanup applied: " + "; ".join(done) + ".", "success")
+        else:
+            flash("Nothing was ticked, so nothing was changed.", "error")
+        return redirect(url_for("admin_cleanup"))
+
+    @app.route("/admin/import/undo", methods=["POST"])
+    @login_required
+    def admin_import_undo():
+        """Deletes the ticked compounds from the "recently added" list, with
+        their units. This is the undo for a compounds import that should not
+        have happened -- typically one uploaded without "Update existing
+        compounds", which leaves `<slug>-2` copies behind.
+
+        It only ever deletes compounds created inside the window, whatever ids
+        are posted: the list on the page is built from the same query, and an
+        id from outside it is refused rather than trusted. So this route cannot
+        be used to delete the established catalogue.
+
+        What it does NOT undo: fields an import *updated* on an existing
+        compound, and units an import replaced. Neither leaves anything behind
+        to restore from."""
+        try:
+            wanted = {int(x) for x in request.form.getlist("compound_ids")}
+        except ValueError:
+            wanted = set()
+        if not wanted:
+            flash("Tick at least one compound to remove.", "error")
+            return redirect(url_for("admin_import"))
+
+        allowed = {c.id: c for c in _recent_compounds()}
+        refused = len(wanted - set(allowed))
+        removed, removed_units, detached = [], 0, 0
+        for compound_id in sorted(wanted & set(allowed)):
+            c = allowed[compound_id]
+            # Same foreign-key trap as admin_compound_delete: leads point at
+            # compounds with no cascade, so they are detached, never deleted.
+            detached += (Lead.query
+                         .filter_by(compound_id=c.id)
+                         .update({"compound_id": None}, synchronize_session=False))
+            removed_units += len(c.units)
+            removed.append(c.slug)
+            db.session.delete(c)
+        db.session.commit()
+
+        if removed:
+            print(f"[import undo] removed {len(removed)} compound(s): {', '.join(removed)}")
+        message = f"Removed {len(removed)} compound(s) and {removed_units} unit(s)."
+        if detached:
+            message += f" {detached} enquiry(ies) were kept and are no longer linked."
+        if refused:
+            message += (f" {refused} selection(s) were not removed because they are older "
+                        f"than {IMPORT_UNDO_WINDOW_HOURS} hours.")
+        flash(message, "success" if removed else "error")
+        return redirect(url_for("admin_import"))
 
     # The scraper writes this literal into short_description/full_description so
     # nawy.com's own copy never lands on the site. It must never be published

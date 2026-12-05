@@ -27,7 +27,14 @@
             <h2>Overview</h2>
             <p class="lead-text">{{ compound.short_description }}</p>
             <div class="prose">
-                {{ compound.full_description | default("", true) | replace("\n", "<br>") | safe }}
+                {# When the long description opens with the short one, the lead
+                   paragraph above has already said it: show only what follows. #}
+                {% set full_text = compound.full_description | default("", true) %}
+                {% set short_text = (compound.short_description or "") | trim %}
+                {% if short_text and full_text.strip().startswith(short_text) %}
+                    {% set full_text = full_text.strip()[short_text|length:].strip() %}
+                {% endif %}
+                {{ full_text | replace("\n", "<br>") | safe }}
             </div>
 
             <h2>Key Facts</h2>
