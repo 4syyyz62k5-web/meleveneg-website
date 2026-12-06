@@ -12,6 +12,12 @@ class Compound(db.Model):
     location_detail = db.Column(db.String(255))  # e.g. "Kilo 247, International Coastal Road"
     short_description = db.Column(db.String(500))
     full_description = db.Column(db.Text)
+    # "Meleven's view": the consultancy's own read on who the project suits and
+    # what to watch for -- the part of the page no portal has. Kept apart from
+    # full_description (which describes the project) and held in both languages,
+    # because most buyers search in Arabic and the rest of the page is English.
+    expert_view = db.Column(db.Text)
+    expert_view_ar = db.Column(db.Text)
     min_price = db.Column(db.Numeric(14, 2))
     max_price = db.Column(db.Numeric(14, 2))
     currency = db.Column(db.String(10), default="EGP")

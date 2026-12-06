@@ -23,6 +23,10 @@
         <textarea name="short_description" rows="2">{{ compound.short_description if compound else '' }}</textarea>
         <label>Full Description</label>
         <textarea name="full_description" rows="5">{{ compound.full_description if compound else '' }}</textarea>
+        <label>Meleven's View (English)</label>
+        <textarea name="expert_view" rows="5" placeholder="Who this project suits, where the value is, and what a buyer should watch for.">{{ compound.expert_view if compound and compound.expert_view else '' }}</textarea>
+        <label>Meleven's View (Arabic)</label>
+        <textarea name="expert_view_ar" rows="5" dir="rtl" lang="ar" placeholder="رأي ميليفين بالعربي">{{ compound.expert_view_ar if compound and compound.expert_view_ar else '' }}</textarea>
         <div class="admin-form-row">
             <div>
                 <label>Min Price</label>

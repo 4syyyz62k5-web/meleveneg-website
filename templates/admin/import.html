@@ -9,7 +9,7 @@
 
     <h2 class="admin-subheading">Step 1 — Import Compounds</h2>
     <p class="empty-state">
-        Upload a CSV file with columns: <code>name, slug, developer, location, area, location_detail, short_description, full_description, min_price, max_price, currency, land_area_acres, delivery_year, cover_image_url, contact_phone, contact_whatsapp, is_featured, is_launch, is_published</code>.
+        Upload a CSV file with columns: <code>name, slug, developer, location, area, location_detail, short_description, full_description, expert_view, expert_view_ar, min_price, max_price, currency, land_area_acres, delivery_year, cover_image_url, contact_phone, contact_whatsapp, is_featured, is_launch, is_published</code>.
         Only <code>name</code> is required. <code>slug</code> is auto-generated if left empty. Use <code>true</code>/<code>false</code> for <code>is_featured</code>, <code>is_launch</code> and <code>is_published</code>.
     </p>
     <form method="post" action="{{ url_for('admin_compounds_import') }}" enctype="multipart/form-data" class="admin-form">
@@ -23,7 +23,7 @@
         <p class="empty-state">
             When ticked, a row whose <code>slug</code> already exists refreshes that compound instead of creating a copy:
             prices and delivery year are updated, the cover image is replaced unless you uploaded one yourself, and
-            empty fields are filled in. Name, descriptions you already wrote, contact numbers, Featured and Published are kept as they are.
+            empty fields are filled in (including Meleven's view). Name, descriptions you already wrote, contact numbers, Featured and Published are kept as they are.
             Rows with a new slug are created as usual. Leave unticked to import everything as new compounds.
         </p>
         <button type="submit" class="btn-primary">Import Compounds</button>

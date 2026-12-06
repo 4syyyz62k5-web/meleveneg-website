@@ -1005,6 +1005,13 @@ def create_app():
                 connection.execute(db.text("ALTER TABLE compounds ADD COLUMN is_launch BOOLEAN DEFAULT FALSE"))
                 connection.commit()
 
+        # "Meleven's view" in English and Arabic (see models.Compound).
+        for column in ("expert_view", "expert_view_ar"):
+            if column not in existing_columns:
+                with db.engine.connect() as connection:
+                    connection.execute(db.text(f"ALTER TABLE compounds ADD COLUMN {column} TEXT"))
+                    connection.commit()
+
         existing_unit_columns = [col["name"] for col in inspector.get_columns("units")]
         if "is_launch" not in existing_unit_columns:
             with db.engine.connect() as connection:
@@ -2900,6 +2907,8 @@ def create_app():
                 location_detail=request.form.get("location_detail", "").strip(),
                 short_description=request.form.get("short_description", "").strip(),
                 full_description=request.form.get("full_description", "").strip(),
+                expert_view=request.form.get("expert_view", "").strip(),
+                expert_view_ar=request.form.get("expert_view_ar", "").strip(),
                 min_price=request.form.get("min_price") or None,
                 max_price=request.form.get("max_price") or None,
                 land_area_acres=request.form.get("land_area_acres") or None,
@@ -2942,6 +2951,8 @@ def create_app():
             c.location_detail = request.form.get("location_detail", "").strip()
             c.short_description = request.form.get("short_description", "").strip()
             c.full_description = request.form.get("full_description", "").strip()
+            c.expert_view = request.form.get("expert_view", "").strip()
+            c.expert_view_ar = request.form.get("expert_view_ar", "").strip()
             c.min_price = request.form.get("min_price") or None
             c.max_price = request.form.get("max_price") or None
             c.currency = (request.form.get("currency", "").strip() or "EGP").upper()
@@ -3407,7 +3418,8 @@ def create_app():
                         and delivery_year. Overwritten whenever the row has a
                         value; a blank cell never erases what is there.
           fill-only  -- developer, location, area, location_detail, both
-                        descriptions, land_area_acres, contact numbers. Written
+                        descriptions, Meleven's view (English and Arabic),
+                        land_area_acres, contact numbers. Written
                         only when the compound's own value is empty, so an
                         edited description or a corrected area survives.
           untouched  -- name, slug, is_featured, is_published.
@@ -3447,6 +3459,7 @@ def create_app():
 
         for field in ("developer", "location", "area", "location_detail",
                       "short_description", "full_description",
+                      "expert_view", "expert_view_ar",
                       "contact_phone", "contact_whatsapp"):
             if not (getattr(c, field) or "").strip():
                 value = _import_text(row, field)
@@ -3518,6 +3531,8 @@ def create_app():
                 location_detail=(row.get("location_detail") or "").strip(),
                 short_description=_import_text(row, "short_description"),
                 full_description=_import_text(row, "full_description"),
+                expert_view=_import_text(row, "expert_view"),
+                expert_view_ar=_import_text(row, "expert_view_ar"),
                 min_price=row.get("min_price") or None,
                 max_price=row.get("max_price") or None,
                 currency=(row.get("currency") or "").strip().upper() or "EGP",

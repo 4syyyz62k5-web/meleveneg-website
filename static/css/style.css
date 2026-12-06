@@ -782,3 +782,40 @@ h1, h2, h3 {
     .lg-main { aspect-ratio: 16 / 9; }
     .lg-thumb { flex-basis: 120px; height: 84px; }
 }
+
+
+/* ---------- Compound page: "Meleven's View" ----------
+   The consultancy's own read on the project, set apart from the description so
+   it reads as an opinion with a name on it. English first, Arabic underneath. */
+.expert-view {
+  margin: 28px 0 8px;
+  padding: 22px 24px;
+  background: var(--color-cream);
+  border-left: 4px solid var(--color-gold);
+  border-radius: 0 10px 10px 0;
+}
+.expert-view__title {
+  font-size: 18px;
+  margin: 0 0 10px;
+}
+.expert-view__text p {
+  margin: 0 0 10px;
+  line-height: 1.65;
+  color: var(--color-text);
+}
+.expert-view__text p:last-child { margin-bottom: 0; }
+.expert-view__text--ar {
+  margin-top: 18px;
+  padding-top: 18px;
+  border-top: 1px solid #e3dccf;
+  /* The site fonts have no Arabic letters; name faces that do, so the browser
+     does not fall back to whatever it finds first. */
+  font-family: "Noto Kufi Arabic", "Noto Sans Arabic", "Segoe UI", Tahoma, "Geeza Pro", Arial, sans-serif;
+  text-align: right;
+}
+.expert-view__text--ar p { line-height: 1.9; font-size: 16px; }
+.expert-view__text--ar .expert-view__subtitle {
+  font-weight: 700;
+  color: var(--color-navy);
+  margin-bottom: 8px;
+}

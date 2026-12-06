@@ -44,6 +44,29 @@
                 {{ full_text | replace("\n", "<br>") | safe }}
             </div>
 
+            {% if compound.expert_view or compound.expert_view_ar %}
+            {# The consultancy's own read on the project, in both languages. Plain
+               text only: it is escaped, and blank lines become paragraphs. #}
+            <aside class="expert-view" aria-labelledby="expert-view-title">
+                <h2 id="expert-view-title" class="expert-view__title">Meleven's View</h2>
+                {% if compound.expert_view %}
+                <div class="expert-view__text">
+                    {% for para in compound.expert_view.replace("\r", "").split("\n") if para.strip() %}
+                    <p>{{ para.strip() }}</p>
+                    {% endfor %}
+                </div>
+                {% endif %}
+                {% if compound.expert_view_ar %}
+                <div class="expert-view__text expert-view__text--ar" dir="rtl" lang="ar">
+                    <p class="expert-view__subtitle">رأي ميليفين</p>
+                    {% for para in compound.expert_view_ar.replace("\r", "").split("\n") if para.strip() %}
+                    <p>{{ para.strip() }}</p>
+                    {% endfor %}
+                </div>
+                {% endif %}
+            </aside>
+            {% endif %}
+
             <h2>Key Facts</h2>
             <ul class="fact-list">
                 <li><strong>Location:</strong> {{ compound.location_detail or compound.area }}</li>
