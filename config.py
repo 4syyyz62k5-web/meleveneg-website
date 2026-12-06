@@ -96,6 +96,11 @@ class Config:
     SITE_WHATSAPP = os.environ.get("SITE_WHATSAPP", "201038899696")
     SITE_PHONE = os.environ.get("SITE_PHONE", "+201038899696")
 
+    # Numbers that must never be shown again. Some compounds still have the old
+    # line saved as "their own" contact number; a retired number is treated as
+    # if the compound had none, so the buttons fall back to the site number.
+    RETIRED_NUMBERS = [n.strip() for n in os.environ.get("RETIRED_NUMBERS", "1009898795").split(",") if n.strip()]
+
     # --- Spam defences for the public forms -------------------------------
     #
     # Every threshold here is an env var because the first version of any of

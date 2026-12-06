@@ -67,4 +67,18 @@ for path in ("/", "/sell"):
     check(f"{path} uses the one site number, not an old hardcoded one",
           "wa.me/201038899696" in body and "1009898795" not in body)
 
+with application.app_context():
+    for i, (ph, wa_) in enumerate([("+20 100 989 8795", "201009898795"), ("01009898795", "01009898795")]):
+        db.session.add(Compound(name=f"Old Line {i}", slug=f"old-line-{i}", developer="Dev", area="5th Settlement",
+                                contact_phone=ph, contact_whatsapp=wa_, min_price=1, is_published=True))
+    db.session.commit()
+
+for i in (0, 1):
+    body = c.get(f"/compound/old-line-{i}").get_data(as_text=True)
+    check(f"a compound still saved with the retired number shows the site number instead ({i})",
+          "1009898795" not in body and "wa.me/201038899696" in body and "tel:+201038899696" in body)
+check("and so do the listing cards", "1009898795" not in c.get("/compounds").get_data(as_text=True))
+check("a compound's genuinely own number is still respected",
+      "wa.me/201112223333" in c.get("/compound/own-numbers").get_data(as_text=True))
+
 raise SystemExit(finish("contact_buttons"))

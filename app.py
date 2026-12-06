@@ -958,11 +958,19 @@ def create_app():
     # form and nothing else. Buyers here message first; these two helpers fall
     # back to the consultancy's own numbers so the buttons are always there.
 
+    def _retired(number):
+        """True for a number the business no longer uses, however it was typed
+        (+20 100..., 0100..., 20100...)."""
+        digits = re.sub(r"\D", "", number or "")
+        return any(digits.endswith(re.sub(r"\D", "", old)) for old in app.config.get("RETIRED_NUMBERS", []))
+
     def whatsapp_link(number=None, about=None):
         """https://wa.me/<digits>, opening a chat that already says which
         project the visitor was looking at -- so the first message arrives with
         its context instead of a bare 'hello'."""
-        digits = re.sub(r"\D", "", number or "") or re.sub(r"\D", "", app.config["SITE_WHATSAPP"])
+        digits = re.sub(r"\D", "", number or "")
+        if not digits or _retired(digits):
+            digits = re.sub(r"\D", "", app.config["SITE_WHATSAPP"])
         link = f"https://wa.me/{digits}"
         if about:
             from urllib.parse import quote
@@ -970,7 +978,9 @@ def create_app():
         return link
 
     def phone_link(number=None):
-        cleaned = re.sub(r"[^\d+]", "", number or "") or app.config["SITE_PHONE"]
+        cleaned = re.sub(r"[^\d+]", "", number or "")
+        if not cleaned or _retired(cleaned):
+            cleaned = app.config["SITE_PHONE"]
         return f"tel:{cleaned}"
 
     app.jinja_env.globals["whatsapp_link"] = whatsapp_link
