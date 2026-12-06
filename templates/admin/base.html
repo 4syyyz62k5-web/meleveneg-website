@@ -10,6 +10,13 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@600;700;800&family=Jost:wght@400;500;600&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+{% if session.get('admin_logged_in') %}
+<script>
+  // This browser manages the site: keep it out of the visitor numbers from now
+  // on, including after logging out (the public pages read this flag).
+  try { localStorage.setItem('mv_no_analytics', '1'); } catch (e) {}
+</script>
+{% endif %}
 <link rel="stylesheet" href="{{ url_for('static', filename='css/admin.css') }}">
 </head>
 <body class="admin-body">

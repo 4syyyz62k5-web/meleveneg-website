@@ -2278,6 +2278,38 @@ def create_app():
         parts.append("Compare prices and payment plans with Meleven Consultancy.")
         return {"title": title, "description": _seo_clip(" ".join(parts), SEO_DESCRIPTION_LIMIT)}
 
+    # ---------- Analytics: counting leads, not page views ----------
+    #
+    # Google Analytics was installed but recorded zero "key events": it could
+    # say how many people came, never how many of them asked about a property.
+    # A lead form posts and redirects, so the event cannot be fired from the
+    # form itself -- and the spam traps answer bots with the same thank-you
+    # message without saving anything. So the event hangs on the one thing that
+    # is true only for a real enquiry: a Lead row was committed.
+
+    def _note_lead_for_analytics(lead):
+        """Remember, for the visitor's next page only, that their enquiry was
+        saved. Leads held for review (a link in the message) are left out:
+        most of those are spam, and counting them would inflate the number an
+        ad budget gets judged by."""
+        if getattr(lead, "flagged", False):
+            return
+        source = (lead.source_page or "").strip()
+        kind, _, item = source.partition(":")
+        session["ga_lead"] = {"lead_source": kind or "unknown", "lead_item": item}
+
+    @app.context_processor
+    def inject_analytics():
+        # No analytics at all for a logged-in admin: the owner checking the
+        # site was most of its "traffic".
+        enabled = not session.get("admin_logged_in")
+        lead = None
+        # Hand the pending lead to exactly one public page. Admin pages do not
+        # load analytics, so they must not consume it.
+        if enabled and not (request.endpoint or "").startswith("admin"):
+            lead = session.pop("ga_lead", None)
+        return {"analytics_enabled": enabled, "ga_lead": lead}
+
     # Parameters that identify a visitor or a campaign, never a page. Matched
     # as whole names, plus the utm_ family by prefix -- utm_source, utm_medium,
     # utm_campaign, utm_term, utm_content and the ones analytics tools keep
@@ -2453,6 +2485,7 @@ def create_app():
             )
             db.session.add(lead)
             db.session.commit()
+            _note_lead_for_analytics(lead)
 
             # Step 1 of 2: this Lead is a safety net so nothing is lost if the
             # visitor never finishes step 2 — the fields are also carried into
@@ -2496,6 +2529,7 @@ def create_app():
             )
             db.session.add(lead)
             db.session.commit()
+            _note_lead_for_analytics(lead)
             flash(thanks, "success")
             return redirect(url_for("contact"))
 
@@ -2528,6 +2562,7 @@ def create_app():
         )
         db.session.add(lead)
         db.session.commit()
+        _note_lead_for_analytics(lead)
         flash(thanks, "success")
         return redirect(url_for("compound_detail", slug=slug))
 
@@ -2747,6 +2782,7 @@ def create_app():
         )
         db.session.add(lead)
         db.session.commit()
+        _note_lead_for_analytics(lead)
         flash(thanks, "success")
         return redirect(url_for("listing_detail", listing_id=listing.id))
 

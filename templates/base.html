@@ -1,6 +1,13 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
+{% if analytics_enabled %}
+<script>
+  // A browser that has been used to manage the site stops counting itself as a
+  // visitor (the flag is set on admin pages). To count it again, clear this
+  // site's data in the browser.
+  try { if (localStorage.getItem('mv_no_analytics') === '1') { window['ga-disable-G-3B7R3N1YXH'] = true; } } catch (e) {}
+</script>
 <!-- Google tag (gtag.js) -->
 <script async src="https://www.googletagmanager.com/gtag/js?id=G-3B7R3N1YXH"></script>
 <script>
@@ -8,7 +15,26 @@
   function gtag(){dataLayer.push(arguments);}
   gtag('js', new Date());
   gtag('config', 'G-3B7R3N1YXH');
+  {% if ga_lead %}
+  // An enquiry was saved on the previous request. Sent once: the server
+  // forgets it as soon as this page is rendered, so a reload cannot repeat it.
+  gtag('event', 'generate_lead', {{ ga_lead | tojson }});
+  {% endif %}
+  // WhatsApp and phone taps are enquiries too, and never reach the server.
+  // Capture phase, because the buttons on compound cards stop the click from
+  // bubbling (they sit inside a card that is itself a link).
+  document.addEventListener('click', function (event) {
+    var link = event.target && event.target.closest ? event.target.closest('a[href]') : null;
+    if (!link) return;
+    var href = link.getAttribute('href') || '';
+    var name = '';
+    if (href.indexOf('wa.me/') !== -1 || href.indexOf('whatsapp.com') !== -1) name = 'whatsapp_click';
+    else if (href.indexOf('tel:') === 0) name = 'phone_click';
+    if (!name) return;
+    gtag('event', name, { link_page: location.pathname });
+  }, true);
 </script>
+{% endif %}
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>{% block title %}Meleven Consultancy{% endblock %}</title>
