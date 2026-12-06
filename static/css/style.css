@@ -819,3 +819,23 @@ h1, h2, h3 {
   color: var(--color-navy);
   margin-bottom: 8px;
 }
+
+
+/* ---------- Compound page: WhatsApp and call, under the enquiry form ---------- */
+.direct-contact { margin-top: 18px; padding-top: 16px; border-top: 1px solid #e3dccf; }
+.inquiry-card .direct-contact__label {
+  font-size: 13px; color: var(--color-text-muted); text-align: center; margin: 0 0 10px;
+}
+.direct-contact__btn {
+  display: flex; align-items: center; justify-content: center; gap: 9px;
+  width: 100%; min-height: 46px; padding: 11px 14px; border-radius: 8px;
+  font-family: var(--font-body); font-weight: 600; font-size: 15px; text-decoration: none;
+  transition: opacity .15s ease, background .15s ease;
+}
+.direct-contact__btn + .direct-contact__btn { margin-top: 8px; }
+.direct-contact__btn svg { width: 19px; height: 19px; flex: none; }
+.direct-contact__btn--whatsapp { background: #1fa855; color: #fff; }
+.direct-contact__btn--whatsapp:hover { background: #188c46; }
+.direct-contact__btn--call { background: var(--color-white); color: var(--color-navy); border: 1px solid #d9d3c7; }
+.direct-contact__btn--call:hover { border-color: var(--color-navy); }
+.direct-contact__btn:focus-visible { outline: 2px solid var(--color-gold); outline-offset: 2px; }

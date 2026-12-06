@@ -90,6 +90,12 @@ class Config:
     # domain regardless of how the app was reached).
     SITE_URL = os.environ.get("SITE_URL", "https://meleveneg.com")
 
+    # The consultancy's own WhatsApp and phone. Used wherever a compound has no
+    # number of its own -- which is nearly all of them -- so that every compound
+    # page and card still offers a direct way to reach Meleven.
+    SITE_WHATSAPP = os.environ.get("SITE_WHATSAPP", "201038899696")
+    SITE_PHONE = os.environ.get("SITE_PHONE", "+201038899696")
+
     # --- Spam defences for the public forms -------------------------------
     #
     # Every threshold here is an env var because the first version of any of

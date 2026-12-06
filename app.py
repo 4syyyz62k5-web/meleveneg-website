@@ -952,6 +952,30 @@ def create_app():
     app.jinja_env.globals["form_timestamp"] = form_timestamp
     app.jinja_env.globals["honeypot_field"] = HONEYPOT_FIELD
 
+    # ---------- Direct contact: WhatsApp and phone on every compound ----------
+    # The WhatsApp and call buttons used to be drawn only for a compound that
+    # had its own number saved, and almost none do, so compound pages offered a
+    # form and nothing else. Buyers here message first; these two helpers fall
+    # back to the consultancy's own numbers so the buttons are always there.
+
+    def whatsapp_link(number=None, about=None):
+        """https://wa.me/<digits>, opening a chat that already says which
+        project the visitor was looking at -- so the first message arrives with
+        its context instead of a bare 'hello'."""
+        digits = re.sub(r"\D", "", number or "") or re.sub(r"\D", "", app.config["SITE_WHATSAPP"])
+        link = f"https://wa.me/{digits}"
+        if about:
+            from urllib.parse import quote
+            link += "?text=" + quote(f"Hello Meleven, I'm interested in {about}.")
+        return link
+
+    def phone_link(number=None):
+        cleaned = re.sub(r"[^\d+]", "", number or "") or app.config["SITE_PHONE"]
+        return f"tel:{cleaned}"
+
+    app.jinja_env.globals["whatsapp_link"] = whatsapp_link
+    app.jinja_env.globals["phone_link"] = phone_link
+
     @app.errorhandler(CSRFError)
     def handle_csrf_error(e):
         """A failed token is almost always a stale page, not an attack.
