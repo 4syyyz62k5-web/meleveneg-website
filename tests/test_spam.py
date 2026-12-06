@@ -234,6 +234,38 @@ for kw in REAL:
     check(f"a real enquiry still gets through ({kw['name']})", n == 1, str(n))
 appmod.limiter.reset()
 
+# A digits-only message is a bot filling every box -- unless it is the sender's
+# own number typed again instead of a question, which people do. The two cases
+# must not be treated the same, however the number was written.
+SAME_NUMBER = [
+    ("identical", "01001234567", "01001234567"),
+    ("spaced out", "01001234567", "0100 123 4567"),
+    ("+20 for the trunk 0", "01001234567", "+20 100 123 4567"),
+    ("trunk 0 dropped", "01001234567", "1001234567"),
+    ("phone itself written as +20", "+20 100 123 4567", "01001234567"),
+    ("dashes", "01001234567", "010-0123-4567"),
+]
+for label, phone, message in SAME_NUMBER:
+    n, _ = enquiry(name=f"Own Number {label}", phone=phone, message=message)
+    check(f"a message that is only the sender's own number gets through ({label})", n == 1, str(n))
+appmod.limiter.reset()
+
+# The control: an enquiry with no phone at all is saved, so a "nothing saved"
+# below is the digits-only rule and not some other validation.
+n, _ = enquiry(name="No Phone At All", phone="", message="Do you have a 3 bedroom in Badya?")
+check("an enquiry with no phone is not blocked by anything else", n == 1, str(n))
+
+OTHER_NUMBER = [
+    ("a number that is not theirs", "01001234567", "6059577430"),
+    ("one digit different", "01001234567", "01001234568"),
+    ("no phone to compare against", "", "6059577430"),
+]
+for label, phone, message in OTHER_NUMBER:
+    n, body = enquiry(name=f"Other Number {label}", phone=phone, message=message)
+    check(f"a digits-only message that is not the sender's number saves nothing ({label})", n == 0, str(n))
+    check(f"and the sender is thanked, not told why ({label})", "Thanks for reaching out" in body)
+appmod.limiter.reset()
+
 print("\n7. The previously-unprotected forms")
 t, stamp = tok(c, "/sell"), ts(c, "/sell")
 time.sleep(application.config["FORM_MIN_SECONDS"] + 0.3)

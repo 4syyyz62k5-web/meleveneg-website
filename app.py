@@ -896,6 +896,19 @@ SPAM_TEXT_FIELDS = ("name", "phone", "email", "message", "location",
                     "compound_name", "property_type")
 
 
+def dialable_digits(value):
+    """The part of a number that identifies the line, so the same number
+    matches however it was typed: digits only, without the +20 country code or
+    the trunk 0. "+20 100 123 4567", "0100 123 4567" and "1001234567" all
+    reduce to the same thing."""
+    digits = re.sub(r"\D", "", value or "")
+    if digits.startswith("00"):
+        digits = digits[2:]
+    if digits.startswith("20"):
+        digits = digits[2:]
+    return digits.lstrip("0")
+
+
 def lead_spam_check(form):
     """(verdict, message): "ok", "silent" or "reject".
 
@@ -917,9 +930,13 @@ def lead_spam_check(form):
         return "silent", ""
     if name.startswith("*"):
         return "silent", ""
-    # A "message" that is only a long number is a bot filling every box.
+    # A "message" that is only a long number is a bot filling every box -- but
+    # a person often retypes their own number there instead of writing a
+    # question, so the same line repeated is let through.
     if re.fullmatch(r"[\d\s+\-]{6,}", message):
-        return "silent", ""
+        own = dialable_digits(form.get("phone"))
+        if not own or dialable_digits(message) != own:
+            return "silent", ""
     if PITCH_RE.search(message):
         return "silent", ""
     if contains_link(message):
