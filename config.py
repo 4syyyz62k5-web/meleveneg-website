@@ -137,6 +137,16 @@ class Config:
     # subscribers behind one CGNAT address, so a shared IP is normal traffic
     # and not evidence of anything.
     RATE_LIMIT_LISTING = os.environ.get("RATE_LIMIT_LISTING", "5 per hour; 3 per minute")
+    # ---- Enquiry-form spam (see lead_spam_check in app.py) ----
+    # Senders that only ever post junk. Comma-separated, so more can be added
+    # from the environment without a deploy.
+    SPAM_EMAIL_DOMAINS = [d.strip().lower() for d in os.environ.get(
+        "SPAM_EMAIL_DOMAINS",
+        "formtests.info,freeb2bdata.org,firstleadgen.com,amazingleadgen.com,"
+        "ultraleadgeneration.com,boostleadgen.com,merepost.com,any.pink").split(",") if d.strip()]
+    SPAM_SENDER_NAMES = [n.strip().lower() for n in os.environ.get(
+        "SPAM_SENDER_NAMES", "robertbug,harrymug").split(",") if n.strip()]
+
     RATE_LIMIT_LEAD = os.environ.get("RATE_LIMIT_LEAD", "10 per hour; 4 per minute")
     # The two AI endpoints spend money per call, so they get their own budget.
     RATE_LIMIT_AI = os.environ.get("RATE_LIMIT_AI", "30 per hour; 6 per minute")

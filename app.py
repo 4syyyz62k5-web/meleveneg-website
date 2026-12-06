@@ -880,6 +880,55 @@ def check_no_links(form, fields=NO_LINK_FIELDS):
     return False, ""
 
 
+# ---- Enquiry-form spam ------------------------------------------------------
+# Written after reading all 186 rows in the leads table in December 2026: not
+# one was a buyer. They fell into a handful of shapes, and each rule below is
+# one of those shapes. None of them is something a person asking about a
+# compound does.
+
+MARKUP_RE = re.compile(r"<\s*/?\s*[a-z][^>]*>|href\s*=|\[url", re.IGNORECASE)
+PITCH_RE = re.compile(
+    r"unsubscribe|opt[\s-]?out here|not for you\?|contact form on your website|"
+    r"through your contact form|via your contact form|using the contact form|"
+    r"mailing list|seo services|backlinks?\b|guest post",
+    re.IGNORECASE)
+SPAM_TEXT_FIELDS = ("name", "phone", "email", "message", "location",
+                    "compound_name", "property_type")
+
+
+def lead_spam_check(form):
+    """(verdict, message): "ok", "silent" or "reject".
+
+    Everything only a script does is "silent" -- the sender is thanked and
+    nothing is saved, so its author learns nothing. A link in the message is
+    the one thing a person might do, so that one is a "reject" that says what
+    to change.
+    """
+    cfg = current_app.config
+    name = (form.get("name") or form.get("owner_name") or "").strip()
+    email = (form.get("email") or "").strip().lower()
+    message = (form.get("message") or "").strip()
+
+    if any(MARKUP_RE.search(form.get(f) or "") for f in SPAM_TEXT_FIELDS):
+        return "silent", ""
+    if email.rpartition("@")[2] in cfg["SPAM_EMAIL_DOMAINS"]:
+        return "silent", ""
+    if name.replace(" ", "").lower() in cfg["SPAM_SENDER_NAMES"]:
+        return "silent", ""
+    if name.startswith("*"):
+        return "silent", ""
+    # A "message" that is only a long number is a bot filling every box.
+    if re.fullmatch(r"[\d\s+\-]{6,}", message):
+        return "silent", ""
+    if PITCH_RE.search(message):
+        return "silent", ""
+    if contains_link(message):
+        return "reject", ("Please remove the link from your message and send it "
+                          "again \u2014 we can't accept links in this form. You can "
+                          "share it with us on WhatsApp instead.")
+    return "ok", ""
+
+
 def public_form_gate(form, text_fields=()):
     """Runs the checks every public form shares. Returns (verdict, message).
 
@@ -906,6 +955,12 @@ def public_form_gate(form, text_fields=()):
     bad, message = check_no_links(form)
     if bad:
         return "reject", message
+
+    # Before the gibberish check on purpose: that one explains itself to the
+    # sender, and a bot should not be handed an explanation.
+    verdict, message = lead_spam_check(form)
+    if verdict != "ok":
+        return verdict, message
 
     for field in text_fields:
         bad, message = is_gibberish(form.get(field) or "", field.replace("_", " "))

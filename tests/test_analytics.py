@@ -84,8 +84,8 @@ page = submit(held, "/contact", "/contact", name="Link Leaver", phone="0100",
               message="see http://example.com/x")
 with application.app_context():
     row = Lead.query.filter_by(name="Link Leaver").first()
-check("a lead held for review is still saved", row is not None and row.flagged)
-check("but is not counted as a lead in analytics", not EVENT.search(page))
+check("a message with a link is refused, so nothing is saved", row is None)
+check("and it is not counted as a lead in analytics", not EVENT.search(page))
 
 bad = application.test_client()
 token, stamp = fields(bad, "/contact")

@@ -172,16 +172,15 @@ submit(c, {"title": "Clean title", "area": "www.spam.ru", "price": "5000000"})
 check("link in area refused", listing_count("Clean title") == 0)
 t, stamp = tok(c, "/contact"), ts(c, "/contact")
 time.sleep(application.config["FORM_MIN_SECONDS"] + 0.3)
-c.post("/contact", data={"csrf_token": t, "form_ts": stamp, "name": "Link Leaver",
-                         "phone": "0100", "message": "see http://example.com/x"},
-       follow_redirects=True)
+r = c.post("/contact", data={"csrf_token": t, "form_ts": stamp, "name": "Link Leaver",
+                             "phone": "0100", "message": "see http://example.com/x"},
+           follow_redirects=True)
+check("and the sender is told to remove the link",
+      "remove the link" in r.get_data(as_text=True))
 with application.app_context():
     from models import Lead
     ld = Lead.query.filter_by(name="Link Leaver").first()
-    check("link in MESSAGE is kept, not refused", ld is not None)
-    check("and it is flagged for review", ld is not None and ld.flagged, )
-    check("flag reason recorded",
-          ld is not None and "link" in (ld.flag_reason or ""), getattr(ld, "flag_reason", "?"))
+    check("link in MESSAGE is now refused, not kept for review", ld is None)
 t, stamp = tok(c, "/contact"), ts(c, "/contact")
 time.sleep(application.config["FORM_MIN_SECONDS"] + 0.3)
 c.post("/contact", data={"csrf_token": t, "form_ts": stamp, "name": "No Links",
@@ -191,6 +190,49 @@ with application.app_context():
     from models import Lead
     ld = Lead.query.filter_by(name="No Links").first()
     check("plain message not flagged", ld is not None and not ld.flagged)
+
+print("\n6b. The shapes of spam actually found in the leads table")
+appmod.limiter.reset()
+
+
+def enquiry(name, path="/contact", post_to=None, **extra):
+    cl = application.test_client()
+    t, stamp = tok(cl, path), ts(cl, path)
+    time.sleep(application.config["FORM_MIN_SECONDS"] + 0.3)
+    data = {"csrf_token": t, "form_ts": stamp, "name": name, "phone": "01001234567"}
+    data.update(extra)
+    body = cl.post(post_to or path, data=data, follow_redirects=True).get_data(as_text=True)
+    with application.app_context():
+        from models import Lead
+        return Lead.query.filter_by(name=name).count(), body
+
+
+JUNK = [
+    ("pitch with an unsubscribe line", dict(name="Dixie Mendel", message="Hey team, I sent this using the contact form on your website. Not for you? Unsubscribe here")),
+    ("robot test address", dict(name="Some Tester", email="dkflfrwr@formtests.info", message="hello there")),
+    ("known junk sender name", dict(name="RobertBug", message="Hallo, ek wou jou prys ken.")),
+    ("message that is only a number", dict(name="Uhdx Vtbl", message="6059577430")),
+    ("HTML in the message", dict(name="Html Sender", message='<a href="x">win</a>')),
+    ("mailing-list bot", dict(name="Sophia Harri", message="I'd like to hear more about your mailing list.")),
+]
+for label, kw in JUNK:
+    n, body = enquiry(**kw)
+    check(f"{label}: nothing saved", n == 0, str(n))
+    check(f"{label}: sender is thanked, not told why", "Thanks for reaching out" in body)
+
+n, body = enquiry(name="* * * win", message="hello")
+check("a name starting with asterisks saves nothing", n == 0)
+
+REAL = [
+    dict(name="Ahmed Hassan", message="I want a chalet in Ras El Hekma, budget 12 million. Call me after 6."),
+    dict(name="\u0645\u062d\u0645\u062f \u0639\u0644\u064a", message="\u0639\u0627\u064a\u0632 \u0634\u0627\u0644\u064a\u0647 \u0641\u064a \u0627\u0644\u0633\u0627\u062d\u0644"),
+    dict(name="Sara Adel", phone="+971501234567", email="sara@gmail.com", message="Is 3 bedroom available? Payment plan 8 years?"),
+    dict(name="Omar Nabil", message=""),
+]
+for kw in REAL:
+    n, _ = enquiry(**kw)
+    check(f"a real enquiry still gets through ({kw['name']})", n == 1, str(n))
+appmod.limiter.reset()
 
 print("\n7. The previously-unprotected forms")
 t, stamp = tok(c, "/sell"), ts(c, "/sell")
