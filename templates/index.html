@@ -1,5 +1,18 @@
 {% extends "base.html" %}
 {% block title %}Meleven Consultancy — Real Estate Experts in Egypt{% endblock %}
+{# The home page is the site itself, so it is the one page that declares a
+   WebSite entity. The alternateNames are what people actually search for. #}
+{% block structured_data %}
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "WebSite",
+  "name": "Meleven Consultancy",
+  "alternateName": ["Meleven", "meleveneg.com"],
+  "url": {{ site_home_url | tojson }}
+}
+</script>
+{% endblock %}
 {% block content %}
 <style>
   /* ---------------------------------------------------------------

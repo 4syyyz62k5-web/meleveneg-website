@@ -57,7 +57,8 @@
   "name": "Meleven Consultancy",
   "description": "Boutique Egyptian real estate advisory with 11 years of experience.",
   "areaServed": "Egypt",
-  "url": "{{ request.url_root }}"
+  "url": {{ site_home_url | tojson }}{% if site_social_profiles %},
+  "sameAs": {{ site_social_profiles | tojson }}{% endif %}
 }
 </script>
 

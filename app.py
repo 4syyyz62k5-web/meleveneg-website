@@ -2467,6 +2467,16 @@ def create_app():
         # prevent.
         return {"canonical_url": _canonical_for(request.path, request.args)}
 
+    @app.context_processor
+    def inject_site_identity():
+        """What the structured data says this business is. The home URL comes
+        from SITE_URL for the same reason the canonical does: request.url_root
+        would announce whatever hostname the visitor happened to arrive on."""
+        return {
+            "site_home_url": app.config["SITE_URL"].rstrip("/") + "/",
+            "site_social_profiles": app.config.get("SITE_SOCIAL_PROFILES") or [],
+        }
+
     @app.route("/robots.txt")
     def robots_txt():
         lines = [

@@ -101,6 +101,17 @@ class Config:
     # if the compound had none, so the buttons fall back to the site number.
     RETIRED_NUMBERS = [n.strip() for n in os.environ.get("RETIRED_NUMBERS", "1009898795").split(",") if n.strip()]
 
+    # The social profiles linked in the footer, repeated here so they can go
+    # into the home page's structured data as "sameAs" -- the list that tells a
+    # search engine these accounts and this site are one business. Kept in step
+    # with the footer by a test, since the footer markup needs a different icon
+    # per platform and so cannot be generated from this list.
+    SITE_SOCIAL_PROFILES = [u.strip() for u in os.environ.get(
+        "SITE_SOCIAL_PROFILES",
+        "https://www.facebook.com/share/14j5jGfxjyF/?mibextid=wwXIfr,"
+        "https://www.instagram.com/meleven.m11?igsh=Mjc3dG00NjNjamww&utm_source=qr,"
+        "https://www.linkedin.com/company/meleven-real-estate/").split(",") if u.strip()]
+
     # --- Spam defences for the public forms -------------------------------
     #
     # Every threshold here is an env var because the first version of any of

@@ -210,4 +210,47 @@ check("the about and sell pages say 11",
       "11 years of experience" in about and "11 Years of Trusted" in sell)
 check("the site description says 11 years", "11 years of experience" in home)
 
+# ---- who the business is, in structured data -------------------------------
+h = head("/")
+site = next((x for x in h["ld"] if x.get("@type") == "WebSite"), None)
+agent = next((x for x in h["ld"] if x.get("@type") == "RealEstateAgent"), None)
+
+check("the home page publishes a WebSite block next to the agent one",
+      site is not None and agent is not None, str([x.get("@type") for x in h["ld"]]))
+check("the WebSite block names the business", site and site["name"] == "Meleven Consultancy")
+check("and the names people actually search for",
+      site and site["alternateName"] == ["Meleven", "meleveneg.com"], str(site and site.get("alternateName")))
+check("the WebSite url is the home page, with its trailing slash",
+      site and site["url"] == "https://meleveneg.com/", str(site and site.get("url")))
+check("the agent url is the home page too, not the request's hostname",
+      agent and agent["url"] == "https://meleveneg.com/", str(agent and agent.get("url")))
+
+# sameAs is what ties these accounts to this site, so it has to be the same
+# list the footer actually links -- if a profile is added to one and not the
+# other, this fails rather than going unnoticed.
+footer_socials = re.findall(
+    r'href="(https://www\.(?:facebook|instagram|linkedin|twitter|tiktok|youtube)\.com[^"]*)"',
+    h["page"])
+check("the footer does link social profiles at all", len(footer_socials) >= 2, str(footer_socials))
+check("sameAs lists exactly the profiles the footer links",
+      agent and sorted(agent.get("sameAs", [])) == sorted(html.unescape(u) for u in footer_socials),
+      str(agent and agent.get("sameAs")))
+
+# An inner page is not the website; it keeps the agent block and nothing else.
+inner = head("/compounds")
+check("an inner page publishes no WebSite block",
+      not any(x.get("@type") == "WebSite" for x in inner["ld"]),
+      str([x.get("@type") for x in inner["ld"]]))
+check("but still carries the agent block, with url and sameAs",
+      any(x.get("@type") == "RealEstateAgent" and x.get("url") == "https://meleveneg.com/"
+          and x.get("sameAs") for x in inner["ld"]))
+
+# With no profiles configured the key is left out rather than published empty.
+saved = application.config["SITE_SOCIAL_PROFILES"]
+application.config["SITE_SOCIAL_PROFILES"] = []
+bare = next(x for x in head("/")["ld"] if x.get("@type") == "RealEstateAgent")
+check("no social profiles means no sameAs key at all, and still valid JSON",
+      "sameAs" not in bare and bare["url"] == "https://meleveneg.com/")
+application.config["SITE_SOCIAL_PROFILES"] = saved
+
 raise SystemExit(finish("seo"))
