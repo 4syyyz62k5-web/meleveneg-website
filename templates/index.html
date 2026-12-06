@@ -350,16 +350,20 @@
   .mv-launch-card__price{ font-family: var(--font-body); font-size: 12px; color: #c7cedb; margin: 0; }
   .mv-launch-card__price span{ font-size: 14px; font-weight: 700; color: var(--color-gold); }
 
-  /* ---------- New Launches: desktop-only — 3 large fixed cards instead of
-     the small horizontal-scroll row (mobile above is untouched). ---------- */
+  /* ---------- New Launches on desktop: the same sideways row the phone has,
+     three large cards across. It scrolls by swipe / trackpad / the arrows,
+     three at a time; everything past the homepage's share is on
+     /new-launches. (It used to be a fixed grid that hid every card after the
+     third, then two stacked rows.) ---------- */
+  .mv-launch-arrows{ display: none; }
   @media (min-width: 861px) {
     .mv-launches{
-      display: grid !important; grid-template-columns: repeat(3, 1fr); gap: 24px;
-      overflow: visible; padding-bottom: 0;
+      gap: 24px; padding-bottom: 14px; scroll-behavior: smooth;
+      /* Snap a whole group into place, so a scroll never stops mid-card. */
+      scroll-snap-type: x mandatory;
     }
-    .mv-launch-card{ width: auto; aspect-ratio: 4 / 4.2; }
-    /* Two rows of three. The rest are one click away on /new-launches. */
-    .mv-launch-card:nth-child(n+7){ display: none; }
+    /* Exactly three per view: (row width - two gaps) / 3. */
+    .mv-launch-card{ width: calc((100% - 48px) / 3); aspect-ratio: 4 / 4.2; }
     .mv-launch-card__scrim{
       background: linear-gradient(180deg, rgba(10,33,68,0) 45%, rgba(10,33,68,.95) 100%);
     }
@@ -370,7 +374,19 @@
     .mv-launch-card__meta{ font-size: 13px; margin-bottom: 10px; }
     .mv-launch-card__price{ font-size: 14px; }
     .mv-launch-card__price span{ font-size: 26px; }
-    #launches-dots{ display: none; }
+
+    .mv-launch-headright{ display: flex; align-items: center; gap: 18px; }
+    .mv-launch-arrows{ display: flex; gap: 8px; }
+    .mv-launch-arrow{
+      width: 40px; height: 40px; border-radius: 50%; border: 1px solid #d9d3c7;
+      background: var(--color-white); color: var(--color-navy); cursor: pointer;
+      display: inline-flex; align-items: center; justify-content: center;
+      transition: background .15s ease, color .15s ease, border-color .15s ease, opacity .15s ease;
+    }
+    .mv-launch-arrow svg{ width: 18px; height: 18px; }
+    .mv-launch-arrow:hover:not(:disabled){ background: var(--color-navy); border-color: var(--color-navy); color: var(--color-white); }
+    .mv-launch-arrow:focus-visible{ outline: 2px solid var(--color-gold); outline-offset: 2px; }
+    .mv-launch-arrow:disabled{ opacity: .35; cursor: default; }
   }
 
   /* ---------- Delivery badge (used on media, over the image) ---------- */
@@ -908,7 +924,17 @@
         <p class="mv-eyebrow">Just Announced</p>
         <h2 class="mv-title">New Launches</h2>
       </div>
-      <a class="mv-viewall" href="{{ url_for('new_launches') }}">View all launches →</a>
+      <div class="mv-launch-headright">
+        <div class="mv-launch-arrows" id="launches-arrows">
+          <button type="button" class="mv-launch-arrow" id="launches-prev" aria-label="Previous launches" disabled>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg>
+          </button>
+          <button type="button" class="mv-launch-arrow" id="launches-next" aria-label="Next launches">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg>
+          </button>
+        </div>
+        <a class="mv-viewall" href="{{ url_for('new_launches') }}">View all launches →</a>
+      </div>
     </div>
 
     <div class="mv-hscroll">
@@ -1598,6 +1624,33 @@
 
     initDots('launches-scroll', 'launches-dots');
     initDots('featured-grid', 'featured-dots');
+  })();
+
+  // New Launches arrows (desktop): move one full view -- three cards -- per
+  // click, and grey out at either end. The row is an ordinary scroller, so
+  // swipe, trackpad and keyboard keep working with or without this script.
+  (function(){
+    var scroller = document.getElementById('launches-scroll');
+    var prev = document.getElementById('launches-prev');
+    var next = document.getElementById('launches-next');
+    if (!scroller || !prev || !next) return;
+
+    function step(direction){
+      var gap = parseFloat(getComputedStyle(scroller).columnGap) || 0;
+      scroller.scrollBy({ left: direction * (scroller.clientWidth + gap), behavior: 'smooth' });
+    }
+    function refresh(){
+      var max = scroller.scrollWidth - scroller.clientWidth;
+      prev.disabled = scroller.scrollLeft <= 2;
+      next.disabled = scroller.scrollLeft >= max - 2;
+      // Three or fewer launches: nothing to scroll to, so no arrows at all.
+      document.getElementById('launches-arrows').style.visibility = max <= 2 ? 'hidden' : '';
+    }
+    prev.addEventListener('click', function(){ step(-1); });
+    next.addEventListener('click', function(){ step(1); });
+    scroller.addEventListener('scroll', refresh, { passive: true });
+    window.addEventListener('resize', refresh);
+    refresh();
   })();
 </script>
 

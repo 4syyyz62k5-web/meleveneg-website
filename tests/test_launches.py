@@ -76,9 +76,13 @@ check("a hostile area value is not echoed into the page", "<script>alert(1)" not
 # ---- homepage row -----------------------------------------------------------
 home = c.get("/").get_data(as_text=True)
 check("homepage row links to the launches page", 'href="/new-launches">View all launches' in home)
-check("homepage shows two rows of three on desktop, not one",
-      ".mv-launch-card:nth-child(n+7){ display: none; }" in home
-      and ".mv-launch-card:nth-child(n+4){ display: none; }" not in home)
+check("homepage row hides no launch card on desktop: it scrolls sideways instead",
+      ".mv-launch-card:nth-child(n+" not in home)
+check("desktop row is sized to three cards per view",
+      "width: calc((100% - 48px) / 3)" in home)
+check("homepage row has previous / next controls",
+      'id="launches-prev"' in home and 'id="launches-next"' in home
+      and 'aria-label="Next launches"' in home)
 home_cards = re.findall(r'<a class="mv-launch-card" href="/compound/([^"]+)"', home)
 check("homepage row carries the newest launches", home_cards[:6] == tiles[:6], str(home_cards[:6]))
 check("the site navigation links to the launches page", 'href="/new-launches"' in home and ">New Launches</a>" in home)
