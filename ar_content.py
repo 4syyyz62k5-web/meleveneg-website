@@ -633,3 +633,132 @@ def faq_ar(compound):
         items.append((f"متى موعد الاستلام في {kind} {name}؟",
                       f"الاستلام المتوقع في {compound.delivery_year}."))
     return items
+
+
+# ---------------------------------------------------------------------------
+# Area, developer and home pages
+# ---------------------------------------------------------------------------
+
+def count_ar(number, one="مشروع", two="مشروعين", few="مشروعات"):
+    """Arabic counts change the noun: 1 مشروع، 2 مشروعين، 3-10 مشروعات، 11+ مشروع."""
+    if number == 1:
+        return f"{one} واحد"
+    if number == 2:
+        return two
+    if 3 <= number <= 10:
+        return f"{number} {few}"
+    return f"{number} {one}"
+
+
+def _cheapest(compounds):
+    priced = [c for c in compounds if c.min_price is not None]
+    return min(priced, key=lambda c: c.min_price) if priced else None
+
+
+def _distinct(values):
+    seen = []
+    for value in values:
+        if value and value not in seen:
+            seen.append(value)
+    return seen
+
+
+def group_types_ar(compounds):
+    types = []
+    for c in compounds:
+        for word in unit_types_ar(c):
+            if word not in types:
+                types.append(word)
+    return types
+
+
+def place_intro_ar(title, compounds, parent=""):
+    """Opening paragraph for an area page, from the compounds actually in it."""
+    sentences = [f"يضم {BRAND_AR} {count_ar(len(compounds))} في {title}"
+                 + (f"، {parent}" if parent and parent != title else "") + " من المطورين مباشرة."]
+    cheapest = _cheapest(compounds)
+    if cheapest is not None:
+        sentences.append(
+            f"تبدأ الأسعار من {money_ar(cheapest.min_price, cheapest.currency)} في {display_name(cheapest)}.")
+    developers = _distinct(developer_ar(c.developer) for c in compounds)
+    if developers:
+        sentences.append("من أبرز المطورين: " + "، ".join(developers[:5]) + ".")
+    types = group_types_ar(compounds)
+    if types:
+        sentences.append("الوحدات المتاحة: " + "، ".join(types[:6]) + ".")
+    return " ".join(sentences)
+
+
+def place_faq_ar(title, compounds):
+    items = []
+    cheapest = _cheapest(compounds)
+    if cheapest is not None:
+        items.append((f"ما هي أسعار الكمبوندات في {title}؟",
+                      f"تبدأ الأسعار في {title} من {full_money_ar(cheapest.min_price, cheapest.currency)} "
+                      f"في {display_name(cheapest)}، وتختلف حسب المشروع ونوع الوحدة والمساحة."))
+    names = [display_name(c) for c in compounds]
+    if names:
+        items.append((f"ما هي أهم الكمبوندات في {title}؟",
+                      "من المشروعات المتاحة: " + "، ".join(names[:8])
+                      + (" وغيرها." if len(names) > 8 else ".")))
+    developers = _distinct(developer_ar(c.developer) for c in compounds)
+    if developers:
+        items.append((f"من هم أهم المطورين في {title}؟",
+                      "، ".join(developers[:8]) + (" وغيرهم." if len(developers) > 8 else ".")))
+    plans = [plan_parts(u.payment_plan) for c in compounds for u in c.units]
+    downs = [p["down"] for p in plans if p["down"] is not None]
+    years = [p["years"] for p in plans if p["years"] is not None]
+    if downs or years:
+        bits = []
+        if downs:
+            bits.append(f"مقدم يبدأ من {_num(min(downs))}%")
+        if years:
+            bits.append(f"تقسيط حتى {years_ar(max(years))}")
+        items.append((f"ما هي أنظمة السداد المتاحة في {title}؟",
+                      " و".join(bits) + "، حسب المشروع والمطور."))
+    return items
+
+
+def developer_intro_ar(developer, compounds):
+    sentences = [f"{developer} لديها {count_ar(len(compounds))} على {BRAND_AR}."]
+    places = _distinct(location_ar(c.location) for c in compounds)
+    if places:
+        sentences.append("تتوزع المشروعات على: " + "، ".join(places[:6]) + ".")
+    cheapest = _cheapest(compounds)
+    if cheapest is not None:
+        sentences.append(
+            f"تبدأ الأسعار من {money_ar(cheapest.min_price, cheapest.currency)} في {display_name(cheapest)}.")
+    types = group_types_ar(compounds)
+    if types:
+        sentences.append("الوحدات المتاحة: " + "، ".join(types[:6]) + ".")
+    return " ".join(sentences)
+
+
+def developer_faq_ar(developer, compounds):
+    items = []
+    names = [display_name(c) for c in compounds]
+    if names:
+        items.append((f"ما هي مشروعات {developer}؟",
+                      "، ".join(names[:10]) + (" وغيرها." if len(names) > 10 else ".")))
+    cheapest = _cheapest(compounds)
+    if cheapest is not None:
+        items.append((f"ما هي أسعار مشروعات {developer}؟",
+                      f"تبدأ من {full_money_ar(cheapest.min_price, cheapest.currency)} في {display_name(cheapest)}."))
+    places = _distinct(place_ar(c) for c in compounds)
+    if places:
+        items.append((f"أين تقع مشروعات {developer}؟", "؛ ".join(places[:6]) + "."))
+    return items
+
+
+def faq_markup(items):
+    """schema.org FAQPage for a list of (question, answer) pairs."""
+    return {
+        "@context": "https://schema.org",
+        "@type": "FAQPage",
+        "inLanguage": "ar",
+        "mainEntity": [
+            {"@type": "Question", "name": question,
+             "acceptedAnswer": {"@type": "Answer", "text": answer}}
+            for question, answer in items
+        ],
+    }

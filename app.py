@@ -1294,7 +1294,12 @@ def create_app():
             )
 
         # The same compounds in Arabic, and the Arabic index that links them.
+        add_url(url_for("home_ar"), changefreq="daily", priority="0.9")
         add_url(url_for("compounds_ar"), changefreq="daily", priority="0.8")
+        for place_slug in _ar_places():
+            add_url(url_for("area_ar", slug=place_slug), changefreq="daily", priority="0.8")
+        for developer in _ar_developers():
+            add_url(url_for("developer_ar", slug=developer["slug"]), changefreq="weekly", priority="0.6")
         for c in Compound.query.filter_by(is_published=True).all():
             add_url(
                 url_for("compound_detail_ar", slug=c.slug),
@@ -1575,6 +1580,9 @@ def create_app():
 
         return render_template(
             "index.html",
+            alternates=[("en", app.config["SITE_URL"].rstrip("/") + "/"),
+                        ("ar", app.config["SITE_URL"].rstrip("/") + url_for("home_ar")),
+                        ("x-default", app.config["SITE_URL"].rstrip("/") + "/")],
             featured=featured,
             promo_compound=promo_compound,
             latest=latest,
@@ -2198,6 +2206,11 @@ def create_app():
 
         return render_template(
             "compounds.html",
+            # Only the unfiltered list has an Arabic twin (/ar/compounds).
+            alternates=([] if request.query_string else [
+                ("en", app.config["SITE_URL"].rstrip("/") + url_for("compounds")),
+                ("ar", app.config["SITE_URL"].rstrip("/") + url_for("compounds_ar")),
+                ("x-default", app.config["SITE_URL"].rstrip("/") + url_for("compounds"))]),
             compounds=all_compounds,
             areas=areas,
             developers=developers,
@@ -2660,12 +2673,185 @@ def create_app():
         compound = Compound.query.filter_by(slug=slug, is_published=True).first_or_404()
         return render_template(
             "compound_detail_ar.html", compound=compound, ar=ar_content, page_lang="ar",
-            seo=_compound_seo_ar(compound), alternates=_compound_alternates(compound))
+            seo=_compound_seo_ar(compound), alternates=_compound_alternates(compound),
+            places=_ar_places())
+
+    # An area gets its own Arabic page once it holds this many compounds. Below
+    # that the "area" is usually one project's own name (Azha, Baymount) and a
+    # page for it would only repeat that project's page.
+    AR_AREA_MIN_COMPOUNDS = 3
+    AR_REGION_ORDER = ["New Cairo", "North Coast", "West Cairo", "New Capital", "Ain Sokhna",
+                       "Red Sea", "Alexandria", "Ras Sudr"]
+
+    def _ar_published():
+        return (Compound.query.filter_by(is_published=True)
+                .order_by(Compound.is_featured.desc(), Compound.name.asc()).all())
+
+    def _ar_places(rows=None):
+        """Every region and area that has an Arabic page, keyed by URL slug.
+
+        Regions (Compound.location) always have one. An area (Compound.area)
+        has one from AR_AREA_MIN_COMPOUNDS compounds up. Where an area and a
+        region share a name ('New Cairo'), it is one page: the region's.
+        """
+        rows = _ar_published() if rows is None else rows
+        regions, areas = {}, {}
+        for c in rows:
+            region = (c.location or "").strip()
+            area = (c.area or "").strip()
+            if region:
+                regions.setdefault(region, []).append(c)
+            if area:
+                areas.setdefault(area, {"compounds": [], "regions": {}})
+                areas[area]["compounds"].append(c)
+                if region:
+                    areas[area]["regions"][region] = areas[area]["regions"].get(region, 0) + 1
+        places = {}
+        for name, compounds in regions.items():
+            places[slugify(name)] = {
+                "slug": slugify(name), "name": name, "title": ar_content.location_ar(name),
+                "is_region": True, "parent": None, "compounds": compounds, "children": []}
+        for name, info in areas.items():
+            slug = slugify(name)
+            if slug in places or len(info["compounds"]) < AR_AREA_MIN_COMPOUNDS:
+                continue
+            parent = max(info["regions"].items(), key=lambda kv: kv[1])[0] if info["regions"] else None
+            places[slug] = {
+                "slug": slug, "name": name, "title": ar_content.area_ar(name),
+                "is_region": False, "parent": parent, "compounds": info["compounds"], "children": []}
+        for place in places.values():
+            if place["parent"] and slugify(place["parent"]) in places:
+                places[slugify(place["parent"])]["children"].append(place)
+        for place in places.values():
+            place["children"].sort(key=lambda p: -len(p["compounds"]))
+        return places
+
+    def _ar_regions(places):
+        regions = [p for p in places.values() if p["is_region"]]
+        return sorted(regions, key=lambda p: (AR_REGION_ORDER.index(p["name"])
+                                              if p["name"] in AR_REGION_ORDER else 99, p["name"]))
+
+    def _ar_developers(rows=None):
+        """Developers with published compounds, most projects first."""
+        rows = _ar_published() if rows is None else rows
+        groups = {}
+        for c in rows:
+            name = (c.developer or "").strip()
+            if name:
+                groups.setdefault(name, []).append(c)
+        developers = [{"slug": slugify(name), "name": name, "title": ar_content.developer_ar(name),
+                       "compounds": compounds} for name, compounds in groups.items()]
+        return sorted(developers, key=lambda d: (-len(d["compounds"]), d["name"]))
+
+    @app.route("/ar/")
+    def home_ar_slash():
+        # One address for the Arabic home, so it is not indexed twice.
+        return redirect(url_for("home_ar"), code=301)
 
     @app.route("/ar")
-    @app.route("/ar/")
     def home_ar():
-        return redirect(url_for("compounds_ar"), code=302)
+        rows = _ar_published()
+        places = _ar_places(rows)
+        areas = sorted((p for p in places.values() if not p["is_region"]),
+                       key=lambda p: -len(p["compounds"]))[:12]
+        english = _site("/")
+        arabic = _site(url_for("home_ar"))
+        organisation = {
+            "@context": "https://schema.org",
+            "@type": "WebSite",
+            "name": "ميليفين للاستشارات العقارية",
+            "alternateName": "Meleven Consultancy",
+            "inLanguage": "ar",
+            "url": arabic,
+        }
+        return render_template(
+            "home_ar.html", ar=ar_content, page_lang="ar", year=datetime.now().year,
+            total=len(rows), regions=_ar_regions(places), areas=areas,
+            launches=_launches_query().limit(8).all(), developers=_ar_developers(rows)[:18],
+            structured_data=[organisation],
+            alternates=[("en", english), ("ar", arabic), ("x-default", english)])
+
+    @app.route("/ar/area/<slug>")
+    def area_ar(slug):
+        places = _ar_places()
+        place = places.get(slug)
+        if not place:
+            abort(404)
+        compounds = place["compounds"]
+        title = place["title"]
+        parent = places.get(slugify(place["parent"])) if place["parent"] else None
+        faq = ar_content.place_faq_ar(title, compounds)
+        year = datetime.now().year
+        url = _site(url_for("area_ar", slug=slug))
+        crumbs = [("الرئيسية", _site(url_for("home_ar")))]
+        if parent:
+            crumbs.append((parent["title"], _site(url_for("area_ar", slug=parent["slug"]))))
+        crumbs.append((title, url))
+        structured = [{
+            "@context": "https://schema.org",
+            "@type": "BreadcrumbList",
+            "itemListElement": [{"@type": "ListItem", "position": i, "name": name, "item": link}
+                                for i, (name, link) in enumerate(crumbs, 1)],
+        }, {
+            "@context": "https://schema.org",
+            "@type": "ItemList",
+            "name": f"كمبوندات {title}",
+            "numberOfItems": len(compounds),
+            "itemListElement": [
+                {"@type": "ListItem", "position": i, "name": ar_content.display_name(c),
+                 "url": _site(url_for("compound_detail_ar", slug=c.slug))}
+                for i, c in enumerate(compounds[:50], 1)],
+        }]
+        if faq:
+            structured.append(ar_content.faq_markup(faq))
+        cheapest = min((c.min_price for c in compounds if c.min_price is not None), default=None)
+        description = _seo_clip(
+            f"أسعار {ar_content.count_ar(len(compounds))} في {title} {year}"
+            + (f"، تبدأ من {ar_content.money_ar(cheapest)}" if cheapest is not None else "")
+            + f". أنظمة السداد والمطورين وأنواع الوحدات، من {ar_content.BRAND_AR} للاستشارات العقارية.",
+            SEO_DESCRIPTION_LIMIT)
+        return render_template(
+            "area_ar.html", ar=ar_content, page_lang="ar", year=year, place=place, parent=parent,
+            compounds=compounds, faq=faq, crumbs=crumbs, structured_data=structured,
+            intro=ar_content.place_intro_ar(title, compounds, parent["title"] if parent else ""),
+            page_title=_seo_clip(f"كمبوندات {title} {year} - الأسعار وأنظمة السداد | {ar_content.BRAND_AR}",
+                                 SEO_TITLE_LIMIT),
+            page_description=description, places=places)
+
+    @app.route("/ar/developer/<slug>")
+    def developer_ar(slug):
+        developer = next((d for d in _ar_developers() if d["slug"] == slug), None)
+        if not developer:
+            abort(404)
+        compounds = developer["compounds"]
+        title = developer["title"]
+        faq = ar_content.developer_faq_ar(title, compounds)
+        year = datetime.now().year
+        english = _site(url_for("developer_detail", slug=slug))
+        arabic = _site(url_for("developer_ar", slug=slug))
+        crumbs = [("الرئيسية", _site(url_for("home_ar"))), (title, arabic)]
+        structured = [{
+            "@context": "https://schema.org",
+            "@type": "BreadcrumbList",
+            "itemListElement": [{"@type": "ListItem", "position": i, "name": name, "item": link}
+                                for i, (name, link) in enumerate(crumbs, 1)],
+        }]
+        if faq:
+            structured.append(ar_content.faq_markup(faq))
+        cheapest = min((c.min_price for c in compounds if c.min_price is not None), default=None)
+        description = _seo_clip(
+            f"كل مشروعات {title} ({developer['name']}) {year}: {ar_content.count_ar(len(compounds))}"
+            + (f"، الأسعار تبدأ من {ar_content.money_ar(cheapest)}" if cheapest is not None else "")
+            + f". الأسعار وأنظمة السداد من {ar_content.BRAND_AR}.",
+            SEO_DESCRIPTION_LIMIT)
+        return render_template(
+            "developer_ar.html", ar=ar_content, page_lang="ar", year=year, developer=developer,
+            compounds=compounds, faq=faq, crumbs=crumbs, structured_data=structured,
+            intro=ar_content.developer_intro_ar(title, compounds),
+            page_title=_seo_clip(f"مشروعات {title} {year} - الأسعار وأنظمة السداد | {ar_content.BRAND_AR}",
+                                 SEO_TITLE_LIMIT),
+            page_description=description, places=_ar_places(),
+            alternates=[("en", english), ("ar", arabic), ("x-default", english)])
 
     @app.route("/ar/compounds")
     def compounds_ar():
@@ -2680,7 +2866,9 @@ def create_app():
             groups.setdefault((c.location or "").strip() or "Other", []).append(c)
         ordered = [(k, groups[k]) for k in order if k in groups]
         ordered += sorted(((k, v) for k, v in groups.items() if k not in order), key=lambda kv: kv[0])
+        places = _ar_places(rows)
         sections = [{"key": slugify(key) or "other",
+                     "has_page": slugify(key) in places,
                      "title": ar_content.location_ar(key) if key != "Other" else "مناطق أخرى",
                      "compounds": items} for key, items in ordered]
         english = _site(url_for("compounds"))
@@ -2718,6 +2906,9 @@ def create_app():
 
         return render_template(
             "developer_detail.html",
+            alternates=[("en", app.config["SITE_URL"].rstrip("/") + url_for("developer_detail", slug=slug)),
+                        ("ar", app.config["SITE_URL"].rstrip("/") + url_for("developer_ar", slug=slug)),
+                        ("x-default", app.config["SITE_URL"].rstrip("/") + url_for("developer_detail", slug=slug))],
             developer_name=developer_name, developer=developer, compounds=compounds,
             seo=_developer_seo(developer_name, compounds),
         )

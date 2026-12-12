@@ -1,0 +1,67 @@
+{% extends "base.html" %}
+{% import "_ar_cards.html" as cards %}
+{# The Arabic front door: regions, areas, new launches and developers, each
+   linking into the Arabic pages. #}
+{% block title %}{{ ar.BRAND_AR }} للاستشارات العقارية - أسعار الكمبوندات في مصر {{ year }}{% endblock %}
+{% block meta_description %}{{ ar.BRAND_AR }} للاستشارات العقارية: أسعار وأنظمة سداد {{ total }} كمبوند ومشروع من المطورين مباشرة في القاهرة الجديدة، الساحل الشمالي، الشيخ زايد، العاصمة الإدارية والعين السخنة.{% endblock %}
+{% block structured_data %}{{ cards.head_json(structured_data) }}{% endblock %}
+{% block extra_head %}
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700&display=swap" rel="stylesheet">
+{% endblock %}
+
+{% block content %}
+<section class="ar-index-hero ar-home-hero">
+    <div class="container">
+        <h1>{{ ar.BRAND_AR }} للاستشارات العقارية</h1>
+        <p>بنساعدك تختار وتشتري من المطور مباشرة: {{ total }} كمبوند ومشروع بالأسعار وأنظمة السداد، وخبرة 11 سنة في السوق المصري.</p>
+        <div class="ar-home-actions">
+            <a href="{{ url_for('compounds_ar') }}" class="ar-home-btn">تصفح كل المشروعات</a>
+            <a href="{{ whatsapp_link(none, 'استشارة عقارية', 'ar') }}" target="_blank" rel="noopener" class="ar-home-btn ar-home-btn--ghost">كلّمنا على واتساب</a>
+        </div>
+    </div>
+</section>
+
+<section class="section">
+    <div class="container">
+        <h2 id="areas" class="ar-index-title">ابحث بالمنطقة</h2>
+        <ul class="ar-place-grid">
+            {% for region in regions %}
+            <li>
+                <a href="{{ url_for('area_ar', slug=region.slug) }}" class="ar-place-card">
+                    <span class="ar-place-card__name">{{ region.title }}</span>
+                    <span class="ar-place-card__count">{{ ar.count_ar(region.compounds | length) }}</span>
+                </a>
+            </li>
+            {% endfor %}
+        </ul>
+
+        {% if areas %}
+        <h3 class="ar-sub-title">أكثر المناطق طلبًا</h3>
+        <nav class="ar-chip-list" aria-label="أكثر المناطق طلبًا">
+            {% for area in areas %}
+            <a href="{{ url_for('area_ar', slug=area.slug) }}">{{ area.title }} <span>{{ area.compounds | length }}</span></a>
+            {% endfor %}
+        </nav>
+        {% endif %}
+
+        {% if launches %}
+        <h2 class="ar-index-title">أحدث المشروعات</h2>
+        {{ cards.compound_cards(launches, ar) }}
+        {% endif %}
+
+        {% if developers %}
+        <h2 id="developers" class="ar-index-title">ابحث بالمطور</h2>
+        <nav class="ar-chip-list" aria-label="المطورين">
+            {% for developer in developers %}
+            <a href="{{ url_for('developer_ar', slug=developer.slug) }}">{{ developer.title }} <span>{{ developer.compounds | length }}</span></a>
+            {% endfor %}
+        </nav>
+        {% endif %}
+
+        <div class="ar-cta">
+            <p>مش عارف تبدأ منين؟ قولنا الميزانية والمنطقة، وهنرشحلك أنسب المشروعات من غير أي تكلفة عليك.</p>
+            <a href="{{ whatsapp_link(none, 'استشارة عقارية', 'ar') }}" target="_blank" rel="noopener" class="direct-contact__btn direct-contact__btn--whatsapp">كلّمنا على واتساب</a>
+        </div>
+    </div>
+</section>
+{% endblock %}

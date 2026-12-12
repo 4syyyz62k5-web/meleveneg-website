@@ -135,7 +135,7 @@ check("the English page stays English", '<html lang="en">' in page and 'class="a
 check("the English page names its Arabic version",
       f'<link rel="alternate" hreflang="ar" href="{SITE}/ar/compound/badya">' in page)
 check("and links to it visibly", 'href="/ar/compound/badya" class="lang-switch"' in page)
-check("a page with no translation announces none", 'hreflang=' not in c.get("/about").get_data(as_text=True))
+check("a page with no translation announces none", 'rel="alternate"' not in c.get("/about").get_data(as_text=True))
 
 # ---- the index -------------------------------------------------------------
 r = c.get("/ar/compounds")
@@ -146,8 +146,102 @@ check("it links every published compound",
 check("and not the unpublished one", "/ar/compound/hidden" not in page)
 check("compounds are grouped under Arabic region names",
       "مشروعات غرب القاهرة" in page and "مشروعات الساحل الشمالي" in page)
-check("/ar goes to the index", c.get("/ar").status_code == 302 and c.get("/ar").headers["Location"].endswith("/ar/compounds"))
-check("the menu offers Arabic on every page", 'href="/ar/compounds" lang="ar"' in c.get("/").get_data(as_text=True))
+check("a page with no Arabic twin sends the menu's Arabic link to the Arabic home",
+      'href="/ar" lang="ar"' in c.get("/about").get_data(as_text=True))
+check("the English compound page's menu link goes to that compound in Arabic",
+      f'href="{SITE}/ar/compound/badya" lang="ar"' in c.get("/compound/badya").get_data(as_text=True))
+
+# ---- Arabic menu -----------------------------------------------------------
+page = c.get("/ar/compound/badya").get_data(as_text=True)
+check("Arabic pages get an Arabic menu, right to left",
+      '<header class="site-header" dir="rtl" lang="ar">' in page and ">المشروعات</a>" in page
+      and ">Properties</a>" not in page.split("</header>")[0])
+check("its English link goes to this page in English", f'href="{SITE}/compound/badya" lang="en"' in page)
+check("English pages keep the English menu",
+      ">Properties</a>" in c.get("/").get_data(as_text=True) and 'dir="rtl"' not in c.get("/about").get_data(as_text=True))
+
+# ---- area pages ------------------------------------------------------------
+with application.app_context():
+    extra = []
+    for i in range(3):
+        extra.append(Compound(name=f"Hekma {i}", slug=f"hekma-{i}", developer="SODIC", location="North Coast",
+                              area="Ras El Hekma", min_price=9000000 + i * 1000000, is_published=True))
+    extra.append(Compound(name="Lonely", slug="lonely", developer="Madaar Development", location="Ain Sokhna",
+                          area="Azha", min_price=7000000, is_published=True))
+    db.session.add_all(extra)
+    db.session.commit()
+    db.session.add(Unit(compound_id=extra[0].id, unit_type="Chalet", price=9000000,
+                        payment_plan="5% down payment over 8 years"))
+    db.session.commit()
+
+r = c.get("/ar/area/ras-el-hekma")
+page = r.get_data(as_text=True)
+check("an area with enough compounds has an Arabic page", r.status_code == 200 and '<html lang="ar">' in page)
+title = re.search(r"<title>(.*?)</title>", page, re.S).group(1).strip()
+check("its title is what people search for", title.startswith("كمبوندات رأس الحكمة") and len(title) <= 65, title)
+check("it lists that area's compounds and no others",
+      all(f"/ar/compound/hekma-{i}" in page for i in range(3)) and "/ar/compound/badya" not in page)
+check("the count uses the right Arabic form", "4 مشروعات في رأس الحكمة" in page, re.search(r"يضم[^.]*\.", page).group(0))
+check("it names the cheapest project and its price", "تبدأ الأسعار من 9 مليون جنيه في Hekma 0" in page)
+check("it answers the payment question from the units", "مقدم يبدأ من 5% وتقسيط حتى 8 سنوات" in page)
+check("the breadcrumb leads back through the region", 'href="' + SITE + '/ar/area/north-coast"' in page)
+blocks = jsonld(page)
+check("area questions are published as FAQ markup", any(b.get("@type") == "FAQPage" for b in blocks))
+check("and the compounds as a list", any(b.get("@type") == "ItemList" and b["numberOfItems"] == 4 for b in blocks))
+check("the canonical is the area page itself", f'<link rel="canonical" href="{SITE}/ar/area/ras-el-hekma">' in page)
+
+r = c.get("/ar/area/north-coast")
+page = r.get_data(as_text=True)
+check("a region page lists everything in the region", r.status_code == 200 and "/ar/compound/brand-new-launch" in page
+      and "/ar/compound/hekma-2" in page)
+check("and links down to its areas", 'href="/ar/area/ras-el-hekma"' in page)
+check("an area that is really one project's name gets no page", c.get("/ar/area/azha").status_code == 404)
+check("but its region still does", c.get("/ar/area/ain-sokhna").status_code == 200)
+check("an unknown area is a 404", c.get("/ar/area/atlantis").status_code == 404)
+check("an area sharing its region's name is one page, not two",
+      c.get("/ar/area/new-cairo").get_data(as_text=True).count('href="/ar/compound/own-name"') == 1)
+
+page = c.get("/ar/compound/hekma-0").get_data(as_text=True)
+check("a compound links to its area page and its developer page",
+      'href="/ar/area/ras-el-hekma"' in page and 'href="/ar/developer/sodic"' in page)
+page = c.get("/ar/compound/lonely").get_data(as_text=True)
+check("a compound in an area with no page links to the region instead",
+      "/ar/area/azha" not in page and 'href="/ar/area/ain-sokhna"' in page)
+
+# ---- developer pages -------------------------------------------------------
+r = c.get("/ar/developer/sodic")
+page = r.get_data(as_text=True)
+check("a developer has an Arabic page", r.status_code == 200 and "<h1>مشروعات سوديك" in page)
+check("it lists that developer's projects only",
+      "/ar/compound/hekma-1" in page and "/ar/compound/own-name" in page and "/ar/compound/badya" not in page)
+check("it points at the English developer page and back",
+      f'hreflang="en" href="{SITE}/developer/sodic"' in page
+      and f'hreflang="ar" href="{SITE}/ar/developer/sodic"' in c.get("/developer/sodic").get_data(as_text=True))
+check("a developer with no Arabic name keeps its own",
+      "مشروعات Unknown Dev Co" in c.get("/ar/developer/unknown-dev-co").get_data(as_text=True))
+check("an unknown developer is a 404", c.get("/ar/developer/nobody").status_code == 404)
+
+# ---- Arabic home -----------------------------------------------------------
+r = c.get("/ar")
+page = r.get_data(as_text=True)
+check("the Arabic home loads", r.status_code == 200 and "<h1>ميليفين للاستشارات العقارية</h1>" in page)
+check("it links every region", all(f'href="/ar/area/{s}"' in page for s in ("north-coast", "new-cairo", "west-cairo", "ain-sokhna")))
+check("and the busiest areas and developers", 'href="/ar/area/ras-el-hekma"' in page and 'href="/ar/developer/sodic"' in page)
+check("it and the English home point at each other",
+      f'hreflang="en" href="{SITE}/"' in page
+      and f'hreflang="ar" href="{SITE}/ar"' in c.get("/").get_data(as_text=True))
+check("the plain compounds list names its Arabic twin, a filtered one does not",
+      f'hreflang="ar" href="{SITE}/ar/compounds"' in c.get("/compounds").get_data(as_text=True)
+      and "hreflang=" not in c.get("/compounds?area=Azha").get_data(as_text=True).split("<body")[0])
+check("region headings on the index link to the region pages",
+      'href="/ar/area/west-cairo">مشروعات غرب القاهرة</a>' in c.get("/ar/compounds").get_data(as_text=True))
+
+sitemap = c.get("/sitemap.xml").get_data(as_text=True)
+check("the sitemap lists the Arabic home, area and developer pages",
+      all(f"<loc>{SITE}{p}</loc>" in sitemap for p in ("/ar", "/ar/area/ras-el-hekma", "/ar/area/north-coast", "/ar/developer/sodic")))
+check("and no page for an area that has none", "/ar/area/azha" not in sitemap)
+check("counts read correctly", ar.count_ar(1) == "مشروع واحد" and ar.count_ar(2) == "مشروعين"
+      and ar.count_ar(7) == "7 مشروعات" and ar.count_ar(45) == "45 مشروع")
 
 sitemap = c.get("/sitemap.xml").get_data(as_text=True)
 check("the sitemap lists the Arabic pages",

@@ -1,0 +1,41 @@
+{# Text cards for a list of compounds on the Arabic pages. No photos on
+   purpose: these lists run to hundreds of rows and have to open fast on a
+   phone. #}
+{% macro compound_cards(compounds, ar) %}
+<ul class="ar-index-grid">
+    {% for c in compounds %}
+    {% set name = ar.display_name(c) %}
+    <li>
+        <a href="{{ url_for('compound_detail_ar', slug=c.slug) }}" class="ar-index-card">
+            <span class="ar-index-card__name">{{ name }}</span>
+            {% if c.name and c.name != name %}<span class="ar-index-card__latin" lang="en">{{ c.name }}</span>{% endif %}
+            <span class="ar-index-card__meta">{{ ar.developer_ar(c.developer) }}{% if c.developer and c.area %} · {% endif %}{{ ar.area_ar(c.area) }}</span>
+            <span class="ar-index-card__price">{% if c.min_price is not none %}تبدأ من {{ ar.money_ar(c.min_price, c.currency) }}{% else %}السعر عند الطلب{% endif %}</span>
+        </a>
+    </li>
+    {% endfor %}
+</ul>
+{% endmacro %}
+
+{% macro faq_list(items) %}
+<div class="ar-faq">
+    {% for question, answer in items %}
+    <details class="ar-faq__item"{% if loop.first %} open{% endif %}>
+        <summary>{{ question }}</summary>
+        <p>{{ answer }}</p>
+    </details>
+    {% endfor %}
+</div>
+{% endmacro %}
+
+{% macro breadcrumbs(crumbs) %}
+<nav class="ar-crumbs" aria-label="مسار الصفحة">
+    {% for name, link in crumbs %}{% if not loop.last %}<a href="{{ link }}">{{ name }}</a><span aria-hidden="true">›</span>{% else %}<span aria-current="page">{{ name }}</span>{% endif %}{% endfor %}
+</nav>
+{% endmacro %}
+
+{% macro head_json(structured_data) %}
+{% for item in structured_data %}
+<script type="application/ld+json">{{ item | tojson }}</script>
+{% endfor %}
+{% endmacro %}

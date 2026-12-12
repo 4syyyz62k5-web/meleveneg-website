@@ -22,7 +22,7 @@
     <div class="compound-hero-overlay">
         <div class="container">
             <h1>{{ kind }} {{ name }}{% if compound.name and compound.name != name %} <span class="ar-hero__latin" lang="en">{{ compound.name }}</span>{% endif %}</h1>
-            <p>{{ developer }}{% if developer and place %} · {% endif %}{{ place }}</p>
+            <p>{% if developer %}<a href="{{ url_for('developer_ar', slug=slugify(compound.developer)) }}" class="compound-hero__dev-link">{{ developer }}</a>{% endif %}{% if developer and place %} · {% endif %}{{ place }}</p>
             <a href="{{ url_for('compound_detail', slug=compound.slug) }}" class="lang-switch" lang="en" hreflang="en" dir="ltr">Read this page in English</a>
         </div>
     </div>
@@ -48,8 +48,14 @@
 
             <h2>أهم المعلومات</h2>
             <ul class="fact-list">
-                {% if place %}<li><strong>الموقع:</strong> {{ place }}</li>{% endif %}
-                {% if developer %}<li><strong>المطور:</strong> {{ developer }}</li>{% endif %}
+                {% set area_slug = slugify(compound.area) if compound.area else '' %}
+                {% set region_slug = slugify(compound.location) if compound.location else '' %}
+                {% if place %}<li><strong>الموقع:</strong>
+                    {% if area_slug in places %}<a href="{{ url_for('area_ar', slug=area_slug) }}">{{ ar.area_ar(compound.area) }}</a>{% if region_slug in places and region_slug != area_slug %}، <a href="{{ url_for('area_ar', slug=region_slug) }}">{{ ar.location_ar(compound.location) }}</a>{% endif %}
+                    {% elif region_slug in places %}{% if compound.area and ar.area_ar(compound.area) != ar.location_ar(compound.location) %}{{ ar.area_ar(compound.area) }}، {% endif %}<a href="{{ url_for('area_ar', slug=region_slug) }}">{{ ar.location_ar(compound.location) }}</a>
+                    {% else %}{{ place }}{% endif %}
+                </li>{% endif %}
+                {% if developer %}<li><strong>المطور:</strong> <a href="{{ url_for('developer_ar', slug=slugify(compound.developer)) }}">{{ developer }}</a></li>{% endif %}
                 {% if compound.land_area_acres %}<li><strong>المساحة:</strong> {{ "{:g}".format(compound.land_area_acres | float) }} فدان</li>{% endif %}
                 {% if compound.delivery_year %}<li><strong>الاستلام:</strong> {{ compound.delivery_year }}</li>{% endif %}
                 <li><strong>الأسعار:</strong>
@@ -104,7 +110,11 @@
             </div>
             {% endif %}
 
-            <p class="ar-more"><a href="{{ url_for('compounds_ar') }}">كل المشروعات بالعربي</a></p>
+            <p class="ar-more">
+                {% if area_slug in places %}<a href="{{ url_for('area_ar', slug=area_slug) }}">كل كمبوندات {{ ar.area_ar(compound.area) }}</a> · {% elif region_slug in places %}<a href="{{ url_for('area_ar', slug=region_slug) }}">كل كمبوندات {{ ar.location_ar(compound.location) }}</a> · {% endif %}
+                {% if developer %}<a href="{{ url_for('developer_ar', slug=slugify(compound.developer)) }}">كل مشروعات {{ developer }}</a> · {% endif %}
+                <a href="{{ url_for('compounds_ar') }}">كل المشروعات</a>
+            </p>
         </div>
 
         <aside class="detail-sidebar">

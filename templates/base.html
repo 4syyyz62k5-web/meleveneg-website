@@ -301,14 +301,27 @@
 </head>
 <body>
 <a href="#main-content" class="skip-link">Skip to main content</a>
-<header class="site-header">
+<header class="site-header"{% if page_lang == 'ar' %} dir="rtl" lang="ar"{% endif %}>
     <div class="container header-inner">
-        <a href="{{ url_for('home') }}" class="brand">
+        <a href="{{ url_for('home_ar') if page_lang == 'ar' else url_for('home') }}" class="brand">
             <img src="{{ url_for('static', filename='img/logo-header.png') }}" alt="Meleven Real Estate" width="160" height="40" decoding="async">
         </a>
         <button type="button" class="nav-toggle" id="nav-toggle" aria-label="Toggle navigation menu" aria-expanded="false" aria-controls="main-nav">
             <span></span>
         </button>
+        {% if page_lang == 'ar' %}
+        {# The Arabic pages get an Arabic menu. "English" goes to this page's
+           English version when it has one, otherwise to the English home. #}
+        {% set english_href = (alternates | default([]) | selectattr(0, 'equalto', 'en') | map(attribute=1) | first) or url_for('home') %}
+        <nav class="main-nav main-nav--ar" id="main-nav" aria-label="القائمة الرئيسية">
+            <a href="{{ url_for('home_ar') }}" {% if request.endpoint == 'home_ar' %}class="is-active" aria-current="page"{% endif %}>الرئيسية</a>
+            <a href="{{ url_for('compounds_ar') }}" {% if request.endpoint in ('compounds_ar', 'compound_detail_ar') %}class="is-active" aria-current="page"{% endif %}>المشروعات</a>
+            <a href="{{ url_for('home_ar') }}#areas" {% if request.endpoint == 'area_ar' %}class="is-active"{% endif %}>المناطق</a>
+            <a href="{{ url_for('home_ar') }}#developers" {% if request.endpoint == 'developer_ar' %}class="is-active"{% endif %}>المطورين</a>
+            <a href="{{ english_href }}" lang="en" hreflang="en">English</a>
+            <a href="{{ whatsapp_link(none, 'استشارة عقارية', 'ar') }}" target="_blank" rel="noopener" class="nav-cta">تواصل معنا</a>
+        </nav>
+        {% else %}
         <nav class="main-nav" id="main-nav" aria-label="Main navigation">
             <a href="{{ url_for('home') }}" {% if request.endpoint == 'home' %}class="is-active" aria-current="page"{% endif %}>Home</a>
             <a href="{{ url_for('compounds') }}" {% if request.endpoint == 'compounds' %}class="is-active" aria-current="page"{% endif %}>Properties</a>
@@ -321,9 +334,11 @@
             #}
             <a href="{{ url_for('sell_property') }}" {% if request.endpoint == 'sell_property' %}class="is-active" aria-current="page"{% endif %}>Sell</a>
             <a href="{{ url_for('about') }}" {% if request.endpoint == 'about' %}class="is-active" aria-current="page"{% endif %}>About</a>
-            <a href="{{ url_for('compounds_ar') }}" lang="ar" {% if request.endpoint in ('compounds_ar', 'compound_detail_ar') %}class="is-active" aria-current="page"{% endif %}>عربي</a>
+            {# This page in Arabic when it has an Arabic version, else the Arabic home. #}
+            <a href="{{ (alternates | default([]) | selectattr(0, 'equalto', 'ar') | map(attribute=1) | first) or url_for('home_ar') }}" lang="ar" hreflang="ar">عربي</a>
             <a href="{{ url_for('contact') }}" class="nav-cta" {% if request.endpoint == 'contact' %}aria-current="page"{% endif %}>Contact Us</a>
         </nav>
+        {% endif %}
     </div>
 </header>
 {% with messages = get_flashed_messages(with_categories=true) %}

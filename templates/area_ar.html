@@ -1,0 +1,43 @@
+{% extends "base.html" %}
+{% import "_ar_cards.html" as cards %}
+{# One region or area in Arabic: "كمبوندات رأس الحكمة". #}
+{% block title %}{{ page_title }}{% endblock %}
+{% block meta_description %}{{ page_description }}{% endblock %}
+{% block structured_data %}{{ cards.head_json(structured_data) }}{% endblock %}
+{% block extra_head %}
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700&display=swap" rel="stylesheet">
+{% endblock %}
+
+{% block content %}
+<section class="ar-index-hero">
+    <div class="container">
+        {{ cards.breadcrumbs(crumbs) }}
+        <h1>كمبوندات {{ place.title }} {{ year }}: الأسعار وأنظمة السداد</h1>
+        <p>{{ intro }}</p>
+        {% if place.children %}
+        <nav class="ar-index-chips" aria-label="مناطق {{ place.title }}">
+            {% for child in place.children %}
+            <a href="{{ url_for('area_ar', slug=child.slug) }}">{{ child.title }} <span>{{ child.compounds | length }}</span></a>
+            {% endfor %}
+        </nav>
+        {% endif %}
+    </div>
+</section>
+
+<section class="section">
+    <div class="container">
+        <h2 class="ar-index-title">كل مشروعات {{ place.title }} ({{ compounds | length }})</h2>
+        {{ cards.compound_cards(compounds, ar) }}
+
+        {% if faq %}
+        <h2 class="ar-index-title">أسئلة شائعة عن {{ place.title }}</h2>
+        {{ cards.faq_list(faq) }}
+        {% endif %}
+
+        <div class="ar-cta">
+            <p>محتار بين مشروعات {{ place.title }}؟ قولنا ميزانيتك وهنرشحلك الأنسب.</p>
+            <a href="{{ whatsapp_link(none, 'مشروعات ' ~ place.title, 'ar') }}" target="_blank" rel="noopener" class="direct-contact__btn direct-contact__btn--whatsapp">كلّمنا على واتساب</a>
+        </div>
+    </div>
+</section>
+{% endblock %}

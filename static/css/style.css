@@ -900,3 +900,48 @@ h1, h2, h3 {
 .ar-index-card__latin { font-size: 13px; color: var(--color-text-muted); text-align: right; }
 .ar-index-card__meta { font-size: 13px; color: var(--color-text-muted); line-height: 1.7; }
 .ar-index-card__price { margin-top: auto; padding-top: 6px; font-weight: 600; color: #7d5c36; }
+
+/* ---------- Arabic menu, area, developer and home pages ---------- */
+.site-header[dir="rtl"] .main-nav a { font-family: 'Cairo', 'Segoe UI', Tahoma, sans-serif; letter-spacing: 0; }
+.ar-index-title a { color: inherit; text-decoration: none; }
+.ar-index-title a:hover { text-decoration: underline; }
+.ar-crumbs { font-size: 14px; margin-bottom: 14px; opacity: .9; }
+.ar-crumbs a { color: #fff; text-decoration: underline; }
+.ar-crumbs span[aria-hidden] { margin: 0 8px; }
+.ar-index-hero .ar-index-chips { margin-top: 6px; }
+.ar-home-hero { padding-bottom: 56px; }
+.ar-home-actions { display: flex; flex-wrap: wrap; gap: 10px; }
+.ar-home-btn {
+  display: inline-flex; align-items: center; justify-content: center; min-height: 46px;
+  padding: 10px 22px; border-radius: 8px; font-weight: 700; text-decoration: none;
+  background: var(--color-gold); color: var(--color-navy-dark);
+}
+.ar-home-btn:hover { filter: brightness(1.06); }
+.ar-home-btn--ghost { background: transparent; color: #fff; border: 1px solid rgba(255,255,255,.65); }
+.ar-home-btn--ghost:hover { background: rgba(255,255,255,.12); filter: none; }
+.ar-place-grid {
+  list-style: none; margin: 0; padding: 0; display: grid; gap: 12px;
+  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+}
+.ar-place-card {
+  display: flex; flex-direction: column; gap: 4px; padding: 18px 16px; border-radius: 10px;
+  background: var(--color-navy); color: #fff; text-decoration: none; transition: background .15s ease;
+}
+.ar-place-card:hover { background: var(--color-navy-dark); }
+.ar-place-card__name { font-weight: 700; font-size: 18px; line-height: 1.6; }
+.ar-place-card__count { font-size: 14px; opacity: .85; }
+.ar-sub-title { margin: 26px 0 12px; font-size: 18px; color: var(--color-navy); }
+.ar-chip-list { display: flex; flex-wrap: wrap; gap: 8px; }
+.ar-chip-list a {
+  padding: 8px 14px; border-radius: 999px; border: 1px solid #d9d3c7; background: var(--color-white);
+  color: var(--color-navy); text-decoration: none; font-size: 15px;
+}
+.ar-chip-list a:hover { border-color: var(--color-navy); }
+.ar-chip-list span { color: var(--color-text-muted); margin-inline-start: 4px; font-variant-numeric: tabular-nums; }
+.ar-cta {
+  margin-top: 40px; padding: 22px; border-radius: 12px; background: #f5f0ea;
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 14px;
+}
+.ar-cta p { margin: 0; line-height: 1.9; flex: 1 1 260px; }
+.ar-cta .direct-contact__btn { width: auto; padding-inline: 22px; margin: 0; }
+.ar-page .fact-list a, .ar-more a { color: var(--color-navy); }

@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% import "_ar_cards.html" as cards %}
 {# Every compound in Arabic, grouped by region: the index that links the
    Arabic compound pages to each other and to the rest of the site. #}
 {% block title %}أسعار الكمبوندات في مصر {{ year }} - كل المشروعات | {{ ar.BRAND_AR }}{% endblock %}
@@ -24,20 +25,8 @@
 <section class="section">
     <div class="container">
         {% for section in sections %}
-        <h2 id="{{ section.key }}" class="ar-index-title">مشروعات {{ section.title }}</h2>
-        <ul class="ar-index-grid">
-            {% for c in section.compounds %}
-            {% set name = ar.display_name(c) %}
-            <li>
-                <a href="{{ url_for('compound_detail_ar', slug=c.slug) }}" class="ar-index-card">
-                    <span class="ar-index-card__name">{{ name }}</span>
-                    {% if c.name and c.name != name %}<span class="ar-index-card__latin" dir="ltr" lang="en">{{ c.name }}</span>{% endif %}
-                    <span class="ar-index-card__meta">{{ ar.developer_ar(c.developer) }}{% if c.developer and c.area %} · {% endif %}{{ ar.area_ar(c.area) }}</span>
-                    <span class="ar-index-card__price">{% if c.min_price is not none %}تبدأ من {{ ar.money_ar(c.min_price, c.currency) }}{% else %}السعر عند الطلب{% endif %}</span>
-                </a>
-            </li>
-            {% endfor %}
-        </ul>
+        <h2 id="{{ section.key }}" class="ar-index-title">{% if section.has_page %}<a href="{{ url_for('area_ar', slug=section.key) }}">مشروعات {{ section.title }}</a>{% else %}مشروعات {{ section.title }}{% endif %}</h2>
+        {{ cards.compound_cards(section.compounds, ar) }}
         {% endfor %}
     </div>
 </section>
