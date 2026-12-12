@@ -839,3 +839,64 @@ h1, h2, h3 {
 .direct-contact__btn--call { background: var(--color-white); color: var(--color-navy); border: 1px solid #d9d3c7; }
 .direct-contact__btn--call:hover { border-color: var(--color-navy); }
 .direct-contact__btn:focus-visible { outline: 2px solid var(--color-gold); outline-offset: 2px; }
+
+/* ---------- Arabic pages (/ar/...) ---------- */
+.ar-page, .ar-page h1, .ar-page h2, .ar-page h3, .ar-page button, .ar-page input, .ar-page textarea {
+  font-family: 'Cairo', 'Segoe UI', Tahoma, sans-serif;
+}
+.ar-page h1, .ar-page h2, .ar-page h3 { letter-spacing: 0; text-transform: none; }
+.ar-page .lead-text { line-height: 2; }
+.ar-page .fact-list li { line-height: 1.9; }
+/* A grid child will not shrink below its content unless told it may: without
+   this the units table pushes the whole page wider than a phone. */
+.ar-page .detail-main, .ar-page .detail-sidebar { min-width: 0; }
+.ar-hero__latin { display: block; font-size: .5em; font-weight: 600; opacity: .85; margin-top: 6px; }
+.lang-switch {
+  display: inline-block; margin-top: 14px; padding: 6px 14px; border-radius: 999px;
+  border: 1px solid rgba(255,255,255,.6); color: #fff; font-size: 14px; text-decoration: none;
+}
+.lang-switch:hover { background: rgba(255,255,255,.15); }
+.lang-switch--dark { border-color: var(--color-navy); color: var(--color-navy); }
+.lang-switch--dark:hover { background: rgba(16,68,128,.08); }
+
+.ar-table-wrap { overflow-x: auto; margin: 8px 0 6px; border: 1px solid #e3dccf; border-radius: 10px; }
+.ar-units { width: 100%; border-collapse: collapse; font-size: 15px; min-width: 560px; }
+.ar-units th, .ar-units td { padding: 12px 14px; text-align: right; border-bottom: 1px solid #eee7da; vertical-align: top; }
+.ar-units thead th { background: var(--color-navy); color: #fff; font-weight: 600; white-space: nowrap; }
+.ar-units tbody th { font-weight: 700; color: var(--color-navy); }
+.ar-units tbody tr:last-child th, .ar-units tbody tr:last-child td { border-bottom: 0; }
+.ar-units__phase { display: block; font-weight: 400; font-size: 13px; color: var(--color-text-muted); }
+.ar-note { font-size: 13px; color: var(--color-text-muted); margin-top: 8px; }
+
+.ar-faq__item { border-bottom: 1px solid #e3dccf; padding: 14px 0; }
+.ar-faq__item summary { cursor: pointer; font-weight: 700; color: var(--color-navy); line-height: 1.7; }
+.ar-faq__item p { margin: 10px 0 0; line-height: 1.9; }
+.ar-more { margin-top: 28px; }
+.ar-more a { color: var(--color-navy); font-weight: 600; }
+
+.ar-index-hero { background: var(--color-navy); color: #fff; padding: 130px 0 44px; }
+.ar-index-hero h1 { color: #fff; font-size: clamp(26px, 4vw, 40px); line-height: 1.5; margin: 0 0 10px; }
+.ar-index-hero p { margin: 0 0 18px; opacity: .9; line-height: 1.9; }
+.ar-index-hero .lang-switch--dark { border-color: rgba(255,255,255,.6); color: #fff; }
+.ar-index-chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.ar-index-chips a {
+  background: rgba(255,255,255,.12); color: #fff; text-decoration: none;
+  padding: 8px 14px; border-radius: 999px; font-size: 14px;
+}
+.ar-index-chips a:hover { background: rgba(255,255,255,.22); }
+.ar-index-chips span { opacity: .75; margin-inline-start: 4px; font-variant-numeric: tabular-nums; }
+.ar-index-title { margin: 34px 0 14px; scroll-margin-top: 90px; }
+.ar-index-grid {
+  list-style: none; margin: 0; padding: 0; display: grid; gap: 12px;
+  grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
+}
+.ar-index-card {
+  display: flex; flex-direction: column; gap: 3px; height: 100%; padding: 14px 16px;
+  background: var(--color-white); border: 1px solid #e3dccf; border-radius: 10px;
+  text-decoration: none; color: inherit; transition: border-color .15s ease, box-shadow .15s ease;
+}
+.ar-index-card:hover { border-color: var(--color-navy); box-shadow: 0 4px 14px rgba(10,33,68,.08); }
+.ar-index-card__name { font-weight: 700; color: var(--color-navy); font-size: 17px; line-height: 1.6; }
+.ar-index-card__latin { font-size: 13px; color: var(--color-text-muted); text-align: right; }
+.ar-index-card__meta { font-size: 13px; color: var(--color-text-muted); line-height: 1.7; }
+.ar-index-card__price { margin-top: auto; padding-top: 6px; font-weight: 600; color: #7d5c36; }

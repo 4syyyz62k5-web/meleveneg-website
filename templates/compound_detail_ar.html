@@ -1,0 +1,144 @@
+{% extends "base.html" %}
+{# The Arabic page for one compound. Built from the same row as the English
+   page; names and wording come from ar_content (passed in as `ar`). #}
+{% set kind = ar.kind_ar(compound) %}
+{% set name = ar.display_name(compound) %}
+{% set developer = ar.developer_ar(compound.developer) %}
+{% set place = ar.place_ar(compound) %}
+{% block title %}{{ seo.title }}{% endblock %}
+{% block meta_description %}{{ seo.description }}{% endblock %}
+{% block og_image %}{{ seo.image or url_for('static', filename='img/hero-cover.jpg', _external=True) }}{% endblock %}
+{% block structured_data %}
+{% for item in seo.structured_data %}
+<script type="application/ld+json">{{ item | tojson }}</script>
+{% endfor %}
+{% endblock %}
+{% block extra_head %}
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700&display=swap" rel="stylesheet">
+{% endblock %}
+
+{% block content %}
+<section class="compound-hero" style="background-image: url('{{ compound.cover_image_url or url_for('static', filename='img/placeholder.jpg') }}');">
+    <div class="compound-hero-overlay">
+        <div class="container">
+            <h1>{{ kind }} {{ name }}{% if compound.name and compound.name != name %} <span class="ar-hero__latin" lang="en">{{ compound.name }}</span>{% endif %}</h1>
+            <p>{{ developer }}{% if developer and place %} · {% endif %}{{ place }}</p>
+            <a href="{{ url_for('compound_detail', slug=compound.slug) }}" class="lang-switch" lang="en" hreflang="en" dir="ltr">Read this page in English</a>
+        </div>
+    </div>
+</section>
+
+<section class="section">
+    <div class="container detail-grid">
+
+        <div class="detail-main">
+            <h2>نبذة عن {{ kind }} {{ name }}</h2>
+            <p class="lead-text">{{ ar.intro_ar(compound) }}</p>
+
+            {% if compound.expert_view_ar %}
+            <aside class="expert-view" aria-labelledby="expert-view-title">
+                <h2 id="expert-view-title" class="expert-view__title">رأي {{ ar.BRAND_AR }}</h2>
+                <div class="expert-view__text">
+                    {% for para in compound.expert_view_ar.replace("\r", "").split("\n") if para.strip() %}
+                    <p>{{ para.strip() }}</p>
+                    {% endfor %}
+                </div>
+            </aside>
+            {% endif %}
+
+            <h2>أهم المعلومات</h2>
+            <ul class="fact-list">
+                {% if place %}<li><strong>الموقع:</strong> {{ place }}</li>{% endif %}
+                {% if developer %}<li><strong>المطور:</strong> {{ developer }}</li>{% endif %}
+                {% if compound.land_area_acres %}<li><strong>المساحة:</strong> {{ "{:g}".format(compound.land_area_acres | float) }} فدان</li>{% endif %}
+                {% if compound.delivery_year %}<li><strong>الاستلام:</strong> {{ compound.delivery_year }}</li>{% endif %}
+                <li><strong>الأسعار:</strong>
+                    {% if compound.min_price is not none %}
+                        تبدأ من {{ ar.full_money_ar(compound.min_price, compound.currency) }}{% if compound.max_price is not none and compound.max_price != compound.min_price %} وتصل إلى {{ ar.full_money_ar(compound.max_price, compound.currency) }}{% endif %}
+                    {% else %}
+                        عند الطلب
+                    {% endif %}
+                </li>
+                {% set plan = ar.plan_summary_ar(compound) %}
+                {% if plan %}<li><strong>أنظمة السداد:</strong> {{ plan }}</li>{% endif %}
+            </ul>
+
+            {% if compound.units %}
+            <h2>أسعار ومساحات الوحدات في {{ name }}</h2>
+            <div class="ar-table-wrap">
+                <table class="ar-units">
+                    <thead>
+                        <tr>
+                            <th scope="col">نوع الوحدة</th>
+                            <th scope="col">الغرف</th>
+                            <th scope="col">المساحة</th>
+                            <th scope="col">السعر</th>
+                            <th scope="col">نظام السداد</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for u in compound.units %}
+                        <tr>
+                            <th scope="row">{{ ar.unit_type_ar(u.unit_type) or "وحدة" }}{% if u.phase %}<span class="ar-units__phase" dir="auto">{{ u.phase }}</span>{% endif %}</th>
+                            <td>{{ u.bedrooms if u.bedrooms else "-" }}</td>
+                            <td>{% if u.area_sqm %}{{ u.area_sqm | int }} م²{% else %}-{% endif %}</td>
+                            <td>{% if u.price %}{{ ar.full_money_ar(u.price, u.currency) }}{% else %}عند الطلب{% endif %}</td>
+                            <td>{% if u.payment_plan %}<span dir="auto">{{ ar.payment_plan_ar(u.payment_plan) }}</span>{% else %}-{% endif %}</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            <p class="ar-note">الأسعار وأنظمة السداد قابلة للتغيير من المطور. تواصل معنا لتأكيد المتاح حاليًا.</p>
+            {% endif %}
+
+            {% if seo.faq %}
+            <h2>أسئلة شائعة عن {{ kind }} {{ name }}</h2>
+            <div class="ar-faq">
+                {% for question, answer in seo.faq %}
+                <details class="ar-faq__item"{% if loop.first %} open{% endif %}>
+                    <summary>{{ question }}</summary>
+                    <p>{{ answer }}</p>
+                </details>
+                {% endfor %}
+            </div>
+            {% endif %}
+
+            <p class="ar-more"><a href="{{ url_for('compounds_ar') }}">كل المشروعات بالعربي</a></p>
+        </div>
+
+        <aside class="detail-sidebar">
+            <div class="inquiry-card">
+                <h3>مهتم بـ {{ name }}؟</h3>
+                <p>سيب بياناتك وفريقنا هيتواصل معاك.</p>
+                <form action="{{ url_for('compound_interested', slug=compound.slug) }}" method="post" class="inquiry-form">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <input type="hidden" name="lang" value="ar">
+                    <div class="hp-field" aria-hidden="true">
+                        <label for="hp-compound">Website</label>
+                        <input type="text" id="hp-compound" name="{{ honeypot_field }}" tabindex="-1" autocomplete="off">
+                    </div>
+                    <input type="hidden" name="form_ts" value="{{ form_timestamp() }}">
+                    <input type="text" name="name" placeholder="الاسم" aria-label="الاسم" required>
+                    <input type="tel" name="phone" placeholder="رقم الموبايل" aria-label="رقم الموبايل" dir="ltr" required>
+                    <input type="email" name="email" placeholder="البريد الإلكتروني (اختياري)" aria-label="البريد الإلكتروني" dir="ltr">
+                    <textarea name="message" placeholder="عندك سؤال معين؟" aria-label="رسالتك" rows="3"></textarea>
+                    <button type="submit" class="btn-primary btn-block">اطلب مكالمة</button>
+                </form>
+                <div class="direct-contact">
+                    <p class="direct-contact__label">أو كلّمنا دلوقتي</p>
+                    <a href="{{ whatsapp_link(compound.contact_whatsapp, name ~ ((' - ' ~ compound.name) if compound.name and compound.name != name else ''), 'ar') }}" target="_blank" rel="noopener" class="direct-contact__btn direct-contact__btn--whatsapp">
+                        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.52 3.48A11.87 11.87 0 0 0 12.05 0C5.5 0 .17 5.32.17 11.87c0 2.09.55 4.13 1.6 5.93L0 24l6.36-1.67a11.86 11.86 0 0 0 5.68 1.45h.01c6.55 0 11.88-5.32 11.88-11.87 0-3.17-1.24-6.15-3.41-8.43zM12.05 21.7h-.01a9.86 9.86 0 0 1-5.02-1.37l-.36-.21-3.02.79.8-2.94-.23-.3a9.83 9.83 0 0 1-1.51-5.3c0-5.44 4.43-9.87 9.88-9.87a9.8 9.8 0 0 1 6.98 2.9 9.8 9.8 0 0 1 2.89 6.98c0 5.44-4.43 9.87-9.4 9.87z" fill="currentColor"/></svg>
+                        كلّمنا على واتساب
+                    </a>
+                    <a href="{{ phone_link(compound.contact_phone) }}" class="direct-contact__btn direct-contact__btn--call">
+                        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.127.96.362 1.903.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.907.338 1.85.573 2.81.7A2 2 0 0 1 22 16.92z" stroke="currentColor" stroke-width="1.6" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                        اتصل بنا
+                    </a>
+                </div>
+            </div>
+        </aside>
+
+    </div>
+</section>
+{% endblock %}

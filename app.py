@@ -54,6 +54,7 @@ except ImportError:
 
 from config import Config
 from models import db, Compound, Unit, Lead, Developer, Listing, ListingImage
+import ar_content
 
 # Pillow's own default is ~89 MP and only warns. Both are wrong here: no phone
 # produces 40 MP, and a warning is not a defence. A 100 KB PNG can describe a
@@ -1036,17 +1037,20 @@ def create_app():
         digits = re.sub(r"\D", "", number or "")
         return any(digits.endswith(re.sub(r"\D", "", old)) for old in app.config.get("RETIRED_NUMBERS", []))
 
-    def whatsapp_link(number=None, about=None):
+    def whatsapp_link(number=None, about=None, lang="en"):
         """https://wa.me/<digits>, opening a chat that already says which
         project the visitor was looking at -- so the first message arrives with
-        its context instead of a bare 'hello'."""
+        its context instead of a bare 'hello'. The Arabic pages pass lang='ar'
+        so the opening line is written the way that visitor writes."""
         digits = re.sub(r"\D", "", number or "")
         if not digits or _retired(digits):
             digits = re.sub(r"\D", "", app.config["SITE_WHATSAPP"])
         link = f"https://wa.me/{digits}"
         if about:
             from urllib.parse import quote
-            link += "?text=" + quote(f"Hello Meleven, I'm interested in {about}.")
+            text = (f"مرحبًا ميليفين، مهتم بمشروع {about}." if lang == "ar"
+                    else f"Hello Meleven, I'm interested in {about}.")
+            link += "?text=" + quote(text)
         return link
 
     def phone_link(number=None):
@@ -1117,6 +1121,12 @@ def create_app():
                 with db.engine.connect() as connection:
                     connection.execute(db.text(f"ALTER TABLE compounds ADD COLUMN {column} TEXT"))
                     connection.commit()
+
+        # Arabic name for the /ar/ pages (see models.Compound).
+        if "name_ar" not in existing_columns:
+            with db.engine.connect() as connection:
+                connection.execute(db.text("ALTER TABLE compounds ADD COLUMN name_ar VARCHAR(200)"))
+                connection.commit()
 
         existing_unit_columns = [col["name"] for col in inspector.get_columns("units")]
         if "is_launch" not in existing_unit_columns:
@@ -1280,6 +1290,14 @@ def create_app():
         for c in Compound.query.filter_by(is_published=True).all():
             add_url(
                 url_for("compound_detail", slug=c.slug),
+                lastmod=c.created_at, changefreq="weekly", priority="0.7",
+            )
+
+        # The same compounds in Arabic, and the Arabic index that links them.
+        add_url(url_for("compounds_ar"), changefreq="daily", priority="0.8")
+        for c in Compound.query.filter_by(is_published=True).all():
+            add_url(
+                url_for("compound_detail_ar", slug=c.slug),
                 lastmod=c.created_at, changefreq="weekly", priority="0.7",
             )
 
@@ -2519,7 +2537,158 @@ def create_app():
     @app.route("/compound/<slug>")
     def compound_detail(slug):
         compound = Compound.query.filter_by(slug=slug, is_published=True).first_or_404()
-        return render_template("compound_detail.html", compound=compound, seo=_compound_seo(compound))
+        return render_template("compound_detail.html", compound=compound, seo=_compound_seo(compound),
+                               alternates=_compound_alternates(compound))
+
+    # ---------- Arabic pages (/ar/...) ----------
+    # Buyers here search in Arabic, and an English page cannot match an Arabic
+    # search. These pages are built from the same rows as the English ones,
+    # with Arabic names and wording from ar_content.
+
+    def _site(path):
+        return app.config["SITE_URL"].rstrip("/") + path
+
+    def _compound_alternates(c):
+        """hreflang pairs, so Google shows each searcher the page in their
+        language and does not treat the two as duplicates."""
+        english = _site(url_for("compound_detail", slug=c.slug))
+        arabic = _site(url_for("compound_detail_ar", slug=c.slug))
+        return [("en", english), ("ar", arabic), ("x-default", english)]
+
+    def _compound_seo_ar(c):
+        kind = ar_content.kind_ar(c)
+        name = ar_content.display_name(c)
+        english = (c.name or "").strip()
+        developer = ar_content.developer_ar(c.developer)
+        place = ar_content.place_ar(c)
+        area = ar_content.area_ar(c.area) or ar_content.location_ar(c.location)
+        year = datetime.now().year
+        brand = ar_content.BRAND_AR
+
+        subject = f"{kind} {name}"
+        tail = f" - الأسعار وأنظمة السداد {year}"
+        with_area = subject + (f" {area}" if area and area not in name else "")
+        candidates = [
+            with_area + (f" {developer}" if developer and developer not in name else "") + tail + f" | {brand}",
+            with_area + tail + f" | {brand}",
+            with_area + tail,
+            subject + tail,
+            subject + f" - الأسعار {year}",
+            subject,
+        ]
+        title = next((t for t in candidates if len(t) <= SEO_TITLE_LIMIT), _seo_clip(subject, SEO_TITLE_LIMIT))
+
+        opening = f"أسعار {kind} {name}"
+        if english and english != name:
+            opening += f" ({english})"
+        if developer:
+            opening += f" من {developer}"
+        if place:
+            opening += f" في {place}"
+        opening += "."
+        optional = []
+        if c.min_price is not None:
+            optional.append((1, f"تبدأ من {ar_content.money_ar(c.min_price, c.currency)}."))
+        plan = ar_content.plan_summary_ar(c)
+        if plan:
+            optional.append((2, plan + "."))
+        types = ar_content.unit_types_ar(c)
+        if types:
+            optional.append((3, "، ".join(types[:4]) + "."))
+        if c.delivery_year:
+            optional.append((4, f"استلام {c.delivery_year}."))
+        closing = f"تواصل مع {brand} للاستشارات العقارية."
+        kept = set()
+        for priority, sentence in sorted(optional):
+            trial = [opening] + [s2 for p2, s2 in optional if p2 in kept or p2 == priority] + [closing]
+            if len(" ".join(trial)) <= SEO_DESCRIPTION_LIMIT:
+                kept.add(priority)
+        description = _seo_clip(
+            " ".join([opening] + [s2 for p2, s2 in optional if p2 in kept] + [closing]),
+            SEO_DESCRIPTION_LIMIT)
+
+        url = _site(url_for("compound_detail_ar", slug=c.slug))
+        image = _absolute_url(c.cover_image_url)
+        listing = {
+            "@context": "https://schema.org",
+            "@type": "RealEstateListing",
+            "name": f"{kind} {name}",
+            "alternateName": english,
+            "inLanguage": "ar",
+            "url": url,
+            "description": description,
+        }
+        if image:
+            listing["image"] = image
+        if developer:
+            listing["provider"] = {"@type": "Organization", "name": developer}
+        if c.min_price is not None:
+            listing["offers"] = {
+                "@type": "AggregateOffer",
+                "priceCurrency": c.currency or "EGP",
+                "lowPrice": float(c.min_price),
+                "highPrice": float(c.max_price if c.max_price is not None else c.min_price),
+            }
+        breadcrumbs = {
+            "@context": "https://schema.org",
+            "@type": "BreadcrumbList",
+            "itemListElement": [
+                {"@type": "ListItem", "position": 1, "name": "الرئيسية", "item": _site("/")},
+                {"@type": "ListItem", "position": 2, "name": "المشروعات",
+                 "item": _site(url_for("compounds_ar"))},
+                {"@type": "ListItem", "position": 3, "name": name, "item": url},
+            ],
+        }
+        faq = ar_content.faq_ar(c)
+        structured = [listing, breadcrumbs]
+        if faq:
+            structured.append({
+                "@context": "https://schema.org",
+                "@type": "FAQPage",
+                "inLanguage": "ar",
+                "mainEntity": [
+                    {"@type": "Question", "name": question,
+                     "acceptedAnswer": {"@type": "Answer", "text": answer}}
+                    for question, answer in faq
+                ],
+            })
+        return {"title": title, "description": description, "image": image,
+                "structured_data": structured, "faq": faq}
+
+    @app.route("/ar/compound/<slug>")
+    def compound_detail_ar(slug):
+        compound = Compound.query.filter_by(slug=slug, is_published=True).first_or_404()
+        return render_template(
+            "compound_detail_ar.html", compound=compound, ar=ar_content, page_lang="ar",
+            seo=_compound_seo_ar(compound), alternates=_compound_alternates(compound))
+
+    @app.route("/ar")
+    @app.route("/ar/")
+    def home_ar():
+        return redirect(url_for("compounds_ar"), code=302)
+
+    @app.route("/ar/compounds")
+    def compounds_ar():
+        """Every published compound in Arabic, grouped by region: the page
+        that links all the Arabic compound pages together."""
+        rows = (Compound.query.filter_by(is_published=True)
+                .order_by(Compound.is_featured.desc(), Compound.name.asc()).all())
+        order = ["New Cairo", "North Coast", "West Cairo", "New Capital", "Ain Sokhna",
+                 "Red Sea", "Alexandria", "Ras Sudr"]
+        groups = {}
+        for c in rows:
+            groups.setdefault((c.location or "").strip() or "Other", []).append(c)
+        ordered = [(k, groups[k]) for k in order if k in groups]
+        ordered += sorted(((k, v) for k, v in groups.items() if k not in order), key=lambda kv: kv[0])
+        sections = [{"key": slugify(key) or "other",
+                     "title": ar_content.location_ar(key) if key != "Other" else "مناطق أخرى",
+                     "compounds": items} for key, items in ordered]
+        english = _site(url_for("compounds"))
+        arabic = _site(url_for("compounds_ar"))
+        return render_template(
+            "compounds_ar.html", sections=sections, total=len(rows), ar=ar_content, page_lang="ar",
+            year=datetime.now().year,
+            alternates=[("en", english), ("ar", arabic), ("x-default", english)])
 
     @app.route("/developer/<slug>")
     def developer_detail(slug):
@@ -2655,15 +2824,21 @@ def create_app():
     @limiter.limit(lambda: current_app.config["RATE_LIMIT_LEAD"])
     def compound_interested(slug):
         compound = Compound.query.filter_by(slug=slug).first_or_404()
-        thanks = ("Thanks for your interest! Our team at Meleven will contact "
+        # The Arabic page posts here too; send its visitor back to it, thanked
+        # in Arabic.
+        arabic = request.form.get("lang") == "ar"
+        back = url_for("compound_detail_ar" if arabic else "compound_detail", slug=slug)
+        thanks = ("شكرًا لاهتمامك! فريق ميليفين هيتواصل معاك قريبًا بخصوص المشروع."
+                  if arabic else
+                  "Thanks for your interest! Our team at Meleven will contact "
                   "you shortly about this project.")
         verdict, message = public_form_gate(request.form, text_fields=("name",))
         if verdict == "silent":
             flash(thanks, "success")
-            return redirect(url_for("compound_detail", slug=slug))
+            return redirect(back)
         if verdict == "reject":
             flash(message, "error")
-            return redirect(url_for("compound_detail", slug=slug))
+            return redirect(back)
 
         flagged, reason = flag_links_for_review(request.form)
         lead = Lead(
@@ -2680,7 +2855,7 @@ def create_app():
         db.session.commit()
         _note_lead_for_analytics(lead)
         flash(thanks, "success")
-        return redirect(url_for("compound_detail", slug=slug))
+        return redirect(back)
 
     # ---------- Resale/Rent listings (public) ----------
     # Entirely separate from the Compound/Unit developer-sale inventory —
@@ -3061,6 +3236,7 @@ def create_app():
                 full_description=request.form.get("full_description", "").strip(),
                 expert_view=request.form.get("expert_view", "").strip(),
                 expert_view_ar=request.form.get("expert_view_ar", "").strip(),
+                name_ar=request.form.get("name_ar", "").strip(),
                 min_price=request.form.get("min_price") or None,
                 max_price=request.form.get("max_price") or None,
                 land_area_acres=request.form.get("land_area_acres") or None,
@@ -3105,6 +3281,7 @@ def create_app():
             c.full_description = request.form.get("full_description", "").strip()
             c.expert_view = request.form.get("expert_view", "").strip()
             c.expert_view_ar = request.form.get("expert_view_ar", "").strip()
+            c.name_ar = request.form.get("name_ar", "").strip()
             c.min_price = request.form.get("min_price") or None
             c.max_price = request.form.get("max_price") or None
             c.currency = (request.form.get("currency", "").strip() or "EGP").upper()
@@ -3611,7 +3788,7 @@ def create_app():
 
         for field in ("developer", "location", "area", "location_detail",
                       "short_description", "full_description",
-                      "expert_view", "expert_view_ar",
+                      "expert_view", "expert_view_ar", "name_ar",
                       "contact_phone", "contact_whatsapp"):
             if not (getattr(c, field) or "").strip():
                 value = _import_text(row, field)
@@ -3685,6 +3862,7 @@ def create_app():
                 full_description=_import_text(row, "full_description"),
                 expert_view=_import_text(row, "expert_view"),
                 expert_view_ar=_import_text(row, "expert_view_ar"),
+                name_ar=_import_text(row, "name_ar"),
                 min_price=row.get("min_price") or None,
                 max_price=row.get("max_price") or None,
                 currency=(row.get("currency") or "").strip().upper() or "EGP",

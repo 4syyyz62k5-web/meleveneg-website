@@ -1,0 +1,44 @@
+{% extends "base.html" %}
+{# Every compound in Arabic, grouped by region: the index that links the
+   Arabic compound pages to each other and to the rest of the site. #}
+{% block title %}أسعار الكمبوندات في مصر {{ year }} - كل المشروعات | {{ ar.BRAND_AR }}{% endblock %}
+{% block meta_description %}أسعار وأنظمة سداد {{ total }} كمبوند ومشروع في القاهرة الجديدة، الساحل الشمالي، الشيخ زايد، العاصمة الإدارية والعين السخنة. استشارات عقارية من {{ ar.BRAND_AR }}.{% endblock %}
+{% block extra_head %}
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700&display=swap" rel="stylesheet">
+{% endblock %}
+
+{% block content %}
+<section class="ar-index-hero">
+    <div class="container">
+        <h1>أسعار الكمبوندات والمشروعات في مصر {{ year }}</h1>
+        <p>{{ total }} مشروع من المطورين مباشرة، بالأسعار وأنظمة السداد. اختار المنطقة:</p>
+        <nav class="ar-index-chips" aria-label="المناطق">
+            {% for section in sections %}
+            <a href="#{{ section.key }}">{{ section.title }} <span>{{ section.compounds | length }}</span></a>
+            {% endfor %}
+        </nav>
+        <a href="{{ url_for('compounds') }}" class="lang-switch lang-switch--dark" lang="en" hreflang="en" dir="ltr">Browse in English</a>
+    </div>
+</section>
+
+<section class="section">
+    <div class="container">
+        {% for section in sections %}
+        <h2 id="{{ section.key }}" class="ar-index-title">مشروعات {{ section.title }}</h2>
+        <ul class="ar-index-grid">
+            {% for c in section.compounds %}
+            {% set name = ar.display_name(c) %}
+            <li>
+                <a href="{{ url_for('compound_detail_ar', slug=c.slug) }}" class="ar-index-card">
+                    <span class="ar-index-card__name">{{ name }}</span>
+                    {% if c.name and c.name != name %}<span class="ar-index-card__latin" dir="ltr" lang="en">{{ c.name }}</span>{% endif %}
+                    <span class="ar-index-card__meta">{{ ar.developer_ar(c.developer) }}{% if c.developer and c.area %} · {% endif %}{{ ar.area_ar(c.area) }}</span>
+                    <span class="ar-index-card__price">{% if c.min_price is not none %}تبدأ من {{ ar.money_ar(c.min_price, c.currency) }}{% else %}السعر عند الطلب{% endif %}</span>
+                </a>
+            </li>
+            {% endfor %}
+        </ul>
+        {% endfor %}
+    </div>
+</section>
+{% endblock %}

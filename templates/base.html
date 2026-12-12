@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="{{ page_lang | default('en') }}">
 <head>
 {% if analytics_enabled %}
 <script>
@@ -42,6 +42,10 @@
 <!-- ---------- SEO ---------- -->
 <meta name="description" content="{% block meta_description %}Meleven Consultancy — a boutique Egyptian real estate advisory with 11 years of experience helping clients find, evaluate, and invest in premium properties across Cairo, the North Coast, and beyond.{% endblock %}">
 <link rel="canonical" href="{{ canonical_url }}">
+{# The same page in the other language, when there is one. #}
+{% for code, href in alternates | default([]) %}
+<link rel="alternate" hreflang="{{ code }}" href="{{ href }}">
+{% endfor %}
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Meleven Consultancy">
 <meta property="og:title" content="{% block og_title %}{{ self.title() }}{% endblock %}">
@@ -317,6 +321,7 @@
             #}
             <a href="{{ url_for('sell_property') }}" {% if request.endpoint == 'sell_property' %}class="is-active" aria-current="page"{% endif %}>Sell</a>
             <a href="{{ url_for('about') }}" {% if request.endpoint == 'about' %}class="is-active" aria-current="page"{% endif %}>About</a>
+            <a href="{{ url_for('compounds_ar') }}" lang="ar" {% if request.endpoint in ('compounds_ar', 'compound_detail_ar') %}class="is-active" aria-current="page"{% endif %}>عربي</a>
             <a href="{{ url_for('contact') }}" class="nav-cta" {% if request.endpoint == 'contact' %}aria-current="page"{% endif %}>Contact Us</a>
         </nav>
     </div>
@@ -330,7 +335,7 @@
     </div>
   {% endif %}
 {% endwith %}
-<main id="main-content">
+<main id="main-content"{% if page_lang == 'ar' %} dir="rtl" lang="ar" class="ar-page"{% endif %}>
 {% block content %}{% endblock %}
 </main>
 <footer class="site-footer">

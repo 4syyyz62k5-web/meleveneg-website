@@ -18,6 +18,10 @@ class Compound(db.Model):
     # because most buyers search in Arabic and the rest of the page is English.
     expert_view = db.Column(db.Text)
     expert_view_ar = db.Column(db.Text)
+    # The project's name as a buyer would type it in Arabic ("بادية"). Used by
+    # the Arabic pages under /ar/; when empty, ar_content.COMPOUND_AR is tried
+    # and then the English name.
+    name_ar = db.Column(db.String(200))
     min_price = db.Column(db.Numeric(14, 2))
     max_price = db.Column(db.Numeric(14, 2))
     currency = db.Column(db.String(10), default="EGP")

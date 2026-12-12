@@ -23,6 +23,7 @@
         <div class="container">
             <h1>{{ compound.name }}</h1>
             <p>{% if compound.developer %}<a href="{{ url_for('developer_detail', slug=slugify(compound.developer)) }}" class="compound-hero__dev-link">{{ compound.developer }}</a>{% endif %} · {{ compound.area }}</p>
+            <a href="{{ url_for('compound_detail_ar', slug=compound.slug) }}" class="lang-switch" lang="ar" hreflang="ar">اقرأ الصفحة بالعربي</a>
         </div>
     </div>
 </section>
