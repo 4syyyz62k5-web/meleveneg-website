@@ -131,15 +131,19 @@ check("and splits into two equal halves",
 check("the labels come back on the bar, hidden only on the disc",
       ".wa-float__label, .wa-call__label {" in phone_bar and "position: static" in phone_bar
       and re.search(r"\.wa-float__label \{ position: absolute", css) is not None)
+check("the strip under the bar is navy, so iPhone Safari does not tint its toolbar green",
+      re.search(r"\.wa-contact \{[^}]*background: var\(--color-navy-dark\);", phone_bar, re.S) is not None
+      and re.search(r"\.wa-contact \{[^}]*background: #1fa855", phone_bar, re.S) is None)
+check("the bar is slim but still a full-size tap target", "height: 44px" in phone_bar)
 check("the page ends above the bar instead of behind it",
-      re.search(r"body \{ padding-bottom: calc\(52px", phone_bar) is not None)
+      re.search(r"body \{ padding-bottom: calc\(44px", phone_bar) is not None)
 check("the chat bubble is lifted clear of the bar, not sitting on it",
-      re.search(r"\.chat-widget-bubble \{ bottom: calc\(64px", phone_bar) is not None
-      and re.search(r"\.chat-widget-panel \{ bottom: calc\(134px", phone_bar) is not None)
+      re.search(r"\.chat-widget-bubble \{ bottom: calc\(56px", phone_bar) is not None
+      and re.search(r"\.chat-widget-panel \{ bottom: calc\(126px", phone_bar) is not None)
 # A narrower query later in the file would otherwise put the bubble back down
 # on top of the bar; the lift has to be the last word on it.
 check("and nothing after it puts the bubble back over the bar",
-      css.rindex(".chat-widget-bubble { bottom: calc(64px")
+      css.rindex(".chat-widget-bubble { bottom: calc(56px")
       > css.rindex("@media (max-width: 420px)"))
 
 raise SystemExit(finish("contact_buttons"))
