@@ -762,3 +762,142 @@ def faq_markup(items):
             for question, answer in items
         ],
     }
+
+
+# ---------------------------------------------------------------------------
+# The home page in Arabic
+# ---------------------------------------------------------------------------
+# /ar is the same template as the English home (index.html), section for
+# section, calculator included. Every piece of visible text in that template
+# goes through HomeText.t(); the English page gets the text back unchanged,
+# the Arabic page gets the entry from HOME_AR.
+
+HOME_AR = {
+    "Meleven Consultancy — Real Estate Experts in Egypt":
+        "ميليفين للاستشارات العقارية - أسعار الكمبوندات في مصر",
+    "Curating Egypt's Finest Real Estate": "نختار لك أفضل عقارات مصر",
+    "Exclusive Opportunities, Trusted Advice.": "فرص مميزة، ونصيحة تثق فيها.",
+    "Exceptional Investments.": "استثمار في مكانه.",
+    "Explore Projects →": "تصفح المشروعات ←",
+    "Book Consultation": "احجز استشارة",
+    "Location": "المنطقة", "All areas": "كل المناطق",
+    "Developer": "المطور", "All developers": "كل المطورين",
+    "Compound": "الكمبوند", "Search by name": "ابحث بالاسم",
+    "Budget (EGP)": "الميزانية (جنيه)", "Min": "من", "Max": "إلى",
+    "Search": "بحث",
+    "or search in your own words": "أو اكتب اللي بتدور عليه بكلامك",
+    "Couldn't process that search — try rephrasing, or use the filters above.":
+        "مقدرناش نفهم البحث ده. جرّب تكتبه بطريقة تانية أو استخدم الفلاتر اللي فوق.",
+    "Projects": "مشروع", "Project": "مشروع", "Developers": "مطور", "Happy Clients": "عميل سعيد",
+    "Plan Your Investment": "خطط لاستثمارك",
+    "Find Properties Within Your Budget": "اعرف تشتري إيه بميزانيتك",
+    "How much down payment do you have?": "معاك مقدم كام؟",
+    "Installment I can afford": "القسط اللي تقدر تدفعه",
+    "Frequency": "نظام القسط", "Monthly": "شهري", "Quarterly": "ربع سنوي",
+    "Installment Duration": "مدة التقسيط",
+    "Area": "المنطقة", "Any area": "أي منطقة",
+    "Property Type": "نوع الوحدة", "Any type": "أي نوع",
+    "Delivery": "الاستلام", "Any year": "أي سنة",
+    "Your Match": "المتاح ليك",
+    "Units": "وحدة", "Starting from": "تبدأ من", "EGP": "جنيه",
+    "Installments from EGP": "أقساط تبدأ من", "month": "شهريًا", "quarter": "كل 3 شهور",
+    "Covered by your down payment": "المقدم بتاعك يغطيها",
+    "Matching Properties": "وحدات مناسبة ليك",
+    "Unit": "وحدة", "Bed": "غرف", "Bath": "حمام", "On request": "عند الطلب",
+    "See My Matches": "شوف كل الوحدات المناسبة",
+    "Estimate based on your own down payment, installment and duration — actual payment plans vary by developer.":
+        "تقدير مبني على المقدم والقسط والمدة اللي اخترتهم، وأنظمة السداد الفعلية بتختلف من مطور للتاني.",
+    "Areas within your budget: ": "مناطق في حدود ميزانيتك: ",
+    "Just Announced": "أُعلن عنها حديثًا", "New Launches": "أحدث المشروعات",
+    "View all launches →": "كل المشروعات الجديدة ←",
+    "Previous launches": "السابق", "Next launches": "التالي",
+    "New Launch": "مشروع جديد", "Starting": "تبدأ من", "Price on request": "السعر عند الطلب",
+    "Explore Project": "تفاصيل المشروع",
+    "Seaside living redefined. Where luxury meets nature.": "حياة على البحر بمعنى جديد.",
+    "Top Areas": "أهم المناطق", "View all areas": "كل المناطق",
+    "Featured Projects": "مشروعات مميزة", "Handpicked Premium Projects": "مشروعات اخترناها لك",
+    "View All Projects": "كل المشروعات", "From": "من",
+    "Previous": "السابق", "Next": "التالي", "Save": "حفظ", "Compare": "مقارنة",
+    "Partnering With Industry Leaders": "شركاؤنا من كبار المطورين",
+    "Why Meleven?": "ليه ميليفين؟", "More Than a Property Portal": "أكتر من مجرد موقع عقارات",
+    "Curated Properties": "مشروعات مختارة",
+    "Only the finest projects from Egypt's most trusted developers.":
+        "أفضل المشروعات فقط، من أكتر المطورين ثقة في مصر.",
+    "Investment Focused": "تركيز على الاستثمار",
+    "Expert advice to help you make smart, profitable decisions.":
+        "نصيحة خبراء تساعدك تاخد قرار صح ومربح.",
+    "Global Standards": "معايير عالمية",
+    "International-level service backed by local market expertise.":
+        "خدمة بمستوى عالمي وخبرة حقيقية بالسوق المصري.",
+    "Book a Consultation": "احجز استشارة", "Need Expert Guidance?": "محتاج رأي خبير؟",
+    "Our consultants help you shortlist the best opportunities based on your budget and goals.":
+        "مستشارينا يساعدوك تختار أنسب الفرص حسب ميزانيتك وهدفك.",
+    "Book Free Consultation": "احجز استشارة مجانية", "Chat with an Advisor": "كلّم مستشار على واتساب",
+    "Get in Touch": "تواصل معنا", "Your Name": "الاسم", "Phone Number": "رقم الموبايل",
+    "Email (optional)": "البريد الإلكتروني (اختياري)",
+    "Tell us what you're looking for...": "قولنا بتدور على إيه...",
+    "Request a Callback": "اطلب مكالمة",
+}
+
+
+class HomeText:
+    """What index.html needs to render in one language.
+
+    For English every method hands back what it was given, so the English
+    home page is unchanged. `places` is the set of area slugs that have an
+    Arabic page, so an area links to it when there is one.
+    """
+
+    def __init__(self, lang="en", places=None):
+        self.lang = lang
+        self.ar = lang == "ar"
+        self.places = places or {}
+
+    def t(self, text):
+        return HOME_AR.get(text, text) if self.ar else text
+
+    def compound(self, compound):
+        return display_name(compound) if self.ar else compound.name
+
+    def developer(self, name):
+        return developer_ar(name) if self.ar else name
+
+    def area(self, name):
+        return area_ar(name) if self.ar else name
+
+    def unit_type(self, name):
+        return unit_type_ar(name) if self.ar else name
+
+    def currency(self, code):
+        code = code or "EGP"
+        return {"EGP": "جنيه", "USD": "دولار", "EUR": "يورو"}.get(code, code) if self.ar else code
+
+    def properties(self, count):
+        if self.ar:
+            return count_ar(count)
+        return f"{count} propert{'y' if count == 1 else 'ies'}"
+
+    def years(self, count):
+        return years_ar(count) if self.ar else f"{count} Years"
+
+    def delivery(self, year):
+        return f"استلام {year}" if self.ar else f"Delivery {year}"
+
+    def has_area_page(self, name):
+        import re as _re
+        slug = _re.sub(r"[^a-z0-9]+", "-", (name or "").lower()).strip("-")
+        return self.ar and slug in self.places
+
+    def sample(self, unit, field):
+        """A calculator sample unit's name or type; `unit` is the dict the
+        API serialises, which carries both languages."""
+        if self.ar:
+            return unit.get(field + "_ar") or unit.get(field)
+        return unit.get(field)
+
+    def js(self):
+        """The strings and paths the calculator script needs."""
+        keys = ["Bed", "Bath", "EGP", "On request", "Unit", "Areas within your budget: ",
+                "month", "quarter"]
+        return {"ar": self.ar, "compound_base": "/ar/compound/" if self.ar else "/compound/",
+                "text": {k: self.t(k) for k in keys}}

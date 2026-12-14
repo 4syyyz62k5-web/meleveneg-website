@@ -947,7 +947,7 @@ h1, h2, h3 {
 .ar-page .fact-list a, .ar-more a { color: var(--color-navy); }
 
 
-/* ---------- Floating WhatsApp button and the "available in Arabic" offer ---------- */
+/* ---------- Floating WhatsApp button ---------- */
 .wa-float {
   position: fixed; bottom: 24px; left: 24px; z-index: 200;
   display: inline-flex; align-items: center; gap: 8px; height: 56px; padding: 0 18px 0 16px;
@@ -962,21 +962,6 @@ h1, h2, h3 {
 @media (max-width: 480px) {
   .wa-float { bottom: 18px; left: 16px; height: 52px; }
 }
-.ar-offer {
-  position: fixed; left: 16px; right: 16px; bottom: 92px; z-index: 199; max-width: 420px; margin: 0 auto;
-  display: flex; align-items: center; justify-content: space-between; gap: 8px;
-  padding: 6px 6px 6px 14px; border-radius: 12px; background: var(--color-navy-dark); color: #fff;
-  box-shadow: 0 8px 24px rgba(10, 33, 68, 0.3);
-  font-family: 'Cairo', 'Segoe UI', Tahoma, sans-serif;
-}
-.ar-offer[hidden] { display: none; }
-.ar-offer__link { color: #fff; text-decoration: none; font-weight: 700; font-size: 15px; padding: 10px 6px; flex: 1; }
-.ar-offer__link:hover { text-decoration: underline; }
-.ar-offer__close {
-  width: 40px; height: 40px; flex: none; border: 0; border-radius: 8px; background: transparent;
-  color: #fff; font-size: 22px; line-height: 1; cursor: pointer;
-}
-.ar-offer__close:hover { background: rgba(255,255,255,.14); }
 
 
 /* ---------- Pages of results on /compounds ---------- */

@@ -1393,7 +1393,7 @@ def create_app():
         )
 
     @app.route("/")
-    def home():
+    def home(lang="en"):
         featured = Compound.query.filter_by(is_featured=True, is_published=True).limit(6).all()
         latest = Compound.query.filter_by(is_published=True).order_by(Compound.created_at.desc()).limit(8).all()
 
@@ -1633,8 +1633,23 @@ def create_app():
                 initial_calc_min_installment = initial_calc_price_gap / initial_periods
         initial_sample_units = _serialize_sample_units(initial_calc_base_query)
 
+        # The Arabic home (/ar) is this same page: same sections, same
+        # calculator, with the text and names in Arabic.
+        arabic = lang == "ar"
+        home_places = _ar_places() if arabic else {}
+        home_extra = {}
+        if arabic:
+            home_extra = {
+                "page_lang": "ar", "ar": ar_content,
+                "ar_regions": _ar_regions(home_places),
+                "ar_areas": sorted((p for p in home_places.values() if not p["is_region"]),
+                                   key=lambda p: -len(p["compounds"]))[:14],
+                "ar_developers": _ar_developers()[:18],
+            }
         return render_template(
             "index.html",
+            L=ar_content.HomeText(lang, places=home_places),
+            **home_extra,
             alternates=[("en", app.config["SITE_URL"].rstrip("/") + "/"),
                         ("ar", app.config["SITE_URL"].rstrip("/") + url_for("home_ar")),
                         ("x-default", app.config["SITE_URL"].rstrip("/") + "/")],
@@ -1696,8 +1711,10 @@ def create_app():
         return [
             {
                 "compound_name": u.compound.name,
+                "compound_name_ar": ar_content.display_name(u.compound),
                 "compound_slug": u.compound.slug,
                 "unit_type": u.unit_type,
+                "unit_type_ar": ar_content.unit_type_ar(u.unit_type),
                 "bedrooms": u.bedrooms,
                 "bathrooms": u.bathrooms,
                 "area_sqm": float(u.area_sqm) if u.area_sqm is not None else None,
@@ -1800,6 +1817,7 @@ def create_app():
             "covered_by_down_payment": covered_by_down_payment,
             "max_price": max_price,
             "suggested_areas": suggested_areas,
+            "suggested_areas_ar": [ar_content.area_ar(a) for a in suggested_areas],
             "sample_units": sample_units,
         })
 
@@ -2834,26 +2852,8 @@ def create_app():
 
     @app.route("/ar")
     def home_ar():
-        rows = _ar_published()
-        places = _ar_places(rows)
-        areas = sorted((p for p in places.values() if not p["is_region"]),
-                       key=lambda p: -len(p["compounds"]))[:12]
-        english = _site("/")
-        arabic = _site(url_for("home_ar"))
-        organisation = {
-            "@context": "https://schema.org",
-            "@type": "WebSite",
-            "name": "ميليفين للاستشارات العقارية",
-            "alternateName": "Meleven Consultancy",
-            "inLanguage": "ar",
-            "url": arabic,
-        }
-        return render_template(
-            "home_ar.html", ar=ar_content, page_lang="ar", year=datetime.now().year,
-            total=len(rows), regions=_ar_regions(places), areas=areas,
-            launches=_launches_query().limit(8).all(), developers=_ar_developers(rows)[:18],
-            structured_data=[organisation],
-            alternates=[("en", english), ("ar", arabic), ("x-default", english)])
+        """The home page in Arabic: the English home, section for section."""
+        return home(lang="ar")
 
     @app.route("/ar/area/<slug>")
     def area_ar(slug):
@@ -3067,15 +3067,20 @@ def create_app():
     @limiter.limit(lambda: current_app.config["RATE_LIMIT_LEAD"], methods=["POST"])
     def contact():
         if request.method == "POST":
-            thanks = ("Thanks for reaching out! Our team at Meleven will "
+            # The Arabic home posts here too; its visitor goes back to it,
+            # thanked in Arabic.
+            arabic = request.form.get("lang") == "ar"
+            back = (url_for("home_ar") + "#consult-form") if arabic else url_for("contact")
+            thanks = ("شكرًا لتواصلك! فريق ميليفين هيكلمك قريبًا." if arabic else
+                      "Thanks for reaching out! Our team at Meleven will "
                       "contact you shortly.")
             verdict, message = public_form_gate(request.form, text_fields=("name",))
             if verdict == "silent":
                 flash(thanks, "success")
-                return redirect(url_for("contact"))
+                return redirect(back)
             if verdict == "reject":
                 flash(message, "error")
-                return redirect(url_for("contact"))
+                return redirect(back)
 
             flagged, reason = flag_links_for_review(request.form)
             lead = Lead(
@@ -3091,7 +3096,7 @@ def create_app():
             db.session.commit()
             _note_lead_for_analytics(lead)
             flash(thanks, "success")
-            return redirect(url_for("contact"))
+            return redirect(back)
 
         return render_template("contact.html")
 

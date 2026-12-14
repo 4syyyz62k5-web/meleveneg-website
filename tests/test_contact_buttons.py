@@ -98,12 +98,13 @@ check("the phone-sized photo is preloaded for phones only",
 import os as _os
 _img = _os.path.join(_os.path.dirname(_os.path.dirname(_os.path.abspath(__file__))), "static", "img")
 check("the phone photo really is small", _os.path.getsize(_os.path.join(_img, "hero-home-mobile.jpg")) < 110 * 1024)
-check("English pages offer Arabic, hidden until the script decides",
-      '<div class="ar-offer" id="ar-offer" hidden lang="ar" dir="rtl">' in home and '/ar" class="ar-offer__link"' in home)
-check("on a compound page the offer goes to that compound in Arabic",
-      "/ar/compound/no-numbers\" class=\"ar-offer__link\"" in c.get("/compound/no-numbers").get_data(as_text=True))
+check("the bottom 'available in Arabic' bar is gone",
+      "ar-offer" not in home and "ar-offer" not in c.get("/compound/no-numbers").get_data(as_text=True))
+check("the header carries one Arabic switch, outside the menu so phones show it",
+      home.count('class="lang-pill"') == 1
+      and home.index('class="lang-pill"') < home.index('id="nav-toggle"') < home.index('id="main-nav"'))
 arabic = c.get("/ar").get_data(as_text=True)
-check("Arabic pages do not offer Arabic", 'id="ar-offer"' not in arabic)
+check("on an Arabic page the switch says English", '>English</a>' in arabic and '>عربي</a>' not in arabic)
 check("their floating button is Arabic", ">واتساب</span>" in arabic and "%D8%A7%D8%B3%D8%AA%D8%B4%D8%A7%D8%B1%D8%A9" in arabic)
 check("a broken photo falls back to the placeholder", "img.dataset.fallback" in home)
 

@@ -146,17 +146,17 @@ check("it links every published compound",
 check("and not the unpublished one", "/ar/compound/hidden" not in page)
 check("compounds are grouped under Arabic region names",
       "مشروعات غرب القاهرة" in page and "مشروعات الساحل الشمالي" in page)
-check("a page with no Arabic twin sends the menu's Arabic link to the Arabic home",
-      'href="/ar" lang="ar"' in c.get("/about").get_data(as_text=True))
-check("the English compound page's menu link goes to that compound in Arabic",
-      f'href="{SITE}/ar/compound/badya" lang="ar"' in c.get("/compound/badya").get_data(as_text=True))
+check("a page with no Arabic twin sends the header's Arabic switch to the Arabic home",
+      'href="/ar" class="lang-pill" lang="ar"' in c.get("/about").get_data(as_text=True))
+check("the English compound page's switch goes to that compound in Arabic",
+      f'href="{SITE}/ar/compound/badya" class="lang-pill" lang="ar"' in c.get("/compound/badya").get_data(as_text=True))
 
 # ---- Arabic menu -----------------------------------------------------------
 page = c.get("/ar/compound/badya").get_data(as_text=True)
 check("Arabic pages get an Arabic menu, right to left",
       '<header class="site-header" dir="rtl" lang="ar">' in page and ">المشروعات</a>" in page
       and ">Properties</a>" not in page.split("</header>")[0])
-check("its English link goes to this page in English", f'href="{SITE}/compound/badya" lang="en"' in page)
+check("its English switch goes to this page in English", f'href="{SITE}/compound/badya" class="lang-pill" lang="en"' in page)
 check("English pages keep the English menu",
       ">Properties</a>" in c.get("/").get_data(as_text=True) and '<header class="site-header">' in c.get("/about").get_data(as_text=True))
 
@@ -224,7 +224,38 @@ check("an unknown developer is a 404", c.get("/ar/developer/nobody").status_code
 # ---- Arabic home -----------------------------------------------------------
 r = c.get("/ar")
 page = r.get_data(as_text=True)
-check("the Arabic home loads", r.status_code == 200 and "<h1>ميليفين للاستشارات العقارية</h1>" in page)
+english_home = c.get("/").get_data(as_text=True)
+check("the Arabic home loads, marked Arabic and right to left",
+      r.status_code == 200 and '<html lang="ar">' in page and 'dir="rtl" lang="ar" class="ar-page"' in page)
+check("it is the same page as the English home, section for section",
+      all(marker in page and marker in english_home for marker in (
+          'class="hero hero--home"', 'class="hero-search"', 'class="hero-stats"', 'class="mv-calc-card"',
+          'id="calc-downpayment-slider"', 'id="topareas-box"', 'mv-why-section', 'id="consult-form"')))
+check("with the calculator above everything else, as on the English home",
+      page.index('class="mv-calc-card"') < page.index('id="topareas-box"'))
+check("its headline, calculator and form are in Arabic",
+      "فرص مميزة، ونصيحة تثق فيها." in page and "اعرف تشتري إيه بميزانيتك" in page
+      and "معاك مقدم كام؟" in page and 'placeholder="رقم الموبايل"' in page and ">اطلب مكالمة</button>" in page)
+check("no English interface text is left on it",
+      not any(text in page.split("<footer")[0] for text in (
+          "Find Properties Within Your Budget", "Explore Projects", "Your Match", "Installment I can afford",
+          ">Matching Properties<", "See My Matches", ">Top Areas<", "Request a Callback", "Why Meleven?",
+          "Book Free Consultation", ">Location<", "Any area", "Price on request")))
+check("the English home is untouched by the translation",
+      all(text in english_home for text in (
+          "Find Properties Within Your Budget", "Explore Projects →", "Your Match", "See My Matches",
+          "Request a Callback", "Why Meleven?", ">Location<", "Curating Egypt&#39;s Finest Real Estate"))
+      and "اعرف تشتري إيه بميزانيتك" not in english_home)
+check("the calculator script gets Arabic words and Arabic compound links",
+      '"compound_base": "/ar/compound/"' in page and '"ar": true' in page
+      and '"compound_base": "/compound/"' in english_home and '"ar": false' in english_home)
+check("calculator options keep their English values and show Arabic names",
+      '<option value="North Coast">الساحل الشمالي</option>' in page and re.search(r'<option value="(Villa|Chalet|Apartment)">(فيلا|شاليه|شقة)</option>', page) is not None)
+check("its title and description are Arabic",
+      "<title>ميليفين للاستشارات العقارية" in page
+      and re.search(r'<meta name="description" content="ميليفين', page) is not None)
+check("its site markup is the Arabic site", '"inLanguage": "ar"' in page and f'{SITE}/ar"' in page)
+check("the menu's area and developer links have somewhere to land", 'id="areas"' in page and 'id="developers"' in page)
 check("it links every region", all(f'href="/ar/area/{s}"' in page for s in ("north-coast", "new-cairo", "west-cairo", "ain-sokhna")))
 check("and the busiest areas and developers", 'href="/ar/area/ras-el-hekma"' in page and 'href="/ar/developer/sodic"' in page)
 check("it and the English home point at each other",
@@ -266,5 +297,28 @@ r = v2.post("/compound/badya/interested",
             data={"csrf_token": token, "form_ts": stamp, "name": "Sara Adel", "phone": "01001234568"})
 check("the English form still returns to the English page", r.headers["Location"].endswith("/compound/badya")
       and "/ar/" not in r.headers["Location"])
+
+# ---- the calculator feed and the Arabic home's form -------------------------
+feed = c.get("/api/properties-count?down_payment=2000000&installment=500000&cadence=monthly&duration=10").get_json()
+check("the calculator feed carries Arabic names beside the English ones",
+      feed["sample_units"] and all("compound_name_ar" in u and "unit_type_ar" in u for u in feed["sample_units"])
+      and "suggested_areas_ar" in feed, str(feed)[:200])
+check("and they really are Arabic where a name exists",
+      any(u["compound_name"] == "Badya" and u["compound_name_ar"] == "بادية" for u in feed["sample_units"])
+      or not any(u["compound_name"] == "Badya" for u in feed["sample_units"]))
+w = application.test_client()
+token, stamp = fields(w, "/ar")
+check("the Arabic home's form says it is Arabic", '<input type="hidden" name="lang" value="ar">' in w.get("/ar").get_data(as_text=True))
+r = w.post("/contact", data={"csrf_token": token, "form_ts": stamp, "lang": "ar", "name": "Mona Samir",
+                             "phone": "01001234599", "message": "عايزة شاليه"})
+check("an enquiry from the Arabic home returns to the Arabic home",
+      r.status_code == 302 and r.headers["Location"].endswith("/ar#consult-form"), r.headers.get("Location"))
+with application.app_context():
+    check("and is saved", Lead.query.filter_by(name="Mona Samir").count() == 1)
+check("the visitor is thanked in Arabic there", "شكرًا لتواصلك" in w.get("/ar").get_data(as_text=True))
+w2 = application.test_client()
+token, stamp = fields(w2, "/contact")
+r = w2.post("/contact", data={"csrf_token": token, "form_ts": stamp, "name": "John Smith", "phone": "01001234598"})
+check("the English contact form still returns to the contact page", r.headers["Location"].endswith("/contact"))
 
 raise SystemExit(finish("arabic"))

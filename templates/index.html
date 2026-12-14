@@ -1,5 +1,6 @@
 {% extends "base.html" %}
-{% block title %}Meleven Consultancy — Real Estate Experts in Egypt{% endblock %}
+{% block title %}{{ L.t('Meleven Consultancy — Real Estate Experts in Egypt') }}{% endblock %}
+{% block meta_description %}{% if L.ar %}ميليفين للاستشارات العقارية: احسب تقدر تشتري إيه بميزانيتك، وشوف أسعار وأنظمة سداد {{ all_compound_names|length }} كمبوند ومشروع من المطورين مباشرة في القاهرة الجديدة والساحل الشمالي والشيخ زايد والعاصمة الإدارية.{% else %}{{ super() }}{% endif %}{% endblock %}
 {# The home page is the site itself, so it is the one page that declares a
    WebSite entity. The alternateNames are what people actually search for. #}
 {% block structured_data %}
@@ -7,9 +8,16 @@
 {
   "@context": "https://schema.org",
   "@type": "WebSite",
+{% if L.ar %}
+  "name": "ميليفين للاستشارات العقارية",
+  "alternateName": ["Meleven Consultancy", "ميليفين"],
+  "inLanguage": "ar",
+  "url": {{ (site_home_url.rstrip('/') ~ url_for('home_ar')) | tojson }}
+{% else %}
   "name": "Meleven Consultancy",
   "alternateName": ["Meleven", "meleveneg.com"],
   "url": {{ site_home_url | tojson }}
+{% endif %}
 }
 </script>
 {% endblock %}
@@ -30,6 +38,28 @@
     }
   }
 </style>
+{% if L.ar %}
+{# The Arabic home is this same page read right to left. Arabic letters join,
+   so the letter-spacing the Latin headings use has to go; the carousels keep
+   their left-to-right scrolling (their scripts measure scrollLeft) while the
+   text inside each card reads right to left. #}
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+  .ar-page, .ar-page * { letter-spacing: 0 !important; }
+  .ar-page *:not(svg):not(path):not(circle) { font-family: 'Cairo', 'Segoe UI', Tahoma, sans-serif !important; }
+  .ar-page .hero-eyebrow, .ar-page .mv-eyebrow, .ar-page .mv-title, .ar-page .hero-stat__label,
+  .ar-page .mv-calc-match__title, .ar-page .mv-calc-sample__title, .ar-page .hero-search__label { text-transform: none; }
+  .ar-page .hero h1 { line-height: 1.5; }
+  .ar-page .hero-inner { text-align: right; }
+  .ar-page .hero-eyebrow { display: block; width: auto; max-width: none; text-align: right; white-space: normal; margin-inline: 0; }
+  .ar-page .mv-hscroll, .ar-page .mv-launch-arrows, .ar-page .mv-carousel-arrows, .ar-page .mv-dots { direction: ltr; }
+  .ar-page .mv-launch-card, .ar-page .mv-property-card { direction: rtl; text-align: right; }
+  .ar-page .mv-calc-budget-display, .ar-page input[type="number"], .ar-page input[type="tel"], .ar-page input[type="email"] { direction: ltr; text-align: right; }
+  .ar-page .mv-calc-slider { direction: ltr; }
+  .ar-page .mv-unit-card__body, .ar-page .mv-topareas-card-body { text-align: right; }
+  .ar-page .ar-home-links { margin-top: 8px; }
+</style>
+{% endif %}
 {% endblock %}
 
 {% block content %}
@@ -854,11 +884,11 @@
 
 <section class="hero hero--home">
     <div class="container hero-inner">
-        <p class="hero-eyebrow">Curating Egypt's Finest Real Estate</p>
-        <h1>Exclusive Opportunities, Trusted Advice.<br><span class="hero-accent">Exceptional Investments.</span></h1>
+        <p class="hero-eyebrow">{{ L.t("Curating Egypt's Finest Real Estate") }}</p>
+        <h1>{{ L.t('Exclusive Opportunities, Trusted Advice.') }}<br><span class="hero-accent">{{ L.t('Exceptional Investments.') }}</span></h1>
         <div class="hero-cta-row">
-            <a href="{{ url_for('compounds') }}" class="hero-cta hero-cta--primary">Explore Projects →</a>
-            <a href="{{ url_for('contact') }}" class="hero-cta hero-cta--outline">Book Consultation</a>
+            <a href="{{ url_for('compounds_ar') if L.ar else url_for('compounds') }}" class="hero-cta hero-cta--primary">{{ L.t('Explore Projects →') }}</a>
+            <a href="{{ '#consult-form' if L.ar else url_for('contact') }}" class="hero-cta hero-cta--outline">{{ L.t('Book Consultation') }}</a>
         </div>
     </div>
 </section>
@@ -868,26 +898,26 @@
         <div class="hero-search">
             <form action="{{ url_for('compounds') }}" method="get" class="search-form">
                 <div class="hero-search__field">
-                    <span class="hero-search__label">Location</span>
-                    <input type="text" name="area" list="hero-area-list" placeholder="All areas">
+                    <span class="hero-search__label">{{ L.t('Location') }}</span>
+                    <input type="text" name="area" list="hero-area-list" placeholder="{{ L.t('All areas') }}">
                     <datalist id="hero-area-list">
                         {% for a in all_area_names %}
-                        <option value="{{ a }}"></option>
+                        <option value="{{ a }}">{{ L.area(a) if L.ar else '' }}</option>
                         {% endfor %}
                     </datalist>
                 </div>
                 <div class="hero-search__field">
-                    <span class="hero-search__label">Developer</span>
-                    <input type="text" name="developer" list="hero-developer-list" placeholder="All developers">
+                    <span class="hero-search__label">{{ L.t('Developer') }}</span>
+                    <input type="text" name="developer" list="hero-developer-list" placeholder="{{ L.t('All developers') }}">
                     <datalist id="hero-developer-list">
                         {% for d in all_developer_names %}
-                        <option value="{{ d }}"></option>
+                        <option value="{{ d }}">{{ L.developer(d) if L.ar else '' }}</option>
                         {% endfor %}
                     </datalist>
                 </div>
                 <div class="hero-search__field">
-                    <span class="hero-search__label">Compound</span>
-                    <input type="text" name="q" list="hero-compound-list" placeholder="Search by name">
+                    <span class="hero-search__label">{{ L.t('Compound') }}</span>
+                    <input type="text" name="q" list="hero-compound-list" placeholder="{{ L.t('Search by name') }}">
                     <datalist id="hero-compound-list">
                         {% for c in all_compound_names %}
                         <option value="{{ c }}"></option>
@@ -895,28 +925,28 @@
                     </datalist>
                 </div>
                 <div class="hero-search__field hero-search__field--budget">
-                    <span class="hero-search__label">Budget (EGP)</span>
+                    <span class="hero-search__label">{{ L.t('Budget (EGP)') }}</span>
                     <div class="hero-search__budget-row">
-                        <input type="number" name="min_price" placeholder="Min">
-                        <input type="number" name="max_price" placeholder="Max">
+                        <input type="number" name="min_price" placeholder="{{ L.t('Min') }}">
+                        <input type="number" name="max_price" placeholder="{{ L.t('Max') }}">
                     </div>
                 </div>
                 <button type="submit">
                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg>
-                    Search
+                    {{ L.t('Search') }}
                 </button>
             </form>
 
             <div class="hero-smart-search">
-                <div class="hero-smart-search__divider"><span>or search in your own words</span></div>
+                <div class="hero-smart-search__divider"><span>{{ L.t('or search in your own words') }}</span></div>
                 <form class="hero-smart-search-form" id="hero-smart-search-form">
                     <input type="text" id="hero-smart-search-input" placeholder='e.g. &quot;شقق في التجمع تحت 8 مليون&quot; or &quot;villas in North Coast under 20M&quot;' maxlength="300" required>
                     <button type="submit" id="hero-smart-search-submit">
                         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg>
-                        Search
+                        {{ L.t('Search') }}
                     </button>
                 </form>
-                <p class="hero-smart-search-error" id="hero-smart-search-error">Couldn't process that search — try rephrasing, or use the filters above.</p>
+                <p class="hero-smart-search-error" id="hero-smart-search-error">{{ L.t("Couldn't process that search — try rephrasing, or use the filters above.") }}</p>
             </div>
         </div>
     </div>
@@ -927,15 +957,15 @@
   <div class="container hero-stats__grid">
     <div class="hero-stat">
       <p class="hero-stat__number" data-count="{{ all_compound_names|length }}">0</p>
-      <p class="hero-stat__label">Projects</p>
+      <p class="hero-stat__label">{{ L.t('Projects') }}</p>
     </div>
     <div class="hero-stat">
       <p class="hero-stat__number" data-count="{{ all_developer_names|length }}">0</p>
-      <p class="hero-stat__label">Developers</p>
+      <p class="hero-stat__label">{{ L.t('Developers') }}</p>
     </div>
     <div class="hero-stat">
       <p class="hero-stat__number" data-count="500" data-suffix="+">0</p>
-      <p class="hero-stat__label">Happy Clients</p>
+      <p class="hero-stat__label">{{ L.t('Happy Clients') }}</p>
     </div>
   </div>
 </section>
@@ -944,31 +974,31 @@
 <section class="section" style="background:var(--color-navy-dark);">
   <div class="container">
     <div style="text-align:center; max-width:620px; margin:0 auto 26px auto;">
-      <p class="mv-eyebrow">Plan Your Investment</p>
-      <h2 class="mv-title" style="color:var(--color-white);">Find Properties Within Your Budget</h2>
+      <p class="mv-eyebrow">{{ L.t('Plan Your Investment') }}</p>
+      <h2 class="mv-title" style="color:var(--color-white);">{{ L.t('Find Properties Within Your Budget') }}</h2>
     </div>
     <div class="mv-calc-card">
-      <label class="mv-calc-label" for="calc-downpayment-slider">How much down payment do you have?</label>
+      <label class="mv-calc-label" for="calc-downpayment-slider">{{ L.t('How much down payment do you have?') }}</label>
       <input type="text" id="calc-downpayment-display" class="mv-calc-budget-display" value="{{ '{:,.0f}'.format(initial_down_payment) }}" readonly>
       <input type="range" id="calc-downpayment-slider" class="mv-calc-slider" min="0" max="20000000" step="100000" value="{{ initial_down_payment }}">
 
       <div class="mv-calc-installment-row">
         <div class="mv-calc-filter">
-          <label class="mv-calc-label" for="calc-installment">Installment I can afford <span class="mv-calc-required">*</span></label>
+          <label class="mv-calc-label" for="calc-installment">{{ L.t('Installment I can afford') }} <span class="mv-calc-required">*</span></label>
           <input type="number" id="calc-installment" class="mv-calc-input" min="1000" step="1000" value="{{ initial_installment }}" required>
         </div>
         <div class="mv-calc-filter">
-          <label class="mv-calc-label">Frequency</label>
+          <label class="mv-calc-label">{{ L.t('Frequency') }}</label>
           <div class="mv-calc-toggle" id="calc-cadence-toggle" role="group" aria-label="Installment frequency">
-            <button type="button" class="mv-calc-toggle__btn is-active" data-cadence="monthly">Monthly</button>
-            <button type="button" class="mv-calc-toggle__btn" data-cadence="quarterly">Quarterly</button>
+            <button type="button" class="mv-calc-toggle__btn is-active" data-cadence="monthly">{{ L.t('Monthly') }}</button>
+            <button type="button" class="mv-calc-toggle__btn" data-cadence="quarterly">{{ L.t('Quarterly') }}</button>
           </div>
         </div>
         <div class="mv-calc-filter">
-          <label class="mv-calc-label" for="calc-duration">Installment Duration</label>
+          <label class="mv-calc-label" for="calc-duration">{{ L.t('Installment Duration') }}</label>
           <select id="calc-duration" class="mv-calc-select">
             {% for y in [5, 6, 7, 8, 10, 12] %}
-            <option value="{{ y }}" {{ 'selected' if y == initial_duration_years else '' }}>{{ y }} Years</option>
+            <option value="{{ y }}" {{ 'selected' if y == initial_duration_years else '' }}>{{ L.years(y) }}</option>
             {% endfor %}
           </select>
         </div>
@@ -976,27 +1006,27 @@
 
       <div class="mv-calc-filters-grid">
         <div class="mv-calc-filter">
-          <label class="mv-calc-label" for="calc-area">Area</label>
+          <label class="mv-calc-label" for="calc-area">{{ L.t('Area') }}</label>
           <select id="calc-area" class="mv-calc-select">
-            <option value="">Any area</option>
+            <option value="">{{ L.t('Any area') }}</option>
             {% for a in all_area_names %}
-            <option value="{{ a }}">{{ a }}</option>
+            <option value="{{ a }}">{{ L.area(a) }}</option>
             {% endfor %}
           </select>
         </div>
         <div class="mv-calc-filter">
-          <label class="mv-calc-label" for="calc-type">Property Type</label>
+          <label class="mv-calc-label" for="calc-type">{{ L.t('Property Type') }}</label>
           <select id="calc-type" class="mv-calc-select">
-            <option value="">Any type</option>
+            <option value="">{{ L.t('Any type') }}</option>
             {% for t in all_unit_types %}
-            <option value="{{ t }}">{{ t }}</option>
+            <option value="{{ t }}">{{ L.unit_type(t) }}</option>
             {% endfor %}
           </select>
         </div>
         <div class="mv-calc-filter">
-          <label class="mv-calc-label" for="calc-delivery">Delivery</label>
+          <label class="mv-calc-label" for="calc-delivery">{{ L.t('Delivery') }}</label>
           <select id="calc-delivery" class="mv-calc-select">
-            <option value="">Any year</option>
+            <option value="">{{ L.t('Any year') }}</option>
             {% for y in all_delivery_years %}
             <option value="{{ y }}">{{ y }}</option>
             {% endfor %}
@@ -1005,15 +1035,15 @@
       </div>
 
       <div class="mv-calc-match">
-        <p class="mv-calc-match__title">Your Match</p>
+        <p class="mv-calc-match__title">{{ L.t('Your Match') }}</p>
         <ul class="mv-calc-match__list">
-          <li><span class="mv-calc-check">✓</span> <span id="calc-projects">{{ initial_calc_projects }}</span> Project{{ 's' if initial_calc_projects != 1 else '' }}</li>
-          <li><span class="mv-calc-check">✓</span> <span id="calc-count">{{ initial_calc_count }}</span> Units</li>
-          <li><span class="mv-calc-check">✓</span> Starting from <span id="calc-minprice">{{ "{:,.0f}".format(initial_calc_min_price) if initial_calc_min_price else '—' }}</span> EGP</li>
+          <li><span class="mv-calc-check">✓</span> <span id="calc-projects">{{ initial_calc_projects }}</span> {{ L.t('Projects') if initial_calc_projects != 1 else L.t('Project') }}</li>
+          <li><span class="mv-calc-check">✓</span> <span id="calc-count">{{ initial_calc_count }}</span> {{ L.t('Units') }}</li>
+          <li><span class="mv-calc-check">✓</span> {{ L.t('Starting from') }} <span id="calc-minprice">{{ "{:,.0f}".format(initial_calc_min_price) if initial_calc_min_price else '—' }}</span> {{ L.t('EGP') }}</li>
           <li>
             <span class="mv-calc-check">✓</span>
-            <span id="calc-installment-value" style="{{ '' if initial_calc_min_installment is not none else 'display:none;' }}">Installments from EGP <span id="calc-monthly">{{ "{:,.0f}".format(initial_calc_min_installment) if initial_calc_min_installment is not none else '0' }}</span>/<span id="calc-period-label">month</span></span>
-            <span id="calc-installment-covered" style="{{ '' if initial_calc_covered_by_down_payment else 'display:none;' }}">Covered by your down payment</span>
+            <span id="calc-installment-value" style="{{ '' if initial_calc_min_installment is not none else 'display:none;' }}">{{ L.t('Installments from EGP') }} <span id="calc-monthly">{{ "{:,.0f}".format(initial_calc_min_installment) if initial_calc_min_installment is not none else '0' }}</span>{% if L.ar %} جنيه {% else %}/{% endif %}<span id="calc-period-label">{{ L.t('month') }}</span></span>
+            <span id="calc-installment-covered" style="{{ '' if initial_calc_covered_by_down_payment else 'display:none;' }}">{{ L.t('Covered by your down payment') }}</span>
             <span id="calc-installment-empty" style="{{ '' if (initial_calc_min_installment is none and not initial_calc_covered_by_down_payment) else 'display:none;' }}">—</span>
           </li>
         </ul>
@@ -1021,28 +1051,28 @@
       </div>
 
       <div class="mv-calc-sample" id="calc-sample" {% if not initial_sample_units %}style="display:none;"{% endif %}>
-        <p class="mv-calc-sample__title">Matching Properties</p>
+        <p class="mv-calc-sample__title">{{ L.t('Matching Properties') }}</p>
         <div class="mv-calc-sample__grid" id="calc-sample-grid">
           {% for u in initial_sample_units %}
-          <a class="mv-unit-card" href="{{ url_for('compound_detail', slug=u.compound_slug) }}">
+          <a class="mv-unit-card" href="{{ url_for('compound_detail_ar' if L.ar else 'compound_detail', slug=u.compound_slug) }}">
             <img class="mv-unit-card__thumb" src="{{ u.image_url or url_for('static', filename='img/placeholder.jpg') }}" alt="{{ u.unit_type or u.compound_name }}" loading="lazy">
             <div class="mv-unit-card__body">
-              <p class="mv-unit-card__compound">{{ u.compound_name }}</p>
-              <p class="mv-unit-card__type">{{ u.unit_type or 'Unit' }}</p>
+              <p class="mv-unit-card__compound">{{ L.sample(u, "compound_name") }}</p>
+              <p class="mv-unit-card__type">{{ L.sample(u, "unit_type") or L.t("Unit") }}</p>
               <p class="mv-unit-card__facts">
-                {% if u.bedrooms %}<span>{{ u.bedrooms }} Bed</span>{% endif %}
-                {% if u.bathrooms %}<span>{{ u.bathrooms }} Bath</span>{% endif %}
+                {% if u.bedrooms %}<span>{{ u.bedrooms }} {{ L.t('Bed') }}</span>{% endif %}
+                {% if u.bathrooms %}<span>{{ u.bathrooms }} {{ L.t('Bath') }}</span>{% endif %}
                 {% if u.area_sqm %}<span>{{ u.area_sqm|int }} m²</span>{% endif %}
               </p>
-              <p class="mv-unit-card__price">{{ "{:,.0f}".format(u.price) if u.price else "On request" }} EGP</p>
+              <p class="mv-unit-card__price">{% if u.price %}{{ "{:,.0f}".format(u.price) }} {{ L.t('EGP') }}{% else %}{{ L.t('On request') }}{% endif %}</p>
             </div>
           </a>
           {% endfor %}
         </div>
       </div>
 
-      <a href="{{ url_for('compounds') }}" id="calc-cta" class="hero-cta hero-cta--primary mv-calc-cta">See My Matches</a>
-      <p class="mv-calc-disclaimer">Estimate based on your own down payment, installment and duration — actual payment plans vary by developer.</p>
+      <a href="{{ url_for('compounds') }}" id="calc-cta" class="hero-cta hero-cta--primary mv-calc-cta">{{ L.t('See My Matches') }}</a>
+      <p class="mv-calc-disclaimer">{{ L.t('Estimate based on your own down payment, installment and duration — actual payment plans vary by developer.') }}</p>
     </div>
   </div>
 </section>
@@ -1060,31 +1090,31 @@
   <div class="container">
     <div class="mv-section__head">
       <div>
-        <p class="mv-eyebrow">Just Announced</p>
-        <h2 class="mv-title">New Launches</h2>
+        <p class="mv-eyebrow">{{ L.t('Just Announced') }}</p>
+        <h2 class="mv-title">{{ L.t('New Launches') }}</h2>
       </div>
       <div class="mv-launch-headright">
         <div class="mv-launch-arrows" id="launches-arrows">
-          <button type="button" class="mv-launch-arrow" id="launches-prev" aria-label="Previous launches" disabled>
+          <button type="button" class="mv-launch-arrow" id="launches-prev" aria-label="{{ L.t('Previous launches') }}" disabled>
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg>
           </button>
-          <button type="button" class="mv-launch-arrow" id="launches-next" aria-label="Next launches">
+          <button type="button" class="mv-launch-arrow" id="launches-next" aria-label="{{ L.t('Next launches') }}">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg>
           </button>
         </div>
-        <a class="mv-viewall" href="{{ url_for('new_launches') }}">View all launches →</a>
+        <a class="mv-viewall" href="{{ url_for('compounds_ar') if L.ar else url_for('new_launches') }}">{{ L.t('View all launches →') }}</a>
       </div>
     </div>
 
     <div class="mv-hscroll">
       <div class="mv-launches" id="launches-scroll">
         {% for c in new_launches %}
-        <a class="mv-launch-card" href="{{ url_for('compound_detail', slug=c.slug) }}">
+        <a class="mv-launch-card" href="{{ url_for('compound_detail_ar' if L.ar else 'compound_detail', slug=c.slug) }}">
           <div class="mv-card-icons">
-            <button type="button" class="mv-icon-btn mv-fav-btn" aria-label="Save" onclick="event.preventDefault(); event.stopPropagation(); this.classList.toggle('is-active');">
+            <button type="button" class="mv-icon-btn mv-fav-btn" aria-label="{{ L.t('Save') }}" onclick="event.preventDefault(); event.stopPropagation(); this.classList.toggle('is-active');">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 21s-7.5-4.6-10-9.1C.4 8.6 2 5 5.6 5c2 0 3.4 1 4.4 2.4C11 6 12.4 5 14.4 5 18 5 19.6 8.6 18 11.9 15.5 16.4 8 21 8 21z"/></svg>
             </button>
-            <button type="button" class="mv-icon-btn mv-compare-btn" aria-label="Compare" onclick="event.preventDefault(); event.stopPropagation(); this.classList.toggle('is-active');">
+            <button type="button" class="mv-icon-btn mv-compare-btn" aria-label="{{ L.t('Compare') }}" onclick="event.preventDefault(); event.stopPropagation(); this.classList.toggle('is-active');">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M8 3v18M16 3v18M3 8h5M16 8h5M3 16h5M16 16h5"/></svg>
             </button>
           </div>
@@ -1094,24 +1124,24 @@
           <div class="mv-launch-card__scrim"></div>
           <div class="mv-launch-card__body">
             <div class="mv-launch-card__badges">
-              <span class="mv-launch-card__tag">New Launch</span>
-              {% if c.delivery_year %}<span class="mv-delivery-badge">Delivery {{ c.delivery_year }}</span>{% endif %}
+              <span class="mv-launch-card__tag">{{ L.t('New Launch') }}</span>
+              {% if c.delivery_year %}<span class="mv-delivery-badge">{{ L.delivery(c.delivery_year) }}</span>{% endif %}
             </div>
-            <p class="mv-launch-card__name">{{ c.name }}</p>
+            <p class="mv-launch-card__name">{{ L.compound(c) }}</p>
             {% if c.developer %}
-            <span class="mv-dev-link-wrap" role="link" tabindex="0" onclick="event.preventDefault(); event.stopPropagation(); window.location.href='{{ url_for('developer_detail', slug=slugify(c.developer)) }}';">
+            <span class="mv-dev-link-wrap" role="link" tabindex="0" onclick="event.preventDefault(); event.stopPropagation(); window.location.href='{{ url_for('developer_ar' if L.ar else 'developer_detail', slug=slugify(c.developer)) }}';">
               {% if c.developer in developer_logos %}
               <img class="mv-launch-card__developer-logo" src="{{ developer_logos[c.developer] }}" alt="{{ c.developer }}">
               {% else %}
-              <p class="mv-launch-card__developer">{{ c.developer }}</p>
+              <p class="mv-launch-card__developer">{{ L.developer(c.developer) }}</p>
               {% endif %}
             </span>
             {% endif %}
-            <p class="mv-launch-card__meta">{{ c.area }}</p>
+            <p class="mv-launch-card__meta">{{ L.area(c.area) }}</p>
             {% if c.min_price %}
-            <p class="mv-launch-card__price">Starting <span>{{ "{:,.0f}".format(c.min_price) }} {{ c.currency or 'EGP' }}</span></p>
+            <p class="mv-launch-card__price">{{ L.t('Starting') }} <span>{{ "{:,.0f}".format(c.min_price) }} {{ L.currency(c.currency) }}</span></p>
             {% else %}
-            <p class="mv-launch-card__price">Price on request</p>
+            <p class="mv-launch-card__price">{{ L.t('Price on request') }}</p>
             {% endif %}
           </div>
         </a>
@@ -1127,12 +1157,12 @@
 
 {% if promo_compound %}
 <section class="mv-promo-section">
-    <a class="mv-promo-card" href="{{ url_for('compound_detail', slug=promo_compound.slug) }}" style="background-image:url('{{ promo_compound.cover_image_url or url_for('static', filename='img/placeholder.jpg') }}');">
+    <a class="mv-promo-card" href="{{ url_for('compound_detail_ar' if L.ar else 'compound_detail', slug=promo_compound.slug) }}" style="background-image:url('{{ promo_compound.cover_image_url or url_for('static', filename='img/placeholder.jpg') }}');">
       <div class="mv-promo-card__body">
-        <p class="mv-promo-card__eyebrow">{{ promo_compound.name }}</p>
-        <p class="mv-promo-card__sub">{{ promo_compound.area }}</p>
-        <p class="mv-promo-card__tagline">{{ promo_compound.short_description or 'Seaside living redefined. Where luxury meets nature.' }}</p>
-        <span class="mv-promo-card__cta">Explore Project</span>
+        <p class="mv-promo-card__eyebrow">{{ L.compound(promo_compound) }}</p>
+        <p class="mv-promo-card__sub">{{ L.area(promo_compound.area) }}</p>
+        <p class="mv-promo-card__tagline">{% if L.ar %}{% if promo_compound.min_price is not none %}تبدأ من {{ ar.money_ar(promo_compound.min_price, promo_compound.currency) }}{% else %}{{ L.t('Seaside living redefined. Where luxury meets nature.') }}{% endif %}{% else %}{{ promo_compound.short_description or 'Seaside living redefined. Where luxury meets nature.' }}{% endif %}</p>
+        <span class="mv-promo-card__cta">{{ L.t('Explore Project') }}</span>
       </div>
     </a>
 </section>
@@ -1143,17 +1173,17 @@
 <section class="mv-section mv-topareas-section">
     <div class="mv-topareas-box" id="topareas-box">
       <div class="mv-topareas-header">
-        <span>Top Areas</span>
+        <span>{{ L.t('Top Areas') }}</span>
       </div>
 
       <div class="mv-topareas-body">
         <div class="mv-topareas-grid">
           {% for area in top_areas %}
-          <a class="mv-topareas-item" href="{{ url_for('compounds', area=area.name) }}">
+          <a class="mv-topareas-item" href="{{ url_for('area_ar', slug=slugify(area.name)) if L.has_area_page(area.name) else url_for('compounds', area=area.name) }}">
             <div class="mv-topareas-image" style="background-image: url('{{ area.cover_image_url or url_for('static', filename='img/placeholder.jpg') }}');"></div>
             <div class="mv-topareas-card-body">
-              <p class="mv-topareas-name">{{ area.name }}</p>
-              <p class="mv-topareas-count">{{ area.count }} propert{{ 'y' if area.count == 1 else 'ies' }}</p>
+              <p class="mv-topareas-name">{{ L.area(area.name) }}</p>
+              <p class="mv-topareas-count">{{ L.properties(area.count) }}</p>
             </div>
           </a>
           {% endfor %}
@@ -1162,15 +1192,15 @@
         {% if locations_menu %}
         <div class="mv-areas-expand" id="areas-expand">
           <button type="button" class="mv-areas-toggle" onclick="document.getElementById('areas-expand').classList.toggle('is-open')">
-            View all areas <span class="mv-areas-toggle__arrow">▾</span>
+            {{ L.t('View all areas') }} <span class="mv-areas-toggle__arrow">▾</span>
           </button>
           <div class="mv-topareas-grid mv-areas-more" id="areas-more">
             {% for loc in locations_menu %}
-            <a class="mv-topareas-item" href="{{ url_for('compounds', area=loc.name) }}">
+            <a class="mv-topareas-item" href="{{ url_for('area_ar', slug=slugify(loc.name)) if L.has_area_page(loc.name) else url_for('compounds', area=loc.name) }}">
               <div class="mv-topareas-image" style="background-image: url('{{ loc.cover_image_url or url_for('static', filename='img/placeholder.jpg') }}');"></div>
               <div class="mv-topareas-card-body">
-                <p class="mv-topareas-name">{{ loc.name }}</p>
-                <p class="mv-topareas-count">{{ loc.count }} propert{{ 'y' if loc.count == 1 else 'ies' }}</p>
+                <p class="mv-topareas-name">{{ L.area(loc.name) }}</p>
+                <p class="mv-topareas-count">{{ L.properties(loc.count) }}</p>
               </div>
             </a>
             {% endfor %}
@@ -1188,15 +1218,15 @@
     <div class="container">
         <div class="mv-section__head">
           <div>
-            <p class="mv-eyebrow">Featured Projects</p>
-            <h2 class="mv-title mv-title--light">Handpicked Premium Projects</h2>
-            <a class="mv-viewall mv-viewall--underline" href="{{ url_for('compounds') }}">View All Projects</a>
+            <p class="mv-eyebrow">{{ L.t('Featured Projects') }}</p>
+            <h2 class="mv-title mv-title--light">{{ L.t('Handpicked Premium Projects') }}</h2>
+            <a class="mv-viewall mv-viewall--underline" href="{{ url_for('compounds_ar') if L.ar else url_for('compounds') }}">{{ L.t('View All Projects') }}</a>
           </div>
           <div class="mv-carousel-arrows">
-            <button type="button" class="mv-arrow-btn" aria-label="Previous" onclick="document.getElementById('featured-grid').scrollBy({left:-260, behavior:'smooth'})">
+            <button type="button" class="mv-arrow-btn" aria-label="{{ L.t('Previous') }}" onclick="document.getElementById('featured-grid').scrollBy({left:-260, behavior:'smooth'})">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M15 18l-6-6 6-6"/></svg>
             </button>
-            <button type="button" class="mv-arrow-btn" aria-label="Next" onclick="document.getElementById('featured-grid').scrollBy({left:260, behavior:'smooth'})">
+            <button type="button" class="mv-arrow-btn" aria-label="{{ L.t('Next') }}" onclick="document.getElementById('featured-grid').scrollBy({left:260, behavior:'smooth'})">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 18l6-6-6-6"/></svg>
             </button>
           </div>
@@ -1204,36 +1234,36 @@
         <div class="mv-hscroll">
             <div class="mv-property-grid" id="featured-grid">
                 {% for c in featured %}
-                <a class="mv-property-card" href="{{ url_for('compound_detail', slug=c.slug) }}">
+                <a class="mv-property-card" href="{{ url_for('compound_detail_ar' if L.ar else 'compound_detail', slug=c.slug) }}">
                   <div class="mv-property-card__media">
                     {% if c.area %}
                     <span class="mv-location-badge">
                       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 21s-6-5.2-6-10a6 6 0 1 1 12 0c0 4.8-6 10-6 10z"/><circle cx="12" cy="11" r="2.2"/></svg>
-                      {{ c.area }}
+                      {{ L.area(c.area) }}
                     </span>
                     {% endif %}
                     <div class="mv-card-icons">
-                      <button type="button" class="mv-icon-btn mv-fav-btn" aria-label="Save" onclick="event.preventDefault(); event.stopPropagation(); this.classList.toggle('is-active');">
+                      <button type="button" class="mv-icon-btn mv-fav-btn" aria-label="{{ L.t('Save') }}" onclick="event.preventDefault(); event.stopPropagation(); this.classList.toggle('is-active');">
                         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 21s-7.5-4.6-10-9.1C.4 8.6 2 5 5.6 5c2 0 3.4 1 4.4 2.4C11 6 12.4 5 14.4 5 18 5 19.6 8.6 18 11.9 15.5 16.4 8 21 8 21z"/></svg>
                       </button>
                     </div>
                     <img src="{{ c.cover_image_url or url_for('static', filename='img/placeholder.jpg') }}" alt="{{ c.name }}" loading="lazy">
                   </div>
                   <div class="mv-property-card__body">
-                    <p class="mv-property-card__name">{{ c.name }}</p>
+                    <p class="mv-property-card__name">{{ L.compound(c) }}</p>
                     {% if c.developer %}
-                    <span class="mv-dev-link-wrap" role="link" tabindex="0" onclick="event.preventDefault(); event.stopPropagation(); window.location.href='{{ url_for('developer_detail', slug=slugify(c.developer)) }}';">
+                    <span class="mv-dev-link-wrap" role="link" tabindex="0" onclick="event.preventDefault(); event.stopPropagation(); window.location.href='{{ url_for('developer_ar' if L.ar else 'developer_detail', slug=slugify(c.developer)) }}';">
                       {% if c.developer in developer_logos %}
                       <img class="mv-property-card__developer-logo" src="{{ developer_logos[c.developer] }}" alt="{{ c.developer }}">
                       {% else %}
-                      <p class="mv-property-card__developer">{{ c.developer }}</p>
+                      <p class="mv-property-card__developer">{{ L.developer(c.developer) }}</p>
                       {% endif %}
                     </span>
                     {% endif %}
                     {% if c.min_price %}
-                    <p class="mv-property-card__price">From <span>{{ c.currency or 'EGP' }} {{ "{:,.0f}".format(c.min_price) }}</span></p>
+                    <p class="mv-property-card__price">{{ L.t('From') }} <span>{% if L.ar %}{{ "{:,.0f}".format(c.min_price) }} {{ L.currency(c.currency) }}{% else %}{{ c.currency or 'EGP' }} {{ "{:,.0f}".format(c.min_price) }}{% endif %}</span></p>
                     {% else %}
-                    <p class="mv-property-card__price">Price on request</p>
+                    <p class="mv-property-card__price">{{ L.t('Price on request') }}</p>
                     {% endif %}
                   </div>
                 </a>
@@ -1256,10 +1286,10 @@
 {% if top_partner_developers %}
 <section class="mv-section mv-developers-section">
   <div class="container">
-    <p class="mv-eyebrow" style="text-align:center;">Partnering With Industry Leaders</p>
+    <p class="mv-eyebrow" style="text-align:center;">{{ L.t('Partnering With Industry Leaders') }}</p>
     <div class="mv-developers-row">
       {% for d in top_partner_developers %}
-      <a class="mv-developer-logo-pill" href="{{ url_for('developer_detail', slug=slugify(d)) }}">
+      <a class="mv-developer-logo-pill" href="{{ url_for('developer_ar' if L.ar else 'developer_detail', slug=slugify(d)) }}">
         <img src="{{ developer_logos[d] }}" alt="{{ d }}">
       </a>
       {% endfor %}
@@ -1269,11 +1299,46 @@
 {% endif %}
 
 
+{% if L.ar %}
+{# Arabic only: links into every region, the busiest areas and the main
+   developers, so each Arabic page is one tap from the Arabic home. The menu's
+   "المناطق" and "المطورين" jump to these two headings. #}
+<section class="section ar-home-links">
+  <div class="container">
+    <h2 id="areas" class="ar-index-title">ابحث بالمنطقة</h2>
+    <ul class="ar-place-grid">
+      {% for region in ar_regions %}
+      <li><a href="{{ url_for('area_ar', slug=region.slug) }}" class="ar-place-card">
+        <span class="ar-place-card__name">{{ region.title }}</span>
+        <span class="ar-place-card__count">{{ ar.count_ar(region.compounds | length) }}</span>
+      </a></li>
+      {% endfor %}
+    </ul>
+    {% if ar_areas %}
+    <h3 class="ar-sub-title">أكثر المناطق طلبًا</h3>
+    <nav class="ar-chip-list" aria-label="أكثر المناطق طلبًا">
+      {% for area in ar_areas %}
+      <a href="{{ url_for('area_ar', slug=area.slug) }}">{{ area.title }} <span>{{ area.compounds | length }}</span></a>
+      {% endfor %}
+    </nav>
+    {% endif %}
+    {% if ar_developers %}
+    <h2 id="developers" class="ar-index-title">ابحث بالمطور</h2>
+    <nav class="ar-chip-list" aria-label="المطورين">
+      {% for developer in ar_developers %}
+      <a href="{{ url_for('developer_ar', slug=developer.slug) }}">{{ developer.title }} <span>{{ developer.compounds | length }}</span></a>
+      {% endfor %}
+    </nav>
+    {% endif %}
+  </div>
+</section>
+{% endif %}
+
 <section class="section mv-why-section" style="background:var(--color-cream);">
   <div class="container">
     <div class="mv-why-header" style="text-align:center; max-width:640px; margin:0 auto 40px auto;">
-      <p class="mv-eyebrow">Why Meleven?</p>
-      <h2 class="mv-title">More Than a Property Portal</h2>
+      <p class="mv-eyebrow">{{ L.t('Why Meleven?') }}</p>
+      <h2 class="mv-title">{{ L.t('More Than a Property Portal') }}</h2>
       <div class="hero-rule" style="margin:18px auto 0;"></div>
     </div>
     <div class="mv-why-features">
@@ -1281,22 +1346,22 @@
         <div class="mv-why-feature__icon">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/></svg>
         </div>
-        <p class="mv-why-feature__title">Curated Properties</p>
-        <p class="mv-why-feature__text">Only the finest projects from Egypt's most trusted developers.</p>
+        <p class="mv-why-feature__title">{{ L.t('Curated Properties') }}</p>
+        <p class="mv-why-feature__text">{{ L.t("Only the finest projects from Egypt's most trusted developers.") }}</p>
       </div>
       <div class="mv-why-feature">
         <div class="mv-why-feature__icon">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M3 17l6-6 4 4 8-8"/><path d="M15 7h6v6"/></svg>
         </div>
-        <p class="mv-why-feature__title">Investment Focused</p>
-        <p class="mv-why-feature__text">Expert advice to help you make smart, profitable decisions.</p>
+        <p class="mv-why-feature__title">{{ L.t('Investment Focused') }}</p>
+        <p class="mv-why-feature__text">{{ L.t('Expert advice to help you make smart, profitable decisions.') }}</p>
       </div>
       <div class="mv-why-feature">
         <div class="mv-why-feature__icon">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a15 15 0 0 1 0 18 15 15 0 0 1 0-18z"/></svg>
         </div>
-        <p class="mv-why-feature__title">Global Standards</p>
-        <p class="mv-why-feature__text">International-level service backed by local market expertise.</p>
+        <p class="mv-why-feature__title">{{ L.t('Global Standards') }}</p>
+        <p class="mv-why-feature__text">{{ L.t('International-level service backed by local market expertise.') }}</p>
       </div>
     </div>
   </div>
@@ -1304,14 +1369,14 @@
 
 <section class="section mv-consult-cta-section" style="background:var(--color-navy-dark); text-align:center;">
   <div class="container narrow">
-    <p class="mv-eyebrow">Book a Consultation</p>
-    <h2 class="mv-title" style="color:var(--color-white);">Need Expert Guidance?</h2>
-    <p class="hero-subtitle" style="color:#dbe0e8; margin:10px auto 0; text-align:center;">Our consultants help you shortlist the best opportunities based on your budget and goals.</p>
+    <p class="mv-eyebrow">{{ L.t('Book a Consultation') }}</p>
+    <h2 class="mv-title" style="color:var(--color-white);">{{ L.t('Need Expert Guidance?') }}</h2>
+    <p class="hero-subtitle" style="color:#dbe0e8; margin:10px auto 0; text-align:center;">{{ L.t('Our consultants help you shortlist the best opportunities based on your budget and goals.') }}</p>
     <div class="hero-cta-row" style="justify-content:center; margin-top:16px; margin-bottom:0;">
-      <a href="#consult-form" class="hero-cta hero-cta--primary">Book Free Consultation</a>
-      <a href="{{ whatsapp_link() }}" target="_blank" rel="noopener" class="hero-cta hero-cta--whatsapp">
+      <a href="#consult-form" class="hero-cta hero-cta--primary">{{ L.t('Book Free Consultation') }}</a>
+      <a href="{{ whatsapp_link(none, none, L.lang) }}" target="_blank" rel="noopener" class="hero-cta hero-cta--whatsapp">
         <svg viewBox="0 0 24 24" fill="currentColor" style="width:18px;height:18px;"><path d="M12 2C6.48 2 2 6.48 2 12c0 1.85.5 3.58 1.36 5.07L2 22l5.06-1.33A9.94 9.94 0 0 0 12 22c5.52 0 10-4.48 10-10S17.52 2 12 2zm5.2 14.2c-.22.62-1.29 1.18-1.78 1.2-.45.02-.94.22-3.14-.66-2.64-1.06-4.32-3.77-4.45-3.95-.13-.18-1.06-1.41-1.06-2.69 0-1.28.67-1.9.9-2.16.24-.26.52-.32.7-.32h.5c.16 0 .38-.03.58.44.22.53.75 1.83.82 1.96.07.13.11.29.02.47-.09.18-.14.29-.27.45-.13.16-.28.35-.4.47-.13.13-.27.27-.12.53.16.26.7 1.15 1.5 1.86 1.03.92 1.9 1.2 2.16 1.34.26.13.41.11.56-.07.16-.18.66-.77.84-1.03.18-.26.35-.22.6-.13.24.09 1.54.73 1.8.86.27.13.44.2.51.31.06.11.06.62-.16 1.23z"/></svg>
-        Chat with an Advisor
+        {{ L.t('Chat with an Advisor') }}
       </a>
     </div>
   </div>
@@ -1320,7 +1385,7 @@
 <section class="section" id="consult-form">
   <div class="container narrow">
     <div class="mv-consult-form-card" style="max-width:480px; margin:0 auto;">
-      <p class="mv-consult-form-card__title" style="text-align:center;">Get in Touch</p>
+      <p class="mv-consult-form-card__title" style="text-align:center;">{{ L.t('Get in Touch') }}</p>
       <form action="{{ url_for('contact') }}" method="post" class="mv-consult-form">
         <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
         <div class="hp-field" aria-hidden="true">
@@ -1328,11 +1393,12 @@
             <input type="text" id="hp-index" name="{{ honeypot_field }}" tabindex="-1" autocomplete="off">
         </div>
         <input type="hidden" name="form_ts" value="{{ form_timestamp() }}">
-        <input type="text" name="name" placeholder="Your Name" required>
-        <input type="text" name="phone" placeholder="Phone Number" required>
-        <input type="email" name="email" placeholder="Email (optional)">
-        <textarea name="message" rows="3" placeholder="Tell us what you're looking for..."></textarea>
-        <button type="submit" class="hero-cta hero-cta--primary mv-consult-form__submit">Request a Callback</button>
+        {% if L.ar %}<input type="hidden" name="lang" value="ar">{% endif %}
+        <input type="text" name="name" placeholder="{{ L.t('Your Name') }}" required>
+        <input type="text" name="phone" placeholder="{{ L.t('Phone Number') }}" required>
+        <input type="email" name="email" placeholder="{{ L.t('Email (optional)') }}">
+        <textarea name="message" rows="3" placeholder="{{ L.t("Tell us what you're looking for...") }}"></textarea>
+        <button type="submit" class="hero-cta hero-cta--primary mv-consult-form__submit">{{ L.t('Request a Callback') }}</button>
       </form>
     </div>
   </div>
@@ -1356,13 +1422,13 @@
         <div class="mv-hscroll">
             <div class="mv-property-grid">
                 {% for c in latest %}
-                <a class="mv-property-card" href="{{ url_for('compound_detail', slug=c.slug) }}">
+                <a class="mv-property-card" href="{{ url_for('compound_detail_ar' if L.ar else 'compound_detail', slug=c.slug) }}">
                   <div class="mv-property-card__media">
                     <div class="mv-card-icons">
-                      <button type="button" class="mv-icon-btn mv-fav-btn" aria-label="Save" onclick="event.preventDefault(); event.stopPropagation(); this.classList.toggle('is-active');">
+                      <button type="button" class="mv-icon-btn mv-fav-btn" aria-label="{{ L.t('Save') }}" onclick="event.preventDefault(); event.stopPropagation(); this.classList.toggle('is-active');">
                         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 21s-7.5-4.6-10-9.1C.4 8.6 2 5 5.6 5c2 0 3.4 1 4.4 2.4C11 6 12.4 5 14.4 5 18 5 19.6 8.6 18 11.9 15.5 16.4 8 21 8 21z"/></svg>
                       </button>
-                      <button type="button" class="mv-icon-btn mv-compare-btn" aria-label="Compare" onclick="event.preventDefault(); event.stopPropagation(); this.classList.toggle('is-active');">
+                      <button type="button" class="mv-icon-btn mv-compare-btn" aria-label="{{ L.t('Compare') }}" onclick="event.preventDefault(); event.stopPropagation(); this.classList.toggle('is-active');">
                         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M8 3v18M16 3v18M3 8h5M16 8h5M3 16h5M16 16h5"/></svg>
                       </button>
                     </div>
@@ -1371,7 +1437,7 @@
                   </div>
                   <div class="mv-property-card__body">
                     {% if c.developer %}
-                    <span class="mv-dev-link-wrap" role="link" tabindex="0" onclick="event.preventDefault(); event.stopPropagation(); window.location.href='{{ url_for('developer_detail', slug=slugify(c.developer)) }}';">
+                    <span class="mv-dev-link-wrap" role="link" tabindex="0" onclick="event.preventDefault(); event.stopPropagation(); window.location.href='{{ url_for('developer_ar' if L.ar else 'developer_detail', slug=slugify(c.developer)) }}';">
                       {% if c.developer in developer_logos %}
                       <img class="mv-property-card__developer-logo" src="{{ developer_logos[c.developer] }}" alt="{{ c.developer }}">
                       {% else %}
@@ -1465,6 +1531,9 @@
     var sampleGrid = document.getElementById('calc-sample-grid');
     var countFetchToken = 0; // guards against an older, slower request overwriting a newer one
     var PLACEHOLDER_IMG = "{{ url_for('static', filename='img/placeholder.jpg') }}";
+    // Words and paths for this page's language (see HomeText.js()).
+    var L10N = {{ L.js() | tojson }};
+    function tx(key){ return L10N.text[key] || key; }
 
     function formatEGP(n){
       return Math.round(n).toLocaleString('en-US');
@@ -1488,18 +1557,18 @@
       }
       sampleGrid.innerHTML = units.map(function(u){
         var facts = [];
-        if (u.bedrooms) facts.push('<span>' + u.bedrooms + ' Bed</span>');
-        if (u.bathrooms) facts.push('<span>' + u.bathrooms + ' Bath</span>');
+        if (u.bedrooms) facts.push('<span>' + u.bedrooms + ' ' + tx('Bed') + '</span>');
+        if (u.bathrooms) facts.push('<span>' + u.bathrooms + ' ' + tx('Bath') + '</span>');
         if (u.area_sqm) facts.push('<span>' + Math.round(u.area_sqm) + ' m²</span>');
-        var price = u.price ? formatEGP(u.price) + ' EGP' : 'On request';
-        // Same path Flask's url_for('compound_detail', slug=...) produces.
-        var href = '/compound/' + encodeURIComponent(u.compound_slug);
+        var price = u.price ? formatEGP(u.price) + ' ' + tx('EGP') : tx('On request');
+        // Same path Flask's url_for('compound_detail_ar' if L.ar else 'compound_detail', slug=...) produces.
+        var href = L10N.compound_base + encodeURIComponent(u.compound_slug);
         return (
           '<a class="mv-unit-card" href="' + href + '">' +
             '<img class="mv-unit-card__thumb" src="' + escapeHtml(u.image_url || PLACEHOLDER_IMG) + '" alt="' + escapeHtml(u.unit_type || u.compound_name) + '" loading="lazy">' +
             '<div class="mv-unit-card__body">' +
-              '<p class="mv-unit-card__compound">' + escapeHtml(u.compound_name) + '</p>' +
-              '<p class="mv-unit-card__type">' + escapeHtml(u.unit_type || 'Unit') + '</p>' +
+              '<p class="mv-unit-card__compound">' + escapeHtml((L10N.ar && u.compound_name_ar) || u.compound_name) + '</p>' +
+              '<p class="mv-unit-card__type">' + escapeHtml((L10N.ar && u.unit_type_ar) || u.unit_type || tx('Unit')) + '</p>' +
               '<p class="mv-unit-card__facts">' + facts.join('') + '</p>' +
               '<p class="mv-unit-card__price">' + price + '</p>' +
             '</div>' +
@@ -1564,7 +1633,7 @@
           }
           if (suggestOut) {
             if (!area && data.suggested_areas && data.suggested_areas.length){
-              suggestOut.innerHTML = 'Areas within your budget: <span class="mv-calc-suggest__areas">' + data.suggested_areas.join(', ') + '</span>';
+              suggestOut.innerHTML = escapeHtml(tx('Areas within your budget: ')) + '<span class="mv-calc-suggest__areas">' + ((L10N.ar && data.suggested_areas_ar) || data.suggested_areas).map(escapeHtml).join(L10N.ar ? '، ' : ', ') + '</span>';
               suggestOut.style.display = 'block';
             } else {
               suggestOut.style.display = 'none';
@@ -1603,7 +1672,7 @@
       var delivery = deliverySelect ? deliverySelect.value : '';
 
       downpaymentDisplay.value = formatEGP(downPayment);
-      if (periodLabelOut) periodLabelOut.textContent = cadence === 'quarterly' ? 'quarter' : 'month';
+      if (periodLabelOut) periodLabelOut.textContent = cadence === 'quarterly' ? tx('quarter') : tx('month');
       debouncedFetch(downPayment, installment, cadence, duration, area, unitType, delivery);
     }
 
