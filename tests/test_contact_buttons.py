@@ -87,6 +87,9 @@ for path in ("/", "/about", "/compounds", "/compound/no-numbers"):
     body = c.get(path).get_data(as_text=True)
     check(f"{path} has the floating WhatsApp button on the site number",
           re.search(r'<a href="https://wa\.me/201038899696\?text=[^"]+"[^>]*\n?\s*class="wa-float"', body) is not None)
+    check(f"{path} has the Call us half, dialling the site number",
+          re.search(r'<a href="tel:\+201038899696" class="wa-call"', body) is not None)
+    check(f"{path} carries both halves in one bar", body.count('class="wa-contact"') == 1)
 home = c.get("/").get_data(as_text=True)
 check("with no project in mind the message asks for a consultation",
       "wa.me/201038899696?text=Hello%20Meleven%2C%20I%27d%20like%20a%20property%20consultation." in home)
@@ -106,6 +109,37 @@ check("the header carries one Arabic switch, outside the menu so phones show it"
 arabic = c.get("/ar").get_data(as_text=True)
 check("on an Arabic page the switch says English", '>English</a>' in arabic and '>عربي</a>' not in arabic)
 check("their floating button is Arabic", ">واتساب</span>" in arabic and "%D8%A7%D8%B3%D8%AA%D8%B4%D8%A7%D8%B1%D8%A9" in arabic)
+check("and so is the Call us half", ">اتصل بنا</span>" in arabic)
 check("a broken photo falls back to the placeholder", "img.dataset.fallback" in home)
+
+# ---- the contact bar's two shapes -------------------------------------------
+# Which half shows, and where the bar sits, is decided entirely in CSS, so
+# that is where it has to be pinned. The overlap guard is the one that matters:
+# the bar and the chat bubble are both fixed to the bottom, and nothing in the
+# markup stops the bubble landing on top of the bar.
+css = c.get("/static/css/style.css").get_data(as_text=True)
+phone_bar = css.partition("@media (max-width: 820px) {")[2].partition("\n}")[0]
+check("the phone bar was found in the stylesheet", "wa-contact" in phone_bar, phone_bar[:120])
+check("on a wide screen it is one small disc, no bigger than the chat bubble",
+      re.search(r"\.wa-float \{[^}]*width: 46px; height: 46px", css) is not None)
+check("and the call half is not offered there, where tapping a number does nothing",
+      re.search(r"\.wa-call \{ display: none; \}", css) is not None)
+check("on a phone the bar is pinned across the bottom",
+      re.search(r"\.wa-contact \{\s*bottom: 0; left: 0; right: 0; display: flex;", phone_bar) is not None)
+check("and splits into two equal halves",
+      "flex: 1 1 50%" in phone_bar and ".wa-float, .wa-call {" in phone_bar)
+check("the labels come back on the bar, hidden only on the disc",
+      ".wa-float__label, .wa-call__label {" in phone_bar and "position: static" in phone_bar
+      and re.search(r"\.wa-float__label \{ position: absolute", css) is not None)
+check("the page ends above the bar instead of behind it",
+      re.search(r"body \{ padding-bottom: calc\(52px", phone_bar) is not None)
+check("the chat bubble is lifted clear of the bar, not sitting on it",
+      re.search(r"\.chat-widget-bubble \{ bottom: calc\(64px", phone_bar) is not None
+      and re.search(r"\.chat-widget-panel \{ bottom: calc\(134px", phone_bar) is not None)
+# A narrower query later in the file would otherwise put the bubble back down
+# on top of the bar; the lift has to be the last word on it.
+check("and nothing after it puts the bubble back over the bar",
+      css.rindex(".chat-widget-bubble { bottom: calc(64px")
+      > css.rindex("@media (max-width: 420px)"))
 
 raise SystemExit(finish("contact_buttons"))
