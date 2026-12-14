@@ -58,6 +58,20 @@ class Config:
     # a megabyte in total.
     IMAGE_MAX_WIDTH = int(os.environ.get("IMAGE_MAX_WIDTH", "1600"))
     IMAGE_JPEG_QUALITY = int(os.environ.get("IMAGE_JPEG_QUALITY", "80"))
+
+    # ---- Copying outside photos onto our own disk (/admin/images) ----
+    # Only these hosts are ever fetched from. They are the image servers the
+    # compound data was collected from; the list exists so that a URL typed
+    # into the database can never make the server fetch from anywhere else.
+    IMAGE_IMPORT_HOSTS = [h.strip().lower() for h in os.environ.get(
+        "IMAGE_IMPORT_HOSTS",
+        "prod-images.nawy.com,prod-images.cooingestate.com").split(",") if h.strip()]
+    IMAGE_IMPORT_BATCH = int(os.environ.get("IMAGE_IMPORT_BATCH", "15"))
+    IMAGE_IMPORT_MAX_BYTES = int(os.environ.get("IMAGE_IMPORT_MAX_BYTES", str(15 * 1024 * 1024)))
+    IMAGE_IMPORT_TIMEOUT = int(os.environ.get("IMAGE_IMPORT_TIMEOUT", "12"))
+    # Stop copying when the upload disk has less than this free, in MB.
+    IMAGE_IMPORT_MIN_FREE_MB = int(os.environ.get("IMAGE_IMPORT_MIN_FREE_MB", "200"))
+    COMPOUNDS_PER_PAGE = int(os.environ.get("COMPOUNDS_PER_PAGE", "24"))
     # 40 MP is above any phone camera and far below Pillow's own 89 MP
     # default. The limit exists for decompression bombs: a 100 KB PNG can
     # describe a 2 GB bitmap, and the cost is paid on decode, not on upload.

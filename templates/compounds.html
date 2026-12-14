@@ -363,12 +363,23 @@
                 </div>
                 {% endif %}
                 {% if compounds %}
-                <p class="browse-count">{{ compounds|length }} propert{{ 'y' if compounds|length == 1 else 'ies' }} found</p>
+                <p class="browse-count">{{ total }} propert{{ 'y' if total == 1 else 'ies' }} found{% if pages > 1 %} · page {{ page }} of {{ pages }}{% endif %}</p>
                 <div class="card-grid">
                     {% for c in compounds %}
                         {% include "_compound_card.html" %}
                     {% endfor %}
                 </div>
+                {% if pages > 1 %}
+                <nav class="pager" aria-label="Pages of results">
+                    {% if page > 1 %}<a class="pager__step" href="{{ page_url(page - 1) }}" rel="prev">← Previous</a>{% endif %}
+                    {% for number in pager %}
+                        {% if number is none %}<span class="pager__gap" aria-hidden="true">…</span>
+                        {% elif number == page %}<span class="pager__page is-current" aria-current="page">{{ number }}</span>
+                        {% else %}<a class="pager__page" href="{{ page_url(number) }}">{{ number }}</a>{% endif %}
+                    {% endfor %}
+                    {% if page < pages %}<a class="pager__step" href="{{ page_url(page + 1) }}" rel="next">Next →</a>{% endif %}
+                </nav>
+                {% endif %}
                 {% else %}
                 <p class="empty-state">No properties found. Try adjusting your filters.</p>
                 {% endif %}

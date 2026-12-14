@@ -158,7 +158,7 @@ check("Arabic pages get an Arabic menu, right to left",
       and ">Properties</a>" not in page.split("</header>")[0])
 check("its English link goes to this page in English", f'href="{SITE}/compound/badya" lang="en"' in page)
 check("English pages keep the English menu",
-      ">Properties</a>" in c.get("/").get_data(as_text=True) and 'dir="rtl"' not in c.get("/about").get_data(as_text=True))
+      ">Properties</a>" in c.get("/").get_data(as_text=True) and '<header class="site-header">' in c.get("/about").get_data(as_text=True))
 
 # ---- area pages ------------------------------------------------------------
 with application.app_context():

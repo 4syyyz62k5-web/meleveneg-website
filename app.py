@@ -550,6 +550,57 @@ def process_image(raw, upload_folder):
             img.close()
 
 
+def is_importable_image_url(url):
+    """True for an http(s) address on one of the allowed image hosts."""
+    from urllib.parse import urlsplit
+    try:
+        parts = urlsplit((url or "").strip())
+    except ValueError:
+        return False
+    return (parts.scheme in ("http", "https")
+            and (parts.hostname or "").lower() in current_app.config["IMAGE_IMPORT_HOSTS"])
+
+
+def fetch_remote_image(url):
+    """Downloads one outside photo. Returns (bytes, error).
+
+    Deliberately narrow, because this makes the server fetch an address that
+    came out of the database: the host must be on the allow list, redirects
+    are refused (a redirect could point anywhere, including inside our own
+    network), the read stops at IMAGE_IMPORT_MAX_BYTES, and there is a
+    timeout so one dead server cannot hold a worker.
+    """
+    import urllib.error
+    import urllib.request
+
+    if not is_importable_image_url(url):
+        return None, "not an allowed image host"
+    cfg = current_app.config
+
+    class NoRedirect(urllib.request.HTTPRedirectHandler):
+        def redirect_request(self, *args, **kwargs):
+            return None
+
+    opener = urllib.request.build_opener(NoRedirect)
+    request_ = urllib.request.Request(url, headers={
+        "User-Agent": "Mozilla/5.0 (compatible; MelevenImageCopy/1.0)",
+        "Accept": "image/*",
+    })
+    limit = cfg["IMAGE_IMPORT_MAX_BYTES"]
+    try:
+        with opener.open(request_, timeout=cfg["IMAGE_IMPORT_TIMEOUT"]) as response:
+            raw = response.read(limit + 1)
+    except urllib.error.HTTPError as e:
+        return None, f"HTTP {e.code}"
+    except Exception as e:
+        return None, type(e).__name__
+    if len(raw) > limit:
+        return None, "larger than the size limit"
+    if not raw:
+        return None, "empty response"
+    return raw, None
+
+
 def save_uploaded_images(files, upload_folder, max_count):
     """Validates and stores a list of uploads. Returns (filenames, error).
 
@@ -1046,11 +1097,15 @@ def create_app():
         if not digits or _retired(digits):
             digits = re.sub(r"\D", "", app.config["SITE_WHATSAPP"])
         link = f"https://wa.me/{digits}"
+        from urllib.parse import quote
         if about:
-            from urllib.parse import quote
-            text = (f"مرحبًا ميليفين، مهتم بمشروع {about}." if lang == "ar"
+            text = (f"مرحبًا ميليفين، مهتم بـ {about}." if lang == "ar"
                     else f"Hello Meleven, I'm interested in {about}.")
-            link += "?text=" + quote(text)
+        else:
+            # No particular project (the home page, the floating button).
+            text = ("مرحبًا ميليفين، محتاج استشارة عقارية." if lang == "ar"
+                    else "Hello Meleven, I'd like a property consultation.")
+        link += "?text=" + quote(text)
         return link
 
     def phone_link(number=None):
@@ -2168,6 +2223,34 @@ def create_app():
 
         all_compounds = query.order_by(Compound.name.asc()).all()
 
+        # One screenful at a time. The whole list on one page had grown to
+        # 1.2 MB of HTML and two seconds on a phone.
+        per_page = app.config["COMPOUNDS_PER_PAGE"]
+        total = len(all_compounds)
+        pages = max(1, -(-total // per_page))
+        try:
+            page = int(request.args.get("page", "1"))
+        except ValueError:
+            page = 1
+        page = min(max(page, 1), pages)
+        page_compounds = all_compounds[(page - 1) * per_page: page * per_page]
+
+        def page_url(number):
+            args = request.args.to_dict(flat=False)
+            args.pop("page", None)
+            if number > 1:
+                args["page"] = [str(number)]
+            return url_for("compounds", **args)
+
+        # Page numbers to show: first, last, and two either side of this one.
+        wanted = sorted({1, pages, *range(max(1, page - 2), min(pages, page + 2) + 1)})
+        pager, previous = [], 0
+        for number in wanted:
+            if number - previous > 1:
+                pager.append(None)          # a gap, drawn as an ellipsis
+            pager.append(number)
+            previous = number
+
         # Options for the filter sidebar
         areas = sorted({row[0] for row in db.session.query(Compound.area).distinct() if row[0]})
         developers = sorted({row[0] for row in db.session.query(Compound.developer).distinct() if row[0]})
@@ -2206,12 +2289,13 @@ def create_app():
 
         return render_template(
             "compounds.html",
+            total=total, page=page, pages=pages, pager=pager, page_url=page_url,
             # Only the unfiltered list has an Arabic twin (/ar/compounds).
             alternates=([] if request.query_string else [
                 ("en", app.config["SITE_URL"].rstrip("/") + url_for("compounds")),
                 ("ar", app.config["SITE_URL"].rstrip("/") + url_for("compounds_ar")),
                 ("x-default", app.config["SITE_URL"].rstrip("/") + url_for("compounds"))]),
-            compounds=all_compounds,
+            compounds=page_compounds,
             areas=areas,
             developers=developers,
             delivery_years=delivery_years,
@@ -3815,6 +3899,97 @@ def create_app():
             "lookalikes": lookalikes,
             "max_bedrooms": CLEANUP_MAX_BEDROOMS,
         }
+
+    # ---------- Copy outside photos onto our own disk ----------
+    # Most compound and unit photos were still being loaded straight from the
+    # servers the data was collected from. If those addresses change, every
+    # photo on the site breaks at once (three already had). This copies them
+    # to the upload disk, a batch per request, and repoints the rows.
+
+    def _external_image_rows(scope):
+        """{url: [(row, attribute), ...]} for outside photos in this scope."""
+        sources = {"covers": [(Compound, "cover_image_url")],
+                   "units": [(Unit, "image_url")]}[scope]
+        found = {}
+        for model, attribute in sources:
+            column = getattr(model, attribute)
+            for row in model.query.filter(column.like("http%")).all():
+                url = (getattr(row, attribute) or "").strip()
+                if is_importable_image_url(url):
+                    found.setdefault(url, []).append((row, attribute))
+        return found
+
+    def _image_status():
+        import shutil
+        folder = app.config["UPLOAD_FOLDER"]
+        try:
+            os.makedirs(folder, exist_ok=True)
+            free_mb = shutil.disk_usage(folder).free // (1024 * 1024)
+        except OSError:
+            free_mb = None
+        status = {"free_mb": free_mb, "scopes": {}}
+        for scope in ("covers", "units"):
+            rows = _external_image_rows(scope)
+            status["scopes"][scope] = {"photos": len(rows),
+                                       "rows": sum(len(v) for v in rows.values())}
+        return status
+
+    @app.route("/admin/images", methods=["GET", "POST"])
+    @login_required
+    def admin_images():
+        wants_json = request.args.get("format") == "json"
+        if request.method == "GET":
+            status = _image_status()
+            if wants_json:
+                return jsonify(status)
+            return render_template("admin/images.html", status=status,
+                                   batch=app.config["IMAGE_IMPORT_BATCH"],
+                                   hosts=app.config["IMAGE_IMPORT_HOSTS"],
+                                   failed=session.get("image_copy_failed", []))
+
+        scope = request.form.get("scope", "covers")
+        if scope not in ("covers", "units"):
+            abort(400)
+        # Addresses that already failed in this sitting are skipped, so a dead
+        # photo is not retried on every press.
+        failed = list(session.get("image_copy_failed", []))
+        pending = [url for url in sorted(_external_image_rows(scope)) if url not in failed]
+        rows_by_url = _external_image_rows(scope)
+        result = {"scope": scope, "copied": 0, "rows_updated": 0, "failed": [], "stopped": ""}
+
+        for url in pending[: app.config["IMAGE_IMPORT_BATCH"]]:
+            free = _image_status()["free_mb"]
+            if free is not None and free < app.config["IMAGE_IMPORT_MIN_FREE_MB"]:
+                result["stopped"] = f"only {free} MB free on the upload disk"
+                break
+            raw, error = fetch_remote_image(url)
+            name = None
+            if not error:
+                name, error = process_image(raw, app.config["UPLOAD_FOLDER"])
+            if error or not name:
+                failed.append(url)
+                result["failed"].append({"url": url, "reason": error or "unknown"})
+                continue
+            # Every row that showed this photo now points at our copy, in one
+            # commit per photo: a crash mid-batch keeps what was finished.
+            for row, attribute in rows_by_url[url]:
+                setattr(row, attribute, f"/uploads/{name}")
+                result["rows_updated"] += 1
+            db.session.commit()
+            result["copied"] += 1
+
+        session["image_copy_failed"] = failed[-300:]
+        result["remaining"] = len([u for u in _external_image_rows(scope) if u not in failed])
+        if wants_json:
+            return jsonify(result)
+        message = (f"Copied {result['copied']} photo(s), updated {result['rows_updated']} row(s). "
+                   f"{result['remaining']} left in {scope}.")
+        if result["failed"]:
+            message += f" {len(result['failed'])} could not be fetched (listed below)."
+        if result["stopped"]:
+            message += f" Stopped: {result['stopped']}."
+        flash(message, "error" if result["stopped"] else "success")
+        return redirect(url_for("admin_images"))
 
     @app.route("/admin/cleanup", methods=["GET", "POST"])
     @login_required

@@ -1,0 +1,52 @@
+{% extends "admin/base.html" %}
+{% block title %}Photos — Meleven Admin{% endblock %}
+{% block content %}
+<div class="admin-container">
+    <div class="admin-page-header">
+        <h1>Copy outside photos to our own disk</h1>
+        <a href="{{ url_for('admin_dashboard') }}" class="admin-cancel-link">← Back to Compounds</a>
+    </div>
+
+    <p class="empty-state">
+        These photos are still loaded from other companies' servers ({{ hosts | join(", ") }}).
+        If those addresses change, the photos break. Each press copies up to {{ batch }} photos
+        to this site and repoints every compound or unit that used them. Nothing is deleted,
+        and photos you uploaded yourself are never touched.
+    </p>
+
+    <table class="admin-table">
+        <thead><tr><th>What</th><th>Outside photos left</th><th>Rows using them</th><th></th></tr></thead>
+        <tbody>
+            {% for scope, label in (("covers", "Compound cover photos"), ("units", "Unit photos")) %}
+            <tr>
+                <td>{{ label }}</td>
+                <td>{{ status.scopes[scope].photos }}</td>
+                <td>{{ status.scopes[scope].rows }}</td>
+                <td>
+                    {% if status.scopes[scope].photos %}
+                    <form method="post" action="{{ url_for('admin_images') }}">
+                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                        <input type="hidden" name="scope" value="{{ scope }}">
+                        <button type="submit" class="btn-primary">Copy next {{ batch }}</button>
+                    </form>
+                    {% else %}Done{% endif %}
+                </td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+
+    <p class="empty-state">
+        Free space on the upload disk: <strong>{{ status.free_mb if status.free_mb is not none else "unknown" }} MB</strong>.
+        Copying stops by itself when little space is left.
+    </p>
+
+    {% if failed %}
+    <h2 class="admin-subheading">Could not be fetched ({{ failed | length }})</h2>
+    <p class="empty-state">Usually the photo no longer exists at the source. These rows show the placeholder on the site; upload a new photo for them when you can.</p>
+    <ul>
+        {% for url in failed %}<li style="word-break: break-all;">{{ url }}</li>{% endfor %}
+    </ul>
+    {% endif %}
+</div>
+{% endblock %}

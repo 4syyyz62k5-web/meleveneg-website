@@ -87,6 +87,16 @@ home_cards = re.findall(r'<a class="mv-launch-card" href="/compound/([^"]+)"', h
 check("homepage row carries the newest launches", home_cards[:6] == tiles[:6], str(home_cards[:6]))
 check("the site navigation links to the launches page", 'href="/new-launches"' in home and ">New Launches</a>" in home)
 
+# The budget calculator sits above the launches row: a visitor who does not
+# know what they can afford is asked that first. Compared against the row's own
+# <h2>, not the ">New Launches</a>" nav link, which is in the header and so
+# precedes every section whatever the order below it.
+budget_h2 = home.find("Find Properties Within Your Budget</h2>")
+launches_h2 = home.find('<h2 class="mv-title">New Launches</h2>')
+check("the budget section comes before the New Launches row on the home page",
+      budget_h2 != -1 and launches_h2 != -1 and budget_h2 < launches_h2,
+      f"budget at {budget_h2}, launches at {launches_h2}")
+
 sitemap = c.get("/sitemap.xml").get_data(as_text=True)
 check("the launches page is in the sitemap", "<loc>https://meleveneg.com/new-launches</loc>" in sitemap)
 
