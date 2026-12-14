@@ -298,6 +298,41 @@
   }
 </style>
 {% block extra_head %}{% endblock %}
+{% if analytics_enabled %}
+<!-- Meta Pixel Code -->
+<script>
+!function(f,b,e,v,n,t,s)
+{if(f.fbq)return;n=f.fbq=function(){n.callMethod?
+n.callMethod.apply(n,arguments):n.queue.push(arguments)};
+if(!f._fbq)f._fbq=n;n.push=n;n.loaded=!0;n.version='2.0';
+n.queue=[];t=b.createElement(e);t.async=!0;
+t.src=v;s=b.getElementsByTagName(e)[0];
+s.parentNode.insertBefore(t,s)}(window, document,'script',
+'https://connect.facebook.net/en_US/fbevents.js');
+(function () {
+  // Same opt-out as the Google tag above. There is no fbq equivalent of
+  // ga-disable, so the pixel is simply never initialised and nothing is sent.
+  try { if (localStorage.getItem('mv_no_analytics') === '1') return; } catch (e) {}
+  fbq('init', '1546243441907512');
+  fbq('track', 'PageView');
+  // Page scripts fire their own events off this, not off `typeof fbq`: the
+  // loader above defines fbq even for a browser that opted out one line up,
+  // and an uninitialised fbq drops whatever it is handed.
+  window.mvPixelReady = true;
+  {% if ga_lead %}
+  // An enquiry was saved on the previous request -- the same one-shot signal
+  // generate_lead uses. A lead form posts and redirects, so the event cannot
+  // be fired from the form itself; the server forgets the flag as soon as this
+  // page is rendered, so a reload cannot repeat it.
+  fbq('track', 'Lead', {{ ga_lead | tojson }});
+  {% endif %}
+})();
+</script>
+<noscript><img height="1" width="1" style="display:none"
+src="https://www.facebook.com/tr?id=1546243441907512&ev=PageView&noscript=1"
+/></noscript>
+<!-- End Meta Pixel Code -->
+{% endif %}
 </head>
 <body>
 <a href="#main-content" class="skip-link">Skip to main content</a>

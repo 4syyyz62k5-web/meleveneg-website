@@ -1551,8 +1551,25 @@
             }
           }
           renderSampleUnits(data.sample_units);
+          notePixelCalculatorUse();
         })
         .catch(function(){ /* leave the last known figures on screen if the request fails */ });
+    }
+
+    // Sent when the visitor has actually seen matching properties come back,
+    // so it hangs here rather than on the slider: the superseded-token check
+    // above has already returned for every request a newer one overtook, the
+    // 250ms debounce collapses a drag into one fetch, and the flag caps it at
+    // one event per page view however long they play with the panel. It
+    // measures interest in the calculator, not enquiries -- the panel never
+    // posts and saves no Lead, so it is deliberately not a Lead event.
+    var pixelUseSent = false;
+    function notePixelCalculatorUse(){
+      // window.mvPixelReady, not `typeof fbq`: the loader defines fbq even for
+      // an admin or an opted-out browser, and an uninitialised fbq drops this.
+      if (pixelUseSent || !window.mvPixelReady) return;
+      pixelUseSent = true;
+      {% if analytics_enabled %}fbq('trackCustom', 'BudgetCalculatorUsed');{% endif %}
     }
 
     var debouncedFetch = debounce(fetchLiveResults, 250);
