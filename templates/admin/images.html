@@ -20,10 +20,10 @@
             {% for scope, label in (("covers", "Compound cover photos"), ("units", "Unit photos")) %}
             <tr>
                 <td>{{ label }}</td>
-                <td>{{ status.scopes[scope].photos }}</td>
+                <td>{{ status.scopes[scope].waiting }}{% if status.scopes[scope].photos != status.scopes[scope].waiting %} <small>(+{{ status.scopes[scope].photos - status.scopes[scope].waiting }} that failed)</small>{% endif %}</td>
                 <td>{{ status.scopes[scope].rows }}</td>
                 <td>
-                    {% if status.scopes[scope].photos %}
+                    {% if status.scopes[scope].waiting %}
                     <form method="post" action="{{ url_for('admin_images') }}">
                         <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                         <input type="hidden" name="scope" value="{{ scope }}">
@@ -42,10 +42,15 @@
     </p>
 
     {% if failed %}
-    <h2 class="admin-subheading">Could not be fetched ({{ failed | length }})</h2>
-    <p class="empty-state">Usually the photo no longer exists at the source. These rows show the placeholder on the site; upload a new photo for them when you can.</p>
+    <h2 class="admin-subheading">Could not be copied ({{ failed | length }})</h2>
+    <p class="empty-state">Usually the photo no longer exists at the source, or the source refuses the request. These rows show the placeholder on the site; upload a new photo for them when you can.</p>
+    <form method="post" action="{{ url_for('admin_images') }}" style="margin-bottom: 12px;">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <input type="hidden" name="action" value="retry_failed">
+        <button type="submit" class="admin-cancel-link">Try these again</button>
+    </form>
     <ul>
-        {% for url in failed %}<li style="word-break: break-all;">{{ url }}</li>{% endfor %}
+        {% for url, reason in failed.items() %}<li style="word-break: break-all;">{{ url }} <small>— {{ reason }}</small></li>{% endfor %}
     </ul>
     {% endif %}
 </div>

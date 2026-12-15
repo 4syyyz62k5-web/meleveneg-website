@@ -63,8 +63,8 @@ page = c.get("/admin/images").get_data(as_text=True)
 check("the page loads for the admin", "Copy outside photos" in page)
 status = c.get("/admin/images?format=json").get_json()
 check("it counts distinct outside cover photos on allowed hosts only",
-      status["scopes"]["covers"] == {"photos": 3, "rows": 4}, str(status["scopes"]))
-check("and unit photos separately", status["scopes"]["units"] == {"photos": 1, "rows": 1})
+      status["scopes"]["covers"] == {"photos": 3, "rows": 4, "waiting": 3}, str(status["scopes"]))
+check("and unit photos separately", status["scopes"]["units"] == {"photos": 1, "rows": 1, "waiting": 1})
 
 token, _ = fields(c, "/admin/images")
 result = c.post("/admin/images?format=json", data={"csrf_token": token, "scope": "covers"}).get_json()
@@ -101,6 +101,63 @@ check("unit photos copy on their own press", result["copied"] == 1 and result["r
 token, _ = fields(c, "/admin/images")
 check("an unknown scope is refused",
       c.post("/admin/images", data={"csrf_token": token, "scope": "everything"}).status_code == 400)
+
+# ---- memory safety and the remembered failures ------------------------------
+check("the batch is small enough for the 512 MB instance", application.config["IMAGE_IMPORT_BATCH"] <= 5)
+failed_file = os.path.join(application.config["UPLOAD_FOLDER"], ".image-copy-failed.json")
+check("failures are remembered in a file on the upload disk, not in the cookie",
+      os.path.exists(failed_file) and DEAD in open(failed_file).read())
+other = application.test_client()
+login(other)
+fetched.clear()
+token, _ = fields(other, "/admin/images")
+other.post("/admin/images?format=json", data={"csrf_token": token, "scope": "covers"})
+check("so a different login skips them too", DEAD not in fetched, str(fetched))
+check("the status counts them apart from the ones still waiting",
+      other.get("/admin/images?format=json").get_json()["scopes"]["covers"] == {"photos": 1, "rows": 1, "waiting": 0})
+
+with application.app_context():
+    huge = Compound(name="Huge", slug="huge", cover_image_url="https://prod-images.nawy.com/huge/high.webp", is_published=False)
+    crash = Compound(name="Crash", slug="crash", cover_image_url="https://prod-images.nawy.com/crash/high.webp", is_published=False)
+    db.session.add_all([huge, crash])
+    db.session.commit()
+
+
+class WorkerDied(BaseException):
+    pass
+
+
+def harsh_fetch(url):
+    if "/huge/" in url:
+        return picture(6000, 5000), None          # 30 megapixels
+    if "/crash/" in url:
+        raise WorkerDied()                         # stands in for the process being killed
+    return fake_fetch(url)
+
+
+appmod.fetch_remote_image = harsh_fetch
+token, _ = fields(other, "/admin/images")
+try:
+    other.post("/admin/images?format=json", data={"csrf_token": token, "scope": "covers"})
+except WorkerDied:
+    pass
+remembered = open(failed_file).read()
+check("a photo that kills the worker is already written down when it does",
+      "/crash/" in remembered and "did not finish" in remembered)
+token, _ = fields(other, "/admin/images")
+result = other.post("/admin/images?format=json", data={"csrf_token": token, "scope": "covers"}).get_json()
+check("so the next press goes past it instead of dying on it again",
+      result is not None and not any("/crash/" in f["url"] for f in result["failed"]), str(result))
+check("a photo with too many pixels is refused before it is decoded",
+      any("/huge/" in f["url"] and "pixels" in f["reason"] for f in result["failed"]), str(result))
+with application.app_context():
+    check("and its row is left as it was",
+          Compound.query.filter_by(slug="huge").first().cover_image_url.endswith("/huge/high.webp"))
+token, _ = fields(other, "/admin/images")
+other.post("/admin/images", data={"csrf_token": token, "action": "retry_failed"})
+check("'try these again' empties the failed list",
+      other.get("/admin/images?format=json").get_json()["failed"] == 0)
+check("the page shows why each one failed", "Could not be copied" not in other.get("/admin/images").get_data(as_text=True))
 
 appmod.fetch_remote_image = real_fetch
 with application.app_context(), application.test_request_context("/"):

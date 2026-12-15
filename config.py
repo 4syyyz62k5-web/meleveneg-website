@@ -66,8 +66,15 @@ class Config:
     IMAGE_IMPORT_HOSTS = [h.strip().lower() for h in os.environ.get(
         "IMAGE_IMPORT_HOSTS",
         "prod-images.nawy.com,prod-images.cooingestate.com").split(",") if h.strip()]
-    IMAGE_IMPORT_BATCH = int(os.environ.get("IMAGE_IMPORT_BATCH", "15"))
-    IMAGE_IMPORT_MAX_BYTES = int(os.environ.get("IMAGE_IMPORT_MAX_BYTES", str(15 * 1024 * 1024)))
+    # Small on purpose: the first version did 15 a request and a worker on the
+    # 512 MB instance died part-way through a batch, taking the site down with
+    # it for a minute each time. Three photos a request finishes in seconds.
+    IMAGE_IMPORT_BATCH = int(os.environ.get("IMAGE_IMPORT_BATCH", "3"))
+    IMAGE_IMPORT_MAX_BYTES = int(os.environ.get("IMAGE_IMPORT_MAX_BYTES", str(8 * 1024 * 1024)))
+    # A photo is refused before it is decoded if it has more pixels than this.
+    # Decoding is what costs memory: a 100-megapixel image is 300 MB as a
+    # bitmap however small its file is.
+    IMAGE_IMPORT_MAX_PIXELS = int(os.environ.get("IMAGE_IMPORT_MAX_PIXELS", str(24 * 1000 * 1000)))
     IMAGE_IMPORT_TIMEOUT = int(os.environ.get("IMAGE_IMPORT_TIMEOUT", "12"))
     # Stop copying when the upload disk has less than this free, in MB.
     IMAGE_IMPORT_MIN_FREE_MB = int(os.environ.get("IMAGE_IMPORT_MIN_FREE_MB", "200"))

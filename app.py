@@ -3911,37 +3911,77 @@ def create_app():
     # photo on the site breaks at once (three already had). This copies them
     # to the upload disk, a batch per request, and repoints the rows.
 
-    def _external_image_rows(scope):
-        """{url: [(row, attribute), ...]} for outside photos in this scope."""
-        sources = {"covers": [(Compound, "cover_image_url")],
-                   "units": [(Unit, "image_url")]}[scope]
-        found = {}
-        for model, attribute in sources:
-            column = getattr(model, attribute)
-            for row in model.query.filter(column.like("http%")).all():
-                url = (getattr(row, attribute) or "").strip()
-                if is_importable_image_url(url):
-                    found.setdefault(url, []).append((row, attribute))
-        return found
+    IMAGE_SCOPES = {"covers": (Compound, "cover_image_url"), "units": (Unit, "image_url")}
 
-    def _image_status():
+    def _external_image_urls(scope):
+        """{url: number of rows using it} for outside photos in this scope.
+
+        Only the address column is read. Loading whole rows here, once per
+        photo, is part of what exhausted the worker's memory the first time.
+        """
+        model, attribute = IMAGE_SCOPES[scope]
+        column = getattr(model, attribute)
+        counts = {}
+        for (url,) in db.session.query(column).filter(column.like("http%")).all():
+            url = (url or "").strip()
+            if is_importable_image_url(url):
+                counts[url] = counts.get(url, 0) + 1
+        return counts
+
+    def _image_free_mb():
         import shutil
         folder = app.config["UPLOAD_FOLDER"]
         try:
             os.makedirs(folder, exist_ok=True)
-            free_mb = shutil.disk_usage(folder).free // (1024 * 1024)
+            return shutil.disk_usage(folder).free // (1024 * 1024)
         except OSError:
-            free_mb = None
-        status = {"free_mb": free_mb, "scopes": {}}
-        for scope in ("covers", "units"):
-            rows = _external_image_rows(scope)
-            status["scopes"][scope] = {"photos": len(rows),
-                                       "rows": sum(len(v) for v in rows.values())}
+            return None
+
+    # Addresses that could not be fetched are remembered in a small file on
+    # the upload disk, so they are skipped on later presses, by any worker and
+    # after a restart. (The login cookie cannot hold a list this long.)
+    def _image_failed_path():
+        return os.path.join(app.config["UPLOAD_FOLDER"], ".image-copy-failed.json")
+
+    def _image_failed_load():
+        try:
+            with open(_image_failed_path(), encoding="utf-8") as handle:
+                data = json.load(handle)
+            return data if isinstance(data, dict) else {}
+        except (OSError, ValueError):
+            return {}
+
+    def _image_failed_save(failed):
+        try:
+            os.makedirs(app.config["UPLOAD_FOLDER"], exist_ok=True)
+            with open(_image_failed_path(), "w", encoding="utf-8") as handle:
+                json.dump(failed, handle)
+        except OSError:
+            pass
+
+    def _image_too_large(raw):
+        """True when the photo has more pixels than we are willing to decode.
+        Image.open only reads the header, so this costs nothing."""
+        try:
+            with Image.open(io.BytesIO(raw)) as probe:
+                return probe.width * probe.height > app.config["IMAGE_IMPORT_MAX_PIXELS"]
+        except Exception:
+            return False            # not an image at all: process_image says so
+
+    def _image_status():
+        failed = _image_failed_load()
+        status = {"free_mb": _image_free_mb(), "failed": len(failed), "scopes": {}}
+        for scope in IMAGE_SCOPES:
+            urls = _external_image_urls(scope)
+            waiting = [u for u in urls if u not in failed]
+            status["scopes"][scope] = {"photos": len(urls), "rows": sum(urls.values()),
+                                       "waiting": len(waiting)}
         return status
 
     @app.route("/admin/images", methods=["GET", "POST"])
     @login_required
     def admin_images():
+        import gc
         wants_json = request.args.get("format") == "json"
         if request.method == "GET":
             status = _image_status()
@@ -3950,41 +3990,60 @@ def create_app():
             return render_template("admin/images.html", status=status,
                                    batch=app.config["IMAGE_IMPORT_BATCH"],
                                    hosts=app.config["IMAGE_IMPORT_HOSTS"],
-                                   failed=session.get("image_copy_failed", []))
+                                   failed=_image_failed_load())
+
+        if request.form.get("action") == "retry_failed":
+            _image_failed_save({})
+            if wants_json:
+                return jsonify({"cleared": True})
+            flash("The failed list was cleared; those photos will be tried again.", "success")
+            return redirect(url_for("admin_images"))
 
         scope = request.form.get("scope", "covers")
-        if scope not in ("covers", "units"):
+        if scope not in IMAGE_SCOPES:
             abort(400)
-        # Addresses that already failed in this sitting are skipped, so a dead
-        # photo is not retried on every press.
-        failed = list(session.get("image_copy_failed", []))
-        pending = [url for url in sorted(_external_image_rows(scope)) if url not in failed]
-        rows_by_url = _external_image_rows(scope)
+        model, attribute = IMAGE_SCOPES[scope]
+        column = getattr(model, attribute)
+        failed = _image_failed_load()
+        pending = [url for url in sorted(_external_image_urls(scope)) if url not in failed]
         result = {"scope": scope, "copied": 0, "rows_updated": 0, "failed": [], "stopped": ""}
 
         for url in pending[: app.config["IMAGE_IMPORT_BATCH"]]:
-            free = _image_status()["free_mb"]
+            free = _image_free_mb()
             if free is not None and free < app.config["IMAGE_IMPORT_MIN_FREE_MB"]:
                 result["stopped"] = f"only {free} MB free on the upload disk"
                 break
+            # Written down as failed BEFORE the work starts and cleared after
+            # it succeeds: if this photo is the one that kills the worker, the
+            # next press skips it instead of dying on it again.
+            failed[url] = "did not finish (the server stopped while copying it)"
+            _image_failed_save(failed)
+
             raw, error = fetch_remote_image(url)
             name = None
+            if not error and _image_too_large(raw):
+                error = "too many pixels to process safely"
             if not error:
                 name, error = process_image(raw, app.config["UPLOAD_FOLDER"])
+            raw = None
+            gc.collect()
             if error or not name:
-                failed.append(url)
-                result["failed"].append({"url": url, "reason": error or "unknown"})
+                failed[url] = error or "unknown"
+                _image_failed_save(failed)
+                result["failed"].append({"url": url, "reason": failed[url]})
                 continue
             # Every row that showed this photo now points at our copy, in one
-            # commit per photo: a crash mid-batch keeps what was finished.
-            for row, attribute in rows_by_url[url]:
-                setattr(row, attribute, f"/uploads/{name}")
-                result["rows_updated"] += 1
+            # statement and one commit per photo.
+            updated = (model.query.filter(column == url)
+                       .update({attribute: f"/uploads/{name}"}, synchronize_session=False))
             db.session.commit()
+            del failed[url]
+            _image_failed_save(failed)
+            result["rows_updated"] += updated
             result["copied"] += 1
 
-        session["image_copy_failed"] = failed[-300:]
-        result["remaining"] = len([u for u in _external_image_rows(scope) if u not in failed])
+        result["remaining"] = len([u for u in _external_image_urls(scope) if u not in failed])
+        result["free_mb"] = _image_free_mb()
         if wants_json:
             return jsonify(result)
         message = (f"Copied {result['copied']} photo(s), updated {result['rows_updated']} row(s). "
