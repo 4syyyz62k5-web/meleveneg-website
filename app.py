@@ -56,6 +56,7 @@ from config import Config
 from models import (db, Compound, Unit, Lead, Developer, Listing, ListingImage,
                     LatestProject, LatestVisit, CirclesOutbox)
 import circles_sync
+import job_runner
 import ar_content
 
 # Pillow's own default is ~89 MP and only warns. Both are wrong here: no phone
@@ -3906,6 +3907,8 @@ def create_app():
             CirclesOutbox.attempts >= app.config["LATEST_SYNC_MAX_ATTEMPTS"]).count()
         return render_template(
             "admin/latest.html", projects=projects, leads=leads,
+            sync_status=job_runner.status(),
+            sync_interval_minutes=job_runner.INTERVAL_SECONDS // 60,
             compounds=Compound.query.order_by(Compound.name.asc()).all(),
             statuses=LATEST_STATUSES, pending=pending, stuck=stuck,
             configured=bool(app.config.get("LATEST_SYNC_SECRET")))
@@ -5333,6 +5336,15 @@ def create_app():
         flash(" ".join(parts), "success")
         return redirect(url_for("admin_listings"))
 
+    @app.before_request
+    def _start_background_sync():
+        # Idempotent and cheap: a flag check after the first call. This is
+        # what starts the thread under gunicorn --preload, where the
+        # create_app() call below runs in the master and the fork leaves the
+        # workers without it.
+        job_runner.start(app)
+
+    job_runner.start(app)
     return app
 
 

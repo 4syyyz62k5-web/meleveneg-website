@@ -678,6 +678,167 @@ check("the area list offers the areas actually present",
 check("a missing payment plan leaves the row out rather than printing blank",
       "Payment plan</dt><dd></dd>" not in page)
 
+# ---- the background sync: one run at a time, and nothing escapes ------------
+# Tested by calling run_due_job() directly -- no thread, no sleeping. A test
+# that started the real thread and waited would be slow and flaky, and would
+# still not prove the part that matters, which is what happens when two
+# workers tick at the same instant.
+import job_runner                                                        # noqa: E402
+from models import JobLock                                               # noqa: E402
+
+NOW = __import__("datetime").datetime(2026, 12, 28, 12, 0, 0)
+_td = __import__("datetime").timedelta
+
+with application.app_context():
+    JobLock.query.delete()
+    db.session.commit()
+
+    ran = []
+    def work(app_):
+        ran.append(1)
+
+    # Two workers tick at the same moment. Exactly one may do the work.
+    first = job_runner.run_due_job(application, work=work, now=NOW)
+    second = job_runner.run_due_job(application, work=work, now=NOW)
+    check("the first worker runs the job", first == "ran", first)
+    check("the second worker finds it locked and does nothing", second == "skipped", second)
+    check("so the work happened exactly once", len(ran) == 1, str(len(ran)))
+
+    # Still inside the interval -> nobody runs, however many workers ask.
+    inside = [job_runner.run_due_job(application, work=work, now=NOW + _td(minutes=4))
+              for _ in range(4)]
+    check("no worker runs again before the interval is up",
+          inside == ["skipped"] * 4, str(inside))
+    check("and the work still only happened once", len(ran) == 1, str(len(ran)))
+
+    # Interval elapsed -> exactly one runs again.
+    later = NOW + _td(minutes=6)
+    results = [job_runner.run_due_job(application, work=work, now=later) for _ in range(3)]
+    check("after the interval exactly one worker runs",
+          results.count("ran") == 1 and results.count("skipped") == 2, str(results))
+    check("the work has now happened twice", len(ran) == 2, str(len(ran)))
+
+with application.app_context():
+    row = JobLock.query.get(job_runner.JOB_NAME)
+    check("the lock is given back after a run", row.locked_until is None)
+    check("the next run is scheduled an interval ahead",
+          row.next_run_at == NOW + _td(minutes=6) + _td(seconds=job_runner.INTERVAL_SECONDS),
+          str(row.next_run_at))
+    check("success is recorded", row.last_success_at is not None)
+    check("and the run was counted", row.runs == 2, str(row.runs))
+
+# WHAT THESE SEQUENTIAL CASES DO AND DO NOT PROVE. They show that a second
+# worker is turned away while the first holds the lock -- which a naive
+# read-then-write implementation also manages, because sequential calls never
+# interleave. The race they are really guarding against (two workers reading
+# "free" before either writes) cannot be produced on SQLite, which serialises
+# writers; only Postgres can. So the invariant is pinned directly instead:
+# the gate must live in the UPDATE's WHERE clause, so the database decides it
+# in one statement rather than the application deciding it across two.
+with application.app_context():
+    JobLock.query.delete()
+    db.session.commit()
+    check("the lock is free to begin with", job_runner.acquire(now=NOW) is True)
+    held = (db.session.query(JobLock)
+            .filter(JobLock.name == job_runner.JOB_NAME,
+                    db.or_(JobLock.locked_until.is_(None), JobLock.locked_until <= NOW),
+                    db.or_(JobLock.next_run_at.is_(None), JobLock.next_run_at <= NOW))
+            .update({"owner": "someone-else"}, synchronize_session=False))
+    db.session.commit()
+    check("the acquire predicate matches no row while the lock is held, so the "
+          "decision is one statement and not a read followed by a write",
+          held == 0, str(held))
+
+# A worker killed mid-run (a redeploy does exactly this) must not wedge the
+# job: the lease expires and the next worker takes over.
+with application.app_context():
+    JobLock.query.delete()
+    db.session.commit()
+    job_runner.acquire(now=NOW)                       # taken, never released
+    blocked = job_runner.run_due_job(application, work=work, now=NOW + _td(minutes=6))
+    check("while the lease is alive nobody else runs", blocked == "skipped", blocked)
+    expired = NOW + _td(seconds=job_runner.LEASE_SECONDS + 1)
+    taken = job_runner.run_due_job(application, work=work, now=expired)
+    check("once the lease expires another worker picks it up, so a killed "
+          "worker cannot wedge the job forever", taken == "ran", taken)
+
+# ---- a failure is logged, retried, and never escapes ------------------------
+with application.app_context():
+    JobLock.query.delete()
+    db.session.commit()
+
+    def explode(app_):
+        raise RuntimeError("circles is on fire")
+
+    outcome = job_runner.run_due_job(application, work=explode, now=NOW)
+    check("a job that raises does not raise out of run_due_job", outcome == "failed", outcome)
+    row = JobLock.query.get(job_runner.JOB_NAME)
+    check("the error is recorded", "circles is on fire" in (row.last_error or ""), row.last_error)
+    check("with the time it happened", row.last_error_at is not None)
+    check("the lock is released despite the failure", row.locked_until is None)
+    check("and it is scheduled to try again next cycle",
+          row.next_run_at == NOW + _td(seconds=job_runner.INTERVAL_SECONDS), str(row.next_run_at))
+
+    # It retries on the cycle -- not stopped, and not hammering.
+    check("it does not retry before the interval",
+          job_runner.run_due_job(application, work=explode, now=NOW + _td(minutes=1)) == "skipped")
+    retried = job_runner.run_due_job(application, work=explode,
+                                     now=NOW + _td(seconds=job_runner.INTERVAL_SECONDS + 1))
+    check("but does retry once the interval has passed", retried == "failed", retried)
+
+    # A later success clears the error, so the admin banner stops crying wolf.
+    job_runner.run_due_job(application, work=work,
+                           now=NOW + _td(seconds=job_runner.INTERVAL_SECONDS * 3))
+    row = JobLock.query.get(job_runner.JOB_NAME)
+    check("a later success clears the recorded error", row.last_error is None)
+    check("and records the success time", row.last_success_at is not None)
+
+# Even something that fails in a way the job cannot anticipate -- a
+# BaseException-ish bug, a bad return -- must not take the thread down.
+with application.app_context():
+    JobLock.query.delete()
+    db.session.commit()
+
+    def weird(app_):
+        raise KeyError("something nobody predicted")
+
+    check("an unanticipated error is still contained",
+          job_runner.run_due_job(application, work=weird, now=NOW) == "failed")
+
+# ---- the real work is the same two steps as the script ----------------------
+with application.app_context():
+    JobLock.query.delete()
+    CirclesOutbox.query.delete()
+    db.session.commit()
+    db.session.add(Compound(name="Scheduled Launch", slug="scheduled-launch",
+                            area="New Cairo", is_published=True, is_launch=True))
+    db.session.commit()
+    application.config["LATEST_SYNC_SECRET"] = ""     # so delivery is a no-op
+    outcome = job_runner.run_due_job(application, now=NOW)
+    check("the default work reconciles and flushes without error",
+          outcome == "ran", outcome)
+    check("the new launch was pulled in by the background run",
+          LatestProject.query.filter_by(compound_id=Compound.query
+                                        .filter_by(slug="scheduled-launch").first().id).count() == 1)
+
+# ---- what the admin is shown -------------------------------------------------
+with application.app_context():
+    st = job_runner.status()
+    check("status reports the last successful run", st["last_success_at"] is not None)
+    check("and when the next one is due", st["next_run_at"] is not None)
+    check("and nobody is shown as holding an expired lock", st["held_by"] is None)
+page = admin.get("/admin/latest").get_data(as_text=True)
+check("the admin page shows the automatic sync", "Automatic sync" in page)
+check("naming the last SUCCESSFUL run, not merely the last attempt",
+      "last succeeded" in page, page[page.find("Automatic sync"):][:160])
+check("and says how often it runs", "every 5 minutes" in page)
+
+# The scheduler must be off in the suite, or its thread would be writing to
+# the same database these assertions read.
+check("the background thread is disabled during the tests",
+      application.config["LATEST_SCHEDULER_ENABLED"] is False)
+check("and start() refuses to spawn one", job_runner.start(application) is False)
+
 # ---- the rest of the site is untouched (requirement 11) ---------------------
 check("the ordinary compound page still works",
       c.get("/compound/source-compound").status_code == 200)

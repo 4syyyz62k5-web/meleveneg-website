@@ -43,6 +43,11 @@ UPLOADS = tempfile.mkdtemp(prefix="meleven-test-uploads-")
 os.environ.setdefault("SECRET_KEY", "test-secret")
 os.environ.setdefault("ADMIN_PASSWORD", "testpw")
 os.environ["UPLOAD_FOLDER"] = UPLOADS
+# No background sync thread during the tests. It would write to the same
+# database the assertions read, on its own schedule, which turns every result
+# into a coin toss -- and the thread's logic is tested directly instead, by
+# calling run_due_job() with no thread at all (see test_latest.py).
+os.environ["LATEST_SCHEDULER_ENABLED"] = "0"
 os.environ["DATABASE_URL"] = (
     "sqlite:///" + os.path.join(tempfile.mkdtemp(prefix="meleven-test-db-"), "t.db"))
 # FORM_MIN_SECONDS is deliberately NOT set here. test_spam.py tests the

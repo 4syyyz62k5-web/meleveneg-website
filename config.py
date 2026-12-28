@@ -216,3 +216,8 @@ class Config:
     # kept either way -- "never lost" means the record survives, not that it
     # is retried forever against an endpoint that is never coming back.
     LATEST_SYNC_MAX_ATTEMPTS = int(os.environ.get("LATEST_SYNC_MAX_ATTEMPTS", "12"))
+
+    # The background sync thread (see job_runner.py). On by default; the test
+    # suite turns it off, because a timer thread writing to the same database
+    # the assertions read makes every result a coin toss.
+    LATEST_SCHEDULER_ENABLED = os.environ.get("LATEST_SCHEDULER_ENABLED", "1") != "0"

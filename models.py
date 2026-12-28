@@ -447,3 +447,45 @@ class CirclesOutbox(db.Model):
     delivered_at = db.Column(db.DateTime, nullable=True)
     next_attempt_at = db.Column(db.DateTime, default=datetime.utcnow)
     created_at = db.Column(db.DateTime, default=datetime.utcnow)
+
+
+class JobLock(db.Model):
+    """One row per recurring job: its lease, its schedule, and how it last went.
+
+    THE PROBLEM THIS SOLVES: the sync runs inside the web service, and the web
+    service is several gunicorn workers, each with its own scheduler thread.
+    Without a shared lock every worker would reconcile and flush at the same
+    moment -- and the outbox would be read by several of them at once, which
+    is how one lead gets delivered N times. During a redeploy old and new
+    workers overlap, so the window is not even rare.
+
+    WHY A TABLE AND NOT pg_try_advisory_lock: the database is Postgres in
+    production and SQLite in the tests, and a lock that cannot be exercised by
+    the suite is a lock nobody has checked. This is one conditional UPDATE and
+    works identically on both.
+
+    locked_until is a LEASE, not a flag. A worker killed mid-run (a redeploy
+    does exactly that) can never release the lock, so a boolean would wedge
+    the job forever. The lease simply expires and the next worker picks it up.
+
+    next_run_at is what makes the interval global rather than per worker.
+    Without it, five workers ticking every five minutes would run the job five
+    times per interval; with it, whoever gets there first sets the next due
+    time and the rest find nothing to do.
+    """
+    __tablename__ = "job_locks"
+    name = db.Column(db.String(64), primary_key=True)
+    # NULL or in the past = free. Set to now + lease when a worker takes it.
+    locked_until = db.Column(db.DateTime)
+    # Who holds it, for reading the logs when something looks stuck. Never
+    # used to decide anything -- the expiry does that.
+    owner = db.Column(db.String(120))
+    # When the job is next due. The lock is only taken if this has passed.
+    next_run_at = db.Column(db.DateTime)
+    # The last run that finished without raising. This is what /admin/latest
+    # shows, because "it is scheduled" and "it is working" are different
+    # claims and only the second one is worth displaying.
+    last_success_at = db.Column(db.DateTime)
+    last_error = db.Column(db.String(500))
+    last_error_at = db.Column(db.DateTime)
+    runs = db.Column(db.Integer, nullable=False, default=0)
