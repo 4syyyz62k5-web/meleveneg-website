@@ -1217,6 +1217,24 @@ def create_app():
                     connection.execute(db.text(ddl))
                     connection.commit()
 
+        # New launches pulled onto /latest automatically. latest_projects
+        # predates these four, so they need the check-then-ALTER treatment.
+        # Defaults match the model's, so every row that already exists stays
+        # exactly what it is: a hand-typed project becomes source='manual',
+        # not dismissed, launch_active -- i.e. unchanged on the page.
+        existing_latest_columns = [col["name"] for col in inspector.get_columns("latest_projects")]
+        for column, ddl in (
+            ("source", "ALTER TABLE latest_projects ADD COLUMN source VARCHAR(10) DEFAULT 'manual'"),
+            ("is_dismissed", "ALTER TABLE latest_projects ADD COLUMN is_dismissed BOOLEAN DEFAULT FALSE"),
+            ("launch_active", "ALTER TABLE latest_projects ADD COLUMN launch_active BOOLEAN DEFAULT TRUE"),
+            ("auto_payment_plan",
+             "ALTER TABLE latest_projects ADD COLUMN auto_payment_plan VARCHAR(200)"),
+        ):
+            if column not in existing_latest_columns:
+                with db.engine.connect() as connection:
+                    connection.execute(db.text(ddl))
+                    connection.commit()
+
         # `listings` itself was new in the previous deploy, but it's already
         # live now, so a further field addition (owner_email) needs the same
         # check-then-ALTER TABLE treatment as everything else here.
@@ -3153,10 +3171,99 @@ def create_app():
         return raw
 
     def _latest_cards():
-        return (LatestProject.query
-                .filter_by(is_visible=True)
-                .order_by(LatestProject.sort_order.asc(), LatestProject.id.asc())
-                .all())
+        return [p for p in (LatestProject.query
+                            .order_by(LatestProject.sort_order.asc(), LatestProject.id.asc())
+                            .all())
+                if p.on_page()]
+
+    def _unanimous_launch_plans():
+        """{compound_id: payment plan} for compounds whose launch units all
+        say the same thing.
+
+        Unanimity is the whole point. A compound with three launch units on
+        three different plans has no single plan to state, and picking one of
+        them would be inventing an answer the data does not give -- so it is
+        left out and the card simply omits the row. One query, not one per
+        card.
+        """
+        rows = (db.session.query(Unit.compound_id, Unit.payment_plan)
+                .filter(Unit.is_launch == True)
+                .distinct().all())
+        plans = {}
+        for compound_id, plan in rows:
+            plan = (plan or "").strip()
+            if not plan:
+                # A launch unit that states no plan still counts as a
+                # disagreement: "some say X, some say nothing" is not
+                # unanimous, and showing X would overstate it.
+                plans[compound_id] = None
+                continue
+            if compound_id in plans and plans[compound_id] != plan:
+                plans[compound_id] = None
+            elif compound_id not in plans:
+                plans[compound_id] = plan
+        return {cid: plan for cid, plan in plans.items() if plan}
+
+    def _reconcile_latest_launches():
+        """Bring the auto-added launches on /latest into line with
+        _launches_query(), without ever undoing an admin decision.
+
+        THE ONLY COLUMNS THIS WRITES ON AN EXISTING ROW ARE launch_active AND
+        auto_payment_plan. It does not write is_visible, is_dismissed,
+        sort_order, or any content column, on any row that already exists --
+        which is what makes "my choices survive" a property of the code rather
+        than a promise. Manual rows are not touched at all.
+
+        Returns (added, deactivated, reactivated) for the caller to log.
+        """
+        launches = _launches_query().all()
+        launch_ids = [c.id for c in launches]
+        launch_set = set(launch_ids)
+        plans = _unanimous_launch_plans()
+
+        rows = LatestProject.query.all()
+        # Any row already pointing at a compound claims it -- manual or auto,
+        # visible, hidden or dismissed. This is what stops a second card for
+        # the same project appearing.
+        claimed = {p.compound_id for p in rows if p.compound_id is not None}
+
+        added = deactivated = reactivated = 0
+        for row in rows:
+            if row.source != "auto" or row.compound_id is None:
+                continue
+            still = row.compound_id in launch_set
+            if row.launch_active and not still:
+                row.launch_active = False
+                deactivated += 1
+            elif still and not row.launch_active:
+                # Re-flagged. Everything typed on this row is still here, so
+                # it comes back exactly as it was left.
+                row.launch_active = True
+                reactivated += 1
+            if still:
+                row.auto_payment_plan = plans.get(row.compound_id)
+
+        # Oldest first, each taking the top slot, so the newest launch ends up
+        # highest -- and an admin's own ordering is never recomputed.
+        lowest = db.session.query(db.func.min(LatestProject.sort_order)).scalar()
+        next_top = (lowest if lowest is not None else 0) - 1
+        for compound in reversed(launches):
+            if compound.id in claimed:
+                continue
+            db.session.add(LatestProject(
+                compound_id=compound.id, source="auto", sort_order=next_top,
+                auto_payment_plan=plans.get(compound.id)))
+            claimed.add(compound.id)
+            next_top -= 1
+            added += 1
+
+        if added or deactivated or reactivated:
+            db.session.flush()
+            _publish_latest_projects()
+        db.session.commit()
+        return (added, deactivated, reactivated)
+
+    app.reconcile_latest_launches = _reconcile_latest_launches
 
     @app.route("/latest")
     def latest():
@@ -3773,6 +3880,20 @@ def create_app():
     @app.route("/admin/latest")
     @login_required
     def admin_latest():
+        # Pull in any new launches, and drop any that stopped being one,
+        # before rendering -- so what is shown here is current. This and the
+        # flush script are the only two places it runs: a public /latest
+        # request must not carry writes.
+        added, deactivated, reactivated = _reconcile_latest_launches()
+        if added or deactivated or reactivated:
+            parts = []
+            if added:
+                parts.append(f"{added} new launch(es) added")
+            if deactivated:
+                parts.append(f"{deactivated} no longer a launch, hidden (your edits kept)")
+            if reactivated:
+                parts.append(f"{reactivated} back as a launch")
+            flash("; ".join(parts) + ".", "success")
         projects = (LatestProject.query
                     .order_by(LatestProject.sort_order.asc(), LatestProject.id.asc()).all())
         leads = (Lead.query.filter(Lead.source_page == "latest")
@@ -3896,6 +4017,16 @@ def create_app():
     @login_required
     def admin_latest_delete(project_id):
         project = LatestProject.query.get_or_404(project_id)
+        if project.source == "auto":
+            # Kept as a tombstone rather than deleted. Deleting it would be
+            # undone by the next sync, which would see a launch with no row
+            # and add it straight back -- so "Remove" has to be something the
+            # sync can see, and is_dismissed is it.
+            project.is_dismissed = True
+            _publish_latest_projects()
+            db.session.commit()
+            flash("Removed. It will not come back on its own.", "success")
+            return redirect(url_for("admin_latest"))
         # Leads outlive the card they came from: the enquiry is still real
         # after the project is pulled, so the link is cleared rather than the
         # lead being deleted along with it.

@@ -1068,3 +1068,47 @@ h1, h2, h3 {
   .latest-hero { padding-top: 74px; }
   .latest-card__actions { flex-direction: column; }
 }
+
+/* ---------- /latest: search and area filter ---------- */
+/* Hidden until the script unhides it, so a browser without JS gets the whole
+   list instead of controls that do nothing. */
+.latest-filter[hidden] { display: none; }
+.latest-filter {
+  display: flex; gap: 10px; flex-wrap: wrap; align-items: center;
+  margin: 0 0 22px;
+}
+.latest-filter__search { flex: 1 1 240px; min-width: 0; }
+.latest-filter__area { flex: 0 1 190px; min-width: 0; }
+.latest-filter input[type="search"], .latest-filter select {
+  width: 100%; box-sizing: border-box; min-height: 46px; padding: 0 14px;
+  border: 1px solid #d9d3c7; border-radius: 9px;
+  font-family: var(--font-body); font-size: 16px;   /* 16px: anything smaller makes iOS zoom on focus */
+  background: var(--color-white); color: var(--color-text);
+}
+.latest-filter input[type="search"]:focus, .latest-filter select:focus {
+  outline: 2px solid var(--color-navy); outline-offset: 1px;
+}
+.latest-filter__count {
+  flex: 1 0 100%; margin: 0; font-size: 13px; color: var(--color-text-muted);
+}
+.latest-card[hidden] { display: none; }
+
+@media (max-width: 520px) {
+  /* Full width each, stacked: two half-width controls on a narrow phone
+     leave the area names truncated and the search box too small to read. */
+  .latest-filter__search, .latest-filter__area { flex: 1 1 100%; }
+}
+
+/* Text that exists for a screen reader and must not be seen. Clipped rather
+   than display:none, which would take it out of the accessibility tree too
+   and defeat the point.
+   
+   .sr-only is the same thing under the name base_v2.html already uses. Both
+   were being written in templates while neither was defined in any
+   stylesheet, so every "hidden" label was rendering in plain sight. */
+.visually-hidden, .sr-only {
+  position: absolute !important;
+  width: 1px; height: 1px;
+  margin: -1px; padding: 0; border: 0;
+  overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap;
+}

@@ -38,10 +38,43 @@
         <p class="latest-empty">Nothing is listed here just now. Please check back shortly.</p>
         {% endif %}
 
+        {# Filtering is done in the browser over the cards already on the page,
+           not by reloading: on a phone over a patchy connection a round trip
+           per keystroke is the difference between usable and not. Everything
+           below is inside the no-JS fallback's reach too -- the controls are
+           hidden until the script runs, so a browser without JS shows the
+           full list rather than a filter that does nothing. #}
+        {% if cards | length > 4 %}
+        <div class="latest-filter" id="latest-filter" hidden>
+            <label class="latest-filter__search">
+                <span class="visually-hidden">Search projects by name</span>
+                <input type="search" id="latest-search" placeholder="Search by name"
+                       autocomplete="off" inputmode="search">
+            </label>
+            <label class="latest-filter__area">
+                <span class="visually-hidden">Filter by area</span>
+                <select id="latest-area">
+                    <option value="">All areas</option>
+                    {% for area in cards | map(attribute='area') | select | unique | sort %}
+                    <option value="{{ area }}">{{ area }}</option>
+                    {% endfor %}
+                </select>
+            </label>
+            <p class="latest-filter__count" id="latest-count" aria-live="polite"></p>
+        </div>
+        {% endif %}
+
+        <p class="latest-empty" id="latest-none" hidden>
+            Nothing matches that. Try a different name or area.
+        </p>
+
         <ul class="latest-grid">
             {% for card in cards %}
             <li class="latest-card{% if single and single.id == card.id %} latest-card--single{% endif %}"
-                id="project-{{ card.id }}">
+                id="project-{{ card.id }}"
+                data-name="{{ card.name | lower }}"
+                data-developer="{{ card.developer | lower }}"
+                data-area="{{ card.area }}">
                 <div class="latest-card__photo"
                      style="background-image:url('{{ card.photo_url or url_for('static', filename='img/placeholder.jpg') }}')"
                      role="img" aria-label="{{ card.name }}"></div>
@@ -164,6 +197,43 @@
     var target = document.getElementById('project-{{ single.id }}');
     if (target) target.scrollIntoView({block: 'center'});
     {% endif %}
+  })();
+
+  // Search and area filter. Shown only once this runs, so a browser without
+  // JS gets the whole list rather than controls that do nothing.
+  (function(){
+    var box = document.getElementById('latest-filter');
+    if (!box) return;
+    var search = document.getElementById('latest-search');
+    var area = document.getElementById('latest-area');
+    var count = document.getElementById('latest-count');
+    var none = document.getElementById('latest-none');
+    var cards = Array.prototype.slice.call(document.querySelectorAll('.latest-card'));
+    box.hidden = false;
+
+    function apply(){
+      var term = (search.value || '').trim().toLowerCase();
+      var wanted = area.value || '';
+      var shown = 0;
+      cards.forEach(function(card){
+        // Developer as well as name: people search for "Ora" as readily as
+        // for the project, and the developer is on the card either way.
+        var hay = (card.getAttribute('data-name') || '') + ' ' +
+                  (card.getAttribute('data-developer') || '');
+        var ok = (!term || hay.indexOf(term) !== -1) &&
+                 (!wanted || card.getAttribute('data-area') === wanted);
+        card.hidden = !ok;
+        if (ok) shown++;
+      });
+      none.hidden = shown !== 0;
+      count.textContent = (term || wanted)
+        ? shown + ' of ' + cards.length + ' projects'
+        : cards.length + ' projects';
+    }
+
+    search.addEventListener('input', apply);
+    area.addEventListener('change', apply);
+    apply();
   })();
 </script>
 {% endblock %}

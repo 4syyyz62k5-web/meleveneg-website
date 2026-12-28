@@ -65,6 +65,13 @@ def main():
                       "fix the cause, then clear their attempts to try again.")
             return 0
 
+        # Bring the auto-added launches up to date first. This and the admin
+        # page are the only two places it runs, so without this the list only
+        # refreshes when someone opens the admin.
+        added, deactivated, reactivated = app.reconcile_latest_launches()
+        if added or deactivated or reactivated:
+            print(f"launches: +{added} added, {deactivated} hidden, {reactivated} back")
+
         # Roll yesterday's and today's visits up before sending, so the
         # member's visit count moves on the same schedule as their leads.
         circles_sync.queue_visit_rollup()
