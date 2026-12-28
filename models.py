@@ -100,6 +100,21 @@ class Lead(db.Model):
     flag_reason = db.Column(db.String(255))
     # Once Circles integration is built, this flags whether the lead has been pushed there
     synced_to_circles = db.Column(db.Boolean, default=False)
+    # --- the unlisted /latest page (see LatestProject at the end of this file) ---
+    # Which card the visitor pressed "I'm interested" on.
+    latest_project_id = db.Column(db.Integer, db.ForeignKey("latest_projects.id"), nullable=True)
+    latest_project = db.relationship("LatestProject")
+    # The referral code the visit carried, copied off the cookie at submit
+    # time. Free text and NOT a foreign key: the code belongs to Circles, the
+    # website cannot validate it, and an unknown code must still save the lead
+    # rather than lose it (requirement 9).
+    ref_code = db.Column(db.String(64))
+    # What the visitor said they could spend, in their own words. Stays on
+    # this side: it is never part of what Circles is sent.
+    budget = db.Column(db.String(120))
+    # new -> contacted -> meeting -> closed. Set in the admin; each change is
+    # queued to Circles so the member sees the stage without seeing the person.
+    latest_status = db.Column(db.String(20), default="new")
     created_at = db.Column(db.DateTime, default=datetime.utcnow)
 
 
@@ -271,4 +286,118 @@ class ListingImage(db.Model):
     # lets a human type the numbers, and renumbering their input behind their
     # back is worse than a stable sort over whatever they chose.
     position = db.Column(db.Integer, nullable=False, default=0)
+    created_at = db.Column(db.DateTime, default=datetime.utcnow)
+
+
+# ---------------------------------------------------------------------------
+# The unlisted /latest page and its link back to Circles.
+#
+# This page is shared by Circles members as a private link. Nothing on it
+# names Circles, a referral or a commission: to the visitor it is simply a
+# page of projects on meleveneg.com, and the referral code rides along in the
+# query string and a cookie.
+# ---------------------------------------------------------------------------
+
+
+class LatestProject(db.Model):
+    """One card on /latest, ordered by `sort_order`.
+
+    Two ways to make one, which is why nearly every column is nullable:
+    pick an existing Compound (compound_id set, blank fields fall back to it)
+    or type a project that has no Compound row at all. A field filled in here
+    always wins over the compound's -- see resolved() -- so picking a compound
+    is a starting point rather than a binding, and a price can be corrected
+    for this page without editing the compound everyone else sees.
+    """
+    __tablename__ = "latest_projects"
+    id = db.Column(db.Integer, primary_key=True)
+    compound_id = db.Column(db.Integer, db.ForeignKey("compounds.id"), nullable=True)
+    compound = db.relationship("Compound")
+    name = db.Column(db.String(150))
+    area = db.Column(db.String(150))
+    developer = db.Column(db.String(150))
+    # TEXT, not Numeric: "Starting 4,500,000 EGP" and "Price on request" are
+    # both things this line has to be able to say, and a number column can
+    # only say one of them.
+    start_price = db.Column(db.String(120))
+    payment_plan = db.Column(db.String(200))
+    photo_url = db.Column(db.String(500))
+    short_description = db.Column(db.String(500))
+    # Gaps and duplicates tolerated, matching ListingImage.position: the admin
+    # types these and renumbering behind them is worse than a stable sort.
+    sort_order = db.Column(db.Integer, nullable=False, default=0)
+    # Hidden, not deleted -- a project pulled from the page keeps the leads
+    # already attached to it.
+    is_visible = db.Column(db.Boolean, default=True, nullable=False)
+    created_at = db.Column(db.DateTime, default=datetime.utcnow)
+
+    def resolved(self):
+        """What this card actually shows, after falling back to the compound.
+
+        Every read path goes through here rather than reading the columns
+        directly, so a card built from a compound and one typed by hand are
+        the same shape to the template, the OG tags and the lead.
+        """
+        c = self.compound
+        price = self.start_price
+        if not price and c is not None and c.min_price is not None:
+            price = f"{int(c.min_price):,} {c.currency or 'EGP'}"
+        return {
+            "id": self.id,
+            "name": (self.name or (c.name if c else "") or "").strip(),
+            "area": (self.area or (c.area if c else "") or "").strip(),
+            "developer": (self.developer or (c.developer if c else "") or "").strip(),
+            "start_price": (price or "").strip(),
+            "payment_plan": (self.payment_plan or "").strip(),
+            "photo_url": (self.photo_url or (c.cover_image_url if c else "") or "").strip(),
+            "short_description": (self.short_description
+                                  or (c.short_description if c else "") or "").strip(),
+            "slug": c.slug if c else None,
+        }
+
+
+class LatestVisit(db.Model):
+    """One row per visit to /latest carrying a referral code.
+
+    Rolled up per code/project/day before anything is sent to Circles, so the
+    member sees a visit count without Circles ever holding a row per visitor.
+    `code` is stored as given rather than as a member id: this table is
+    written on a public request and must not need a lookup to succeed.
+    """
+    __tablename__ = "latest_visits"
+    id = db.Column(db.Integer, primary_key=True)
+    code = db.Column(db.String(64), nullable=False, index=True)
+    latest_project_id = db.Column(db.Integer, db.ForeignKey("latest_projects.id"), nullable=True)
+    # Date only. The member is shown a count, and an exact arrival time is one
+    # more thing about a visitor than the count needs.
+    day = db.Column(db.String(10), nullable=False)
+    created_at = db.Column(db.DateTime, default=datetime.utcnow)
+    # Set once the day's rollup for this code has been accepted by Circles.
+    reported_at = db.Column(db.DateTime, nullable=True)
+
+
+class CirclesOutbox(db.Model):
+    """Everything bound for Circles, written in the same transaction as the
+    thing it describes.
+
+    The point is requirement 7: a lead is never lost because Circles was down.
+    The send is not attempted inline with the visitor's request -- the row is
+    committed first, and delivery is a separate step that retries with
+    backoff. A visitor's form therefore cannot fail, or hang, because another
+    service is unreachable.
+
+    `payload` is the exact JSON body that will be signed and posted, built at
+    write time: if the lead is edited afterwards, what was queued is still
+    what gets delivered, and a retry cannot send something different from the
+    first attempt.
+    """
+    __tablename__ = "circles_outbox"
+    id = db.Column(db.Integer, primary_key=True)
+    event_type = db.Column(db.String(40), nullable=False)   # "lead" | "lead_status" | "visits"
+    payload = db.Column(db.Text, nullable=False)
+    attempts = db.Column(db.Integer, nullable=False, default=0)
+    last_error = db.Column(db.String(500))
+    # NULL once delivered. A row is only ever marked delivered on a 2xx.
+    delivered_at = db.Column(db.DateTime, nullable=True)
+    next_attempt_at = db.Column(db.DateTime, default=datetime.utcnow)
     created_at = db.Column(db.DateTime, default=datetime.utcnow)

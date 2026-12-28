@@ -41,6 +41,12 @@
 
 <!-- ---------- SEO ---------- -->
 <meta name="description" content="{% block meta_description %}Meleven Consultancy — a boutique Egyptian real estate advisory with 11 years of experience helping clients find, evaluate, and invest in premium properties across Cairo, the North Coast, and beyond.{% endblock %}">
+{# Empty for every page but the unlisted ones, which fill it with noindex.
+   Deliberately a meta tag and NOT a robots.txt Disallow: a disallowed page
+   can still be indexed from a link, and blocking the crawl is what stops
+   Google ever reading the noindex. It also leaves WhatsApp's preview fetcher
+   free to read the page, which an unlisted share link depends on. #}
+{% block robots %}{% endblock %}
 <link rel="canonical" href="{{ canonical_url }}">
 {# The same page in the other language, when there is one. #}
 {% for code, href in alternates | default([]) %}

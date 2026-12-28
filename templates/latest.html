@@ -1,0 +1,169 @@
+{% extends "base.html" %}
+{# The unlisted referral page. Everything a visitor can see or read here is
+   about property: no wording anywhere mentions Circles, a referral, a member
+   or a commission, and the code is never printed on the page. #}
+
+{% set lead = single if single else (cards[0] if cards else none) %}
+
+{% block title %}{% if single %}{{ single.name }} — Meleven Consultancy{% else %}Latest Projects — Meleven Consultancy{% endif %}{% endblock %}
+{% block meta_description %}{% if single %}{{ single.short_description or single.name ~ (' in ' ~ single.area if single.area else '') ~ '. Prices and payment plans from Meleven Consultancy.' }}{% else %}A short list of the projects we are recommending right now, with starting prices and payment plans.{% endif %}{% endblock %}
+
+{# Unlisted: never indexed. See the block's comment in base.html for why this
+   is a meta tag rather than a robots.txt rule. #}
+{% block robots %}<meta name="robots" content="noindex, nofollow">{% endblock %}
+
+{# The WhatsApp preview. A per-project share link (?p=<id>) previews that
+   project's own photo and name; the whole-page link previews the first card. #}
+{% block og_title %}{% if single %}{{ single.name }}{% if single.area %} — {{ single.area }}{% endif %}{% else %}Latest Projects — Meleven Consultancy{% endif %}{% endblock %}
+{% block og_image %}{% if lead and lead.photo_url %}{% if lead.photo_url.startswith('http') %}{{ lead.photo_url }}{% else %}{{ request.url_root.rstrip('/') }}{{ lead.photo_url }}{% endif %}{% else %}{{ url_for('static', filename='img/hero-cover.jpg', _external=True) }}{% endif %}{% endblock %}
+
+{% block content %}
+<section class="latest-hero">
+    <div class="container">
+        <p class="mv-eyebrow">Handpicked by Meleven</p>
+        <h1>{% if single %}{{ single.name }}{% else %}Latest Projects{% endif %}</h1>
+        <p class="latest-hero__sub">
+            {% if single %}
+                A closer look at this project — and the rest of what we are recommending right now.
+            {% else %}
+                A short list of what we are recommending right now, with starting prices and payment plans.
+            {% endif %}
+        </p>
+    </div>
+</section>
+
+<section class="section">
+    <div class="container">
+        {% if not cards %}
+        <p class="latest-empty">Nothing is listed here just now. Please check back shortly.</p>
+        {% endif %}
+
+        <ul class="latest-grid">
+            {% for card in cards %}
+            <li class="latest-card{% if single and single.id == card.id %} latest-card--single{% endif %}"
+                id="project-{{ card.id }}">
+                <div class="latest-card__photo"
+                     style="background-image:url('{{ card.photo_url or url_for('static', filename='img/placeholder.jpg') }}')"
+                     role="img" aria-label="{{ card.name }}"></div>
+                <div class="latest-card__body">
+                    <h2 class="latest-card__name">{{ card.name }}</h2>
+                    <p class="latest-card__meta">
+                        {{ card.developer }}{% if card.developer and card.area %} · {% endif %}{{ card.area }}
+                    </p>
+                    {% if card.short_description %}
+                    <p class="latest-card__desc">{{ card.short_description }}</p>
+                    {% endif %}
+                    <dl class="latest-card__facts">
+                        {% if card.start_price %}
+                        <div><dt>Starting from</dt><dd>{{ card.start_price }}</dd></div>
+                        {% endif %}
+                        {% if card.payment_plan %}
+                        <div><dt>Payment plan</dt><dd>{{ card.payment_plan }}</dd></div>
+                        {% endif %}
+                    </dl>
+                    <div class="latest-card__actions">
+                        <button type="button" class="latest-btn latest-btn--primary"
+                                data-latest-open="{{ card.id }}"
+                                aria-haspopup="dialog">I'm interested</button>
+                        {# "Ref:" and nothing else. It reads as an ordinary
+                           reference on an enquiry, and says nothing about
+                           where it came from or who it belongs to. #}
+                        <a class="latest-btn latest-btn--ghost"
+                           href="{{ whatsapp_link(none, card.name ~ (' - ' ~ card.area if card.area else '')) }}{% if code %}{{ '%0A%0ARef%3A%20' ~ code }}{% endif %}"
+                           target="_blank" rel="noopener">WhatsApp</a>
+                    </div>
+                </div>
+            </li>
+            {% endfor %}
+        </ul>
+    </div>
+</section>
+
+{# One dialog, reused by every card: the project is set by the button that
+   opened it. A form per card would be the same markup N times over. #}
+<div class="latest-modal" id="latest-modal" hidden>
+    <div class="latest-modal__backdrop" data-latest-close></div>
+    <div class="latest-modal__panel" role="dialog" aria-modal="true" aria-labelledby="latest-modal-title">
+        <button type="button" class="latest-modal__close" data-latest-close aria-label="Close">×</button>
+        <h2 id="latest-modal-title">I'm interested</h2>
+        <p class="latest-modal__project" id="latest-modal-project"></p>
+        <form method="POST" action="{{ url_for('latest_interested') }}" class="latest-form">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <input type="hidden" name="form_ts" value="{{ form_timestamp() }}">
+            <input type="hidden" name="project_id" id="latest-project-id" value="">
+            {# Same spam gate as every other public form on the site. The class
+               is .hp-field, which parks it off-canvas rather than hiding it --
+               see honeypot_tripped() in app.py for why it has to stay a real,
+               fillable input. The label says "Website" like the other forms:
+               a bot fills in what looks like an ordinary field, and one
+               labelled "leave this empty" tells it exactly what not to do. #}
+            <div class="hp-field" aria-hidden="true">
+                <label for="hp-latest">Website</label>
+                <input type="text" id="hp-latest" name="{{ honeypot_field }}" tabindex="-1" autocomplete="off">
+            </div>
+            <label for="latest-name">Your name</label>
+            <input type="text" id="latest-name" name="name" required maxlength="150" autocomplete="name">
+
+            <label for="latest-phone">Mobile number</label>
+            <input type="tel" id="latest-phone" name="phone" required maxlength="50" autocomplete="tel"
+                   inputmode="tel" placeholder="01x xxxx xxxx">
+
+            <label for="latest-budget">Approximate budget</label>
+            <input type="text" id="latest-budget" name="budget" maxlength="120"
+                   inputmode="numeric" placeholder="e.g. 6,000,000 EGP">
+
+            <button type="submit" class="latest-btn latest-btn--primary latest-form__submit">Send</button>
+            <p class="latest-form__note">We'll call you about this project. Your details are not shared with anyone else.</p>
+        </form>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+  (function(){
+    var modal = document.getElementById('latest-modal');
+    if (!modal) return;
+    var projectField = document.getElementById('latest-project-id');
+    var projectLabel = document.getElementById('latest-modal-project');
+    var lastOpener = null;
+
+    function open(id, name){
+      projectField.value = id;
+      projectLabel.textContent = name || '';
+      modal.hidden = false;
+      document.body.style.overflow = 'hidden';
+      var first = modal.querySelector('#latest-name');
+      if (first) first.focus();
+    }
+    function close(){
+      modal.hidden = true;
+      document.body.style.overflow = '';
+      if (lastOpener) lastOpener.focus();
+    }
+
+    document.querySelectorAll('[data-latest-open]').forEach(function(button){
+      button.addEventListener('click', function(){
+        lastOpener = button;
+        var card = button.closest('.latest-card');
+        var name = card ? card.querySelector('.latest-card__name').textContent.trim() : '';
+        open(button.getAttribute('data-latest-open'), name);
+      });
+    });
+    modal.querySelectorAll('[data-latest-close]').forEach(function(el){
+      el.addEventListener('click', close);
+    });
+    document.addEventListener('keydown', function(event){
+      if (event.key === 'Escape' && !modal.hidden) close();
+    });
+
+    // A per-project link lands on that card and opens its form, so the
+    // person who followed it is one tap from enquiring about the thing
+    // they were shown.
+    {% if single %}
+    var target = document.getElementById('project-{{ single.id }}');
+    if (target) target.scrollIntoView({block: 'center'});
+    {% endif %}
+  })();
+</script>
+{% endblock %}

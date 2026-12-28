@@ -1,0 +1,222 @@
+{% extends "admin/base.html" %}
+{% block title %}Latest Projects — Meleven Admin{% endblock %}
+{% block content %}
+<div class="admin-container">
+    <div class="admin-page-header">
+        <h1>Latest Projects</h1>
+        <a href="{{ url_for('latest') }}" target="_blank" rel="noopener" class="btn-primary">View the page ↗</a>
+    </div>
+    <p class="unit-payment-plan" style="margin-bottom:18px;">
+        The unlisted page at <strong>/latest</strong>. It is not in the menu, the footer or the sitemap,
+        and search engines are told not to index it. Anyone with the address can open it, so treat it
+        as unlisted rather than private. Changes here are live immediately — no deploy.
+    </p>
+
+    {# Queue health. A backlog nobody can see is how "never lost" quietly
+       turns into "lost". #}
+    <div class="latest-queue{% if stuck %} latest-queue--warn{% endif %}">
+        <div>
+            <strong>Sending to Circles:</strong>
+            {% if not configured %}
+            not configured — <code>LATEST_SYNC_SECRET</code> is unset, so nothing is being sent.
+            Leads are still saved here and go out once the secret is set; none are lost meanwhile.
+            {% elif stuck %}
+            {{ pending }} waiting, <strong>{{ stuck }} have run out of retries</strong> and need a look.
+            {% elif pending %}
+            {{ pending }} waiting — these retry on their own.
+            {% else %}
+            all sent.
+            {% endif %}
+        </div>
+        <form method="POST" action="{{ url_for('admin_latest_sync') }}">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <button type="submit" class="admin-delete-btn" style="color:var(--color-navy)">Send now</button>
+        </form>
+    </div>
+
+    <h2 class="latest-h2">Add a project</h2>
+    <form method="POST" action="{{ url_for('admin_latest_new') }}"
+          enctype="multipart/form-data" class="admin-form">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <p class="unit-payment-plan" style="margin:0 0 6px;">
+            Either pick one of your existing projects — name, area, developer, price, photo and
+            description are taken from it — or leave that empty and type a new one.
+            Anything typed here overrides the project's own details, on this page only.
+        </p>
+        <label for="new-compound">Existing project</label>
+        <select name="compound_id" id="new-compound">
+            <option value="">— none, I'll type a new one —</option>
+            {% for c in compounds %}
+            <option value="{{ c.id }}">{{ c.name }}{% if c.area %} — {{ c.area }}{% endif %}</option>
+            {% endfor %}
+        </select>
+        <div class="admin-form-row">
+            <div><label for="new-name">Name</label>
+                 <input type="text" id="new-name" name="name" maxlength="150"></div>
+            <div><label for="new-area">Area</label>
+                 <input type="text" id="new-area" name="area" maxlength="150"></div>
+        </div>
+        <div class="admin-form-row">
+            <div><label for="new-dev">Developer</label>
+                 <input type="text" id="new-dev" name="developer" maxlength="150"></div>
+            <div><label for="new-price">Starting price</label>
+                 <input type="text" id="new-price" name="start_price" maxlength="120"
+                        placeholder="6,500,000 EGP"></div>
+        </div>
+        <div class="admin-form-row">
+            <div><label for="new-plan">Payment plan</label>
+                 <input type="text" id="new-plan" name="payment_plan" maxlength="200"
+                        placeholder="10% down, 8 years"></div>
+            <div><label for="new-order">Order</label>
+                 <input type="number" id="new-order" name="sort_order" value="0"></div>
+        </div>
+        <label for="new-desc">Short description</label>
+        <textarea id="new-desc" name="short_description" rows="2" maxlength="500"></textarea>
+        <div class="admin-form-row">
+            <div><label for="new-file">Photo (upload)</label>
+                 <input type="file" id="new-file" name="photo_file" accept="image/*"></div>
+            <div><label for="new-url">Or photo URL</label>
+                 <input type="text" id="new-url" name="photo_url" maxlength="500"></div>
+        </div>
+        <label class="checkbox-label"><input type="checkbox" name="is_visible" checked> Show on the page</label>
+        <div class="admin-form-actions">
+            <button type="submit" class="btn-primary">Add to the page</button>
+        </div>
+    </form>
+
+    <h2 class="latest-h2">
+        On the page — {{ projects | selectattr('is_visible') | list | length }} shown
+        of {{ projects | length }}
+    </h2>
+    {% if not projects %}
+    <p class="unit-payment-plan">Nothing added yet.</p>
+    {% endif %}
+
+    {% for p in projects %}
+    {% set r = p.resolved() %}
+    <div class="latest-row{% if not p.is_visible %} latest-row--hidden{% endif %}">
+        <div class="latest-row__head">
+            <strong>{{ r.name or '(no name)' }}</strong>
+            {% if not p.is_visible %}<span class="admin-badge">hidden</span>{% endif %}
+            {% if p.compound_id %}<span class="admin-badge">from {{ p.compound.name }}</span>{% endif %}
+            <span class="latest-row__order">order {{ p.sort_order }}</span>
+            <span class="admin-actions">
+                <form method="POST" action="{{ url_for('admin_latest_move', project_id=p.id) }}">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <input type="hidden" name="direction" value="up">
+                    <button class="admin-delete-btn" style="color:var(--color-navy)"
+                            {% if loop.first %}disabled{% endif %}>↑ up</button>
+                </form>
+                <form method="POST" action="{{ url_for('admin_latest_move', project_id=p.id) }}">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <input type="hidden" name="direction" value="down">
+                    <button class="admin-delete-btn" style="color:var(--color-navy)"
+                            {% if loop.last %}disabled{% endif %}>↓ down</button>
+                </form>
+                <form method="POST" action="{{ url_for('admin_latest_visibility', project_id=p.id) }}">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <button class="admin-delete-btn" style="color:var(--color-navy)">
+                        {{ 'Show' if not p.is_visible else 'Hide' }}</button>
+                </form>
+                <form method="POST" action="{{ url_for('admin_latest_delete', project_id=p.id) }}"
+                      onsubmit="return confirm('Remove {{ r.name }} from the page? Its leads are kept.')">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <button class="admin-delete-btn">Remove</button>
+                </form>
+            </span>
+        </div>
+        <details>
+            <summary class="latest-row__edit">Edit</summary>
+            <form method="POST" action="{{ url_for('admin_latest_edit', project_id=p.id) }}"
+                  enctype="multipart/form-data" class="admin-form" style="margin-top:12px;">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <label for="c{{ p.id }}">Existing project</label>
+                <select name="compound_id" id="c{{ p.id }}">
+                    <option value="">— none —</option>
+                    {% for c in compounds %}
+                    <option value="{{ c.id }}" {% if p.compound_id == c.id %}selected{% endif %}>{{ c.name }}</option>
+                    {% endfor %}
+                </select>
+                <div class="admin-form-row">
+                    <div><label for="n{{ p.id }}">Name</label>
+                         <input type="text" id="n{{ p.id }}" name="name" value="{{ p.name or '' }}"
+                                maxlength="150" placeholder="{{ r.name }}"></div>
+                    <div><label for="a{{ p.id }}">Area</label>
+                         <input type="text" id="a{{ p.id }}" name="area" value="{{ p.area or '' }}"
+                                maxlength="150" placeholder="{{ r.area }}"></div>
+                </div>
+                <div class="admin-form-row">
+                    <div><label for="d{{ p.id }}">Developer</label>
+                         <input type="text" id="d{{ p.id }}" name="developer" value="{{ p.developer or '' }}"
+                                maxlength="150" placeholder="{{ r.developer }}"></div>
+                    <div><label for="pr{{ p.id }}">Starting price</label>
+                         <input type="text" id="pr{{ p.id }}" name="start_price"
+                                value="{{ p.start_price or '' }}" maxlength="120"
+                                placeholder="{{ r.start_price }}"></div>
+                </div>
+                <div class="admin-form-row">
+                    <div><label for="pl{{ p.id }}">Payment plan</label>
+                         <input type="text" id="pl{{ p.id }}" name="payment_plan"
+                                value="{{ p.payment_plan or '' }}" maxlength="200"></div>
+                    <div><label for="o{{ p.id }}">Order</label>
+                         <input type="number" id="o{{ p.id }}" name="sort_order" value="{{ p.sort_order }}"></div>
+                </div>
+                <label for="sd{{ p.id }}">Short description</label>
+                <textarea id="sd{{ p.id }}" name="short_description" rows="2" maxlength="500"
+                          placeholder="{{ r.short_description }}">{{ p.short_description or '' }}</textarea>
+                <div class="admin-form-row">
+                    <div><label for="f{{ p.id }}">Replace photo</label>
+                         <input type="file" id="f{{ p.id }}" name="photo_file" accept="image/*"></div>
+                    <div><label for="u{{ p.id }}">Or photo URL</label>
+                         <input type="text" id="u{{ p.id }}" name="photo_url"
+                                value="{{ p.photo_url or '' }}" maxlength="500"></div>
+                </div>
+                <label class="checkbox-label"><input type="checkbox" name="is_visible"
+                       {% if p.is_visible %}checked{% endif %}> Show on the page</label>
+                <div class="admin-form-actions">
+                    <button type="submit" class="btn-primary">Save</button>
+                </div>
+            </form>
+        </details>
+    </div>
+    {% endfor %}
+
+    <h2 class="latest-h2">Enquiries from this page — {{ leads | length }}</h2>
+    <p class="unit-payment-plan" style="margin-bottom:14px;">
+        The full details are here and only here. Circles is sent the project, the status
+        and the code — never the name, phone or budget.
+    </p>
+    {% if not leads %}
+    <p class="unit-payment-plan">No enquiries yet.</p>
+    {% else %}
+    <table class="admin-table">
+        <thead><tr>
+            <th>When</th><th>Name</th><th>Mobile</th><th>Budget</th>
+            <th>Project</th><th>Ref</th><th>Status</th>
+        </tr></thead>
+        <tbody>
+        {% for l in leads %}
+        <tr>
+            <td>{{ l.created_at.strftime('%Y-%m-%d %H:%M') if l.created_at else '—' }}</td>
+            <td>{{ l.name }}</td>
+            <td>{{ l.phone }}</td>
+            <td>{{ l.budget or '—' }}</td>
+            <td>{{ l.latest_project.resolved().name if l.latest_project else '—' }}</td>
+            <td>{{ l.ref_code or '—' }}</td>
+            <td>
+                <form method="POST" action="{{ url_for('admin_latest_lead_status', lead_id=l.id) }}">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <select name="status" onchange="this.form.submit()">
+                        {% for s in statuses %}
+                        <option value="{{ s }}" {% if (l.latest_status or 'new') == s %}selected{% endif %}>{{ s }}</option>
+                        {% endfor %}
+                    </select>
+                </form>
+            </td>
+        </tr>
+        {% endfor %}
+        </tbody>
+    </table>
+    {% endif %}
+</div>
+{% endblock %}
