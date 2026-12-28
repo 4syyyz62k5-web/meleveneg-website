@@ -42,6 +42,32 @@
         </form>
     </div>
 
+    {# The automatic run. "Last successful run" rather than "last run": a job
+       that is firing every five minutes and failing every time would look
+       healthy under the latter, which is the one case worth noticing. #}
+    <div class="latest-queue{% if sync_status.last_error %} latest-queue--warn{% endif %}">
+        <div>
+            <strong>Automatic sync:</strong>
+            {% if sync_status.last_success_at %}
+            last succeeded {{ sync_status.last_success_at.strftime('%Y-%m-%d %H:%M') }} UTC
+            {% else %}
+            has not completed a run yet
+            {% endif %}
+            — runs every {{ sync_interval_minutes }} minutes inside the website itself.
+            {% if sync_status.next_run_at %}
+            Next due {{ sync_status.next_run_at.strftime('%H:%M') }} UTC.
+            {% endif %}
+            {% if sync_status.held_by %}
+            <br>Running now on {{ sync_status.held_by }}.
+            {% endif %}
+            {% if sync_status.last_error %}
+            <br><strong>Last run failed</strong>
+            {% if sync_status.last_error_at %}at {{ sync_status.last_error_at.strftime('%Y-%m-%d %H:%M') }} UTC{% endif %}:
+            <code>{{ sync_status.last_error }}</code> — it retries on the next cycle.
+            {% endif %}
+        </div>
+    </div>
+
     <h2 class="latest-h2">Add a project</h2>
     <form method="POST" action="{{ url_for('admin_latest_new') }}"
           enctype="multipart/form-data" class="admin-form">
