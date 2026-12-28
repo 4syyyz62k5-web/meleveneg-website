@@ -176,3 +176,34 @@
 @media (max-width: 640px) {
   .admin-form-row { grid-template-columns: 1fr; }
 }
+
+/* ---------- The unlisted /latest page ---------- */
+/* Only the few things the existing admin classes do not already cover: the
+   queue banner, and one row per project with its controls. Everything else on
+   that page reuses .admin-container / .admin-form / .admin-table. */
+.latest-queue {
+  display: flex; align-items: center; justify-content: space-between; gap: 16px;
+  flex-wrap: wrap; background: var(--color-white); border-radius: 8px;
+  padding: 14px 18px; margin-bottom: 22px; font-size: 14px;
+  box-shadow: 0 1px 4px rgba(16, 35, 59, 0.06);
+  border-left: 4px solid var(--color-navy);
+}
+.latest-queue--warn { border-left-color: #c0392b; }
+.latest-queue code { font-size: 13px; background: #f3f4f6; padding: 1px 5px; border-radius: 3px; }
+.latest-queue form { display: inline; margin: 0; }
+
+.latest-h2 { font-size: 19px; margin: 30px 0 12px; }
+
+.latest-row {
+  background: var(--color-white); border-radius: 8px; padding: 14px 18px;
+  margin-bottom: 10px; box-shadow: 0 1px 4px rgba(16, 35, 59, 0.06);
+}
+/* Dimmed, not hidden: a project pulled from the page still has to be findable
+   here to be put back. */
+.latest-row--hidden { opacity: 0.62; }
+.latest-row__head { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.latest-row__order { color: var(--color-text-muted); font-size: 13px; }
+.latest-row__head .admin-actions { margin-left: auto; }
+.latest-row__edit { cursor: pointer; font-size: 13px; font-weight: 600;
+  color: var(--color-navy); margin-top: 8px; }
+.latest-row .admin-form { padding: 20px; box-shadow: none; border: 1px solid #e7e2d8; }

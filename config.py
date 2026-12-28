@@ -197,3 +197,22 @@ class Config:
     # https://console.anthropic.com/settings/keys — set as a real environment
     # variable on Render; locally, .env fills this in (see load_dotenv() in app.py).
     CLAUDE_API_KEY = os.environ.get("CLAUDE_API_KEY", "")
+
+    # --- The unlisted /latest page and its push to Circles ---------------
+    # Where lead and visit events are posted, and the shared secret they are
+    # signed with. The secret is the only thing standing between this
+    # endpoint and anyone who finds the URL, so it has NO default: unset
+    # means the push is disabled and events queue in circles_outbox rather
+    # than being sent somewhere unauthenticated or silently dropped. A
+    # deployment that forgets the variable loses nothing; it just has a
+    # backlog waiting once the variable is set.
+    LATEST_SYNC_URL = os.environ.get(
+        "LATEST_SYNC_URL", "https://circles.meleveneg.com/api/latest/events")
+    LATEST_SYNC_SECRET = os.environ.get("LATEST_SYNC_SECRET", "")
+    # How long a referral code is remembered in the visitor's browser.
+    LATEST_COOKIE_DAYS = int(os.environ.get("LATEST_COOKIE_DAYS", "90"))
+    LATEST_COOKIE_NAME = "mv_ref"
+    # Give up retrying a single event after this many attempts. The row is
+    # kept either way -- "never lost" means the record survives, not that it
+    # is retried forever against an endpoint that is never coming back.
+    LATEST_SYNC_MAX_ATTEMPTS = int(os.environ.get("LATEST_SYNC_MAX_ATTEMPTS", "12"))

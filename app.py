@@ -11,7 +11,7 @@ from datetime import date, datetime, timedelta
 from decimal import Decimal, InvalidOperation
 from urllib.parse import urlencode
 from functools import wraps
-from flask import Flask, render_template, request, redirect, url_for, flash, session, send_from_directory, jsonify, Response, abort, current_app
+from flask import Flask, render_template, request, redirect, url_for, flash, session, send_from_directory, jsonify, Response, make_response, abort, current_app
 from werkzeug.utils import secure_filename
 from dotenv import load_dotenv
 
@@ -53,7 +53,9 @@ except ImportError:
     HEIF_AVAILABLE = False
 
 from config import Config
-from models import db, Compound, Unit, Lead, Developer, Listing, ListingImage
+from models import (db, Compound, Unit, Lead, Developer, Listing, ListingImage,
+                    LatestProject, LatestVisit, CirclesOutbox)
+import circles_sync
 import ar_content
 
 # Pillow's own default is ~89 MP and only warns. Both are wrong here: no phone
@@ -1197,6 +1199,23 @@ def create_app():
             with db.engine.connect() as connection:
                 connection.execute(db.text("ALTER TABLE leads ADD COLUMN listing_id INTEGER"))
                 connection.commit()
+
+        # Leads from the unlisted /latest page. `latest_projects`,
+        # `latest_visits` and `circles_outbox` are new tables, so
+        # db.create_all() above makes them; only `leads` predates this and
+        # needs the check-then-ALTER treatment. Each is added separately
+        # rather than in one statement so a half-applied earlier deploy heals
+        # rather than skipping the rest.
+        for column, ddl in (
+            ("latest_project_id", "ALTER TABLE leads ADD COLUMN latest_project_id INTEGER"),
+            ("ref_code", "ALTER TABLE leads ADD COLUMN ref_code VARCHAR(64)"),
+            ("budget", "ALTER TABLE leads ADD COLUMN budget VARCHAR(120)"),
+            ("latest_status", "ALTER TABLE leads ADD COLUMN latest_status VARCHAR(20)"),
+        ):
+            if column not in existing_lead_columns:
+                with db.engine.connect() as connection:
+                    connection.execute(db.text(ddl))
+                    connection.commit()
 
         # `listings` itself was new in the previous deploy, but it's already
         # live now, so a further field addition (owner_email) needs the same
@@ -2563,6 +2582,11 @@ def create_app():
         "ref", "ref_src",                        # generic referral tags
         "_ga", "_gl",                            # Google Analytics linker
         "yclid", "twclid", "li_fat_id",
+        # /latest's referral code and single-project highlight. Every member's
+        # share link is the same page, so without these the canonical would
+        # fork into one "original" per member -- and would print the code
+        # into the markup of a page the code is not supposed to be read off.
+        "v", "p",
     }
     CANONICAL_DROP_PREFIXES = ("utm_",)
 
@@ -3100,6 +3124,125 @@ def create_app():
 
         return render_template("contact.html")
 
+    # ---------- The unlisted /latest page ----------
+    # Shared as a private link by Circles members. Nothing a visitor can see
+    # or read names Circles, a referral or a commission -- to them this is a
+    # page of projects on meleveneg.com. The code rides in ?v= and a cookie.
+    #
+    # Unlisted means: no menu or footer link, not in sitemap.xml, and noindex.
+    # It is NOT secret -- anyone with the address can open it -- so nothing
+    # sensitive lives here, and an invented code is simply ignored.
+
+    LATEST_STATUSES = ("new", "contacted", "meeting", "closed")
+
+    def _latest_code_from_request():
+        """The referral code for this request: ?v= wins, else the cookie.
+
+        Last link wins, which is why the query string takes priority -- a
+        member who shares a second link to someone who already has a cookie
+        from the first should get the credit for the visit they caused.
+
+        Anything that is not a plausible code is dropped rather than
+        rejected: requirement 9 is that a bad code never breaks the page, and
+        a visitor who was sent a mangled link should still see the projects.
+        """
+        raw = (request.args.get("v") or request.cookies.get(
+            app.config["LATEST_COOKIE_NAME"]) or "").strip()
+        if not raw or len(raw) > 64 or not re.fullmatch(r"[A-Za-z0-9_-]+", raw):
+            return ""
+        return raw
+
+    def _latest_cards():
+        return (LatestProject.query
+                .filter_by(is_visible=True)
+                .order_by(LatestProject.sort_order.asc(), LatestProject.id.asc())
+                .all())
+
+    @app.route("/latest")
+    def latest():
+        code = _latest_code_from_request()
+        cards = [p.resolved() for p in _latest_cards()]
+
+        # ?p=<id> highlights one project. Used by the per-project share link
+        # so the WhatsApp preview is that project rather than the whole page.
+        single = None
+        wanted = (request.args.get("p") or "").strip()
+        if wanted.isdigit():
+            single = next((c for c in cards if c["id"] == int(wanted)), None)
+
+        if code:
+            # One row per visit, rolled up per day before anything is sent on.
+            # Wrapped because a visit counter must never be the reason a page
+            # 500s -- the page is the product, the count is bookkeeping.
+            try:
+                db.session.add(LatestVisit(
+                    code=code,
+                    latest_project_id=single["id"] if single else None,
+                    day=datetime.now().strftime("%Y-%m-%d")))
+                db.session.commit()
+            except Exception:                          # noqa: BLE001
+                db.session.rollback()
+
+        # The canonical resolves to the bare /latest for every member's link:
+        # ?v= and ?p= are in CANONICAL_DROP_PARAMS.
+        response = make_response(render_template(
+            "latest.html", cards=cards, single=single, code=code))
+        if code:
+            response.set_cookie(
+                app.config["LATEST_COOKIE_NAME"], code,
+                max_age=app.config["LATEST_COOKIE_DAYS"] * 24 * 60 * 60,
+                httponly=True,       # only ever read server-side
+                samesite="Lax",
+                secure=request.is_secure)
+        return response
+
+    @app.route("/latest/interested", methods=["POST"])
+    @limiter.limit(lambda: current_app.config["RATE_LIMIT_LEAD"])
+    def latest_interested():
+        thanks = ("Thanks! Our team at Meleven will contact you shortly "
+                  "about this project.")
+        back = url_for("latest")
+
+        verdict, message = public_form_gate(request.form, text_fields=("name",))
+        if verdict == "silent":
+            flash(thanks, "success")
+            return redirect(back)
+        if verdict == "reject":
+            flash(message, "error")
+            return redirect(back)
+
+        project = None
+        raw_id = (request.form.get("project_id") or "").strip()
+        if raw_id.isdigit():
+            project = LatestProject.query.get(int(raw_id))
+
+        flagged, reason = flag_links_for_review(request.form)
+        lead = Lead(
+            name=request.form.get("name", "").strip(),
+            phone=request.form.get("phone", "").strip(),
+            budget=request.form.get("budget", "").strip()[:120],
+            message=request.form.get("message", "").strip(),
+            compound_id=project.compound_id if project else None,
+            latest_project_id=project.id if project else None,
+            # Read from the cookie, not from a hidden form field: a field can
+            # be edited by whoever is filling the form in, and the code is a
+            # record of which link brought them, not something they assert.
+            ref_code=_latest_code_from_request(),
+            latest_status="new",
+            source_page="latest",
+            flagged=flagged,
+            flag_reason=reason,
+        )
+        db.session.add(lead)
+        db.session.flush()        # lead.id, for the queued event
+        # Queued, not sent: committed with the lead, delivered afterwards. A
+        # slow or dead Circles cannot make this request fail or hang.
+        circles_sync.queue_lead(lead, project.resolved() if project else None)
+        db.session.commit()
+        _note_lead_for_analytics(lead)
+        flash(thanks, "success")
+        return redirect(back)
+
     @app.route("/compound/<slug>/interested", methods=["POST"])
     @limiter.limit(lambda: current_app.config["RATE_LIMIT_LEAD"])
     def compound_interested(slug):
@@ -3621,6 +3764,181 @@ def create_app():
         return redirect(url_for("admin_dashboard"))
 
     # ---------- Admin: developer logos ----------
+
+    # ---------- Admin: the unlisted /latest page ----------
+    # Everything here is content, held in the database, so the page changes
+    # the moment it is saved -- no deploy, which is the whole point of the
+    # latest_projects table existing instead of a hardcoded list.
+
+    @app.route("/admin/latest")
+    @login_required
+    def admin_latest():
+        projects = (LatestProject.query
+                    .order_by(LatestProject.sort_order.asc(), LatestProject.id.asc()).all())
+        leads = (Lead.query.filter(Lead.source_page == "latest")
+                 .order_by(Lead.created_at.desc()).limit(200).all())
+        # Queue health, so a silent backlog to Circles is visible here rather
+        # than only in the database.
+        pending = CirclesOutbox.query.filter(CirclesOutbox.delivered_at.is_(None)).count()
+        stuck = CirclesOutbox.query.filter(
+            CirclesOutbox.delivered_at.is_(None),
+            CirclesOutbox.attempts >= app.config["LATEST_SYNC_MAX_ATTEMPTS"]).count()
+        return render_template(
+            "admin/latest.html", projects=projects, leads=leads,
+            compounds=Compound.query.order_by(Compound.name.asc()).all(),
+            statuses=LATEST_STATUSES, pending=pending, stuck=stuck,
+            configured=bool(app.config.get("LATEST_SYNC_SECRET")))
+
+    def _latest_from_form(project):
+        """Copy the form onto a project. Blank stays blank on purpose: an
+        empty field means 'use the compound's value' (see resolved()), so
+        clearing one is how an override is removed."""
+        compound_id = (request.form.get("compound_id") or "").strip()
+        project.compound_id = int(compound_id) if compound_id.isdigit() else None
+        project.name = request.form.get("name", "").strip()[:150]
+        project.area = request.form.get("area", "").strip()[:150]
+        project.developer = request.form.get("developer", "").strip()[:150]
+        project.start_price = request.form.get("start_price", "").strip()[:120]
+        project.payment_plan = request.form.get("payment_plan", "").strip()[:200]
+        project.short_description = request.form.get("short_description", "").strip()[:500]
+        order = (request.form.get("sort_order") or "").strip()
+        project.sort_order = int(order) if order.lstrip("-").isdigit() else 0
+        project.is_visible = request.form.get("is_visible") == "on"
+
+        photo_url = request.form.get("photo_url", "").strip()[:500]
+        uploaded_name, upload_error = save_uploaded_image(
+            request.files.get("photo_file"), app.config["UPLOAD_FOLDER"])
+        if upload_error:
+            flash(upload_error, "error")
+        if uploaded_name:
+            photo_url = url_for("uploaded_file", filename=uploaded_name)
+        # An upload or a typed URL replaces the old photo; leaving both empty
+        # on an edit keeps whatever was there rather than wiping it.
+        if photo_url or project.photo_url is None:
+            project.photo_url = photo_url
+
+    def _publish_latest_projects():
+        """Queue the visible project list for Circles.
+
+        Called after every change rather than from each route's body, so a
+        new admin action cannot forget it and leave members sharing a project
+        that is no longer on the page.
+        """
+        circles_sync.queue_projects([p.resolved() for p in _latest_cards()])
+
+    @app.route("/admin/latest/new", methods=["POST"])
+    @login_required
+    def admin_latest_new():
+        project = LatestProject()
+        _latest_from_form(project)
+        if not project.compound_id and not project.name:
+            flash("Pick an existing project or give the new one a name.", "error")
+            return redirect(url_for("admin_latest"))
+        if project.sort_order == 0:
+            # New cards go to the end rather than silently tying for first.
+            highest = db.session.query(db.func.max(LatestProject.sort_order)).scalar() or 0
+            project.sort_order = highest + 1
+        db.session.add(project)
+        db.session.flush()
+        _publish_latest_projects()
+        db.session.commit()
+        flash("Added to the Latest Projects page.", "success")
+        return redirect(url_for("admin_latest"))
+
+    @app.route("/admin/latest/<int:project_id>/edit", methods=["POST"])
+    @login_required
+    def admin_latest_edit(project_id):
+        project = LatestProject.query.get_or_404(project_id)
+        _latest_from_form(project)
+        _publish_latest_projects()
+        db.session.commit()
+        flash("Saved.", "success")
+        return redirect(url_for("admin_latest"))
+
+    @app.route("/admin/latest/<int:project_id>/move", methods=["POST"])
+    @login_required
+    def admin_latest_move(project_id):
+        """Swap this card's order with its neighbour, so reordering is two
+        buttons rather than typing numbers."""
+        project = LatestProject.query.get_or_404(project_id)
+        direction = request.form.get("direction")
+        ordered = (LatestProject.query
+                   .order_by(LatestProject.sort_order.asc(), LatestProject.id.asc()).all())
+        index = next((i for i, p in enumerate(ordered) if p.id == project.id), None)
+        swap_with = None
+        if index is not None:
+            if direction == "up" and index > 0:
+                swap_with = ordered[index - 1]
+            elif direction == "down" and index < len(ordered) - 1:
+                swap_with = ordered[index + 1]
+        if swap_with is not None:
+            # Rewritten from the list position, not swapped in place: the
+            # stored numbers may be equal or duplicated (the admin can type
+            # them), and swapping equal values would do nothing at all.
+            project.sort_order, swap_with.sort_order = swap_with.sort_order, project.sort_order
+            if project.sort_order == swap_with.sort_order:
+                project.sort_order = swap_with.sort_order + (-1 if direction == "up" else 1)
+            _publish_latest_projects()
+            db.session.commit()
+        return redirect(url_for("admin_latest"))
+
+    @app.route("/admin/latest/<int:project_id>/visibility", methods=["POST"])
+    @login_required
+    def admin_latest_visibility(project_id):
+        project = LatestProject.query.get_or_404(project_id)
+        project.is_visible = not project.is_visible
+        _publish_latest_projects()
+        db.session.commit()
+        flash("Hidden from the page." if not project.is_visible else "Back on the page.", "success")
+        return redirect(url_for("admin_latest"))
+
+    @app.route("/admin/latest/<int:project_id>/delete", methods=["POST"])
+    @login_required
+    def admin_latest_delete(project_id):
+        project = LatestProject.query.get_or_404(project_id)
+        # Leads outlive the card they came from: the enquiry is still real
+        # after the project is pulled, so the link is cleared rather than the
+        # lead being deleted along with it.
+        Lead.query.filter_by(latest_project_id=project.id).update({"latest_project_id": None})
+        db.session.delete(project)
+        db.session.flush()
+        _publish_latest_projects()
+        db.session.commit()
+        flash("Removed from the page. Its leads were kept.", "success")
+        return redirect(url_for("admin_latest"))
+
+    @app.route("/admin/latest/lead/<int:lead_id>/status", methods=["POST"])
+    @login_required
+    def admin_latest_lead_status(lead_id):
+        lead = Lead.query.get_or_404(lead_id)
+        status = request.form.get("status", "").strip()
+        if status not in LATEST_STATUSES:
+            flash("Unknown status.", "error")
+            return redirect(url_for("admin_latest"))
+        lead.latest_status = status
+        circles_sync.queue_status(lead)
+        db.session.commit()
+        flash("Status updated.", "success")
+        return redirect(url_for("admin_latest"))
+
+    @app.route("/admin/latest/sync", methods=["POST"])
+    @login_required
+    def admin_latest_sync():
+        """Flush the queue by hand. Normally the retry loop handles this; the
+        button is for watching it work after fixing a secret or a URL.
+
+        It also re-publishes the project list, which is what makes this the
+        fix for a cold start: the snapshot is otherwise only sent when a
+        project is added or edited, so a freshly deployed Circles knows about
+        no projects at all until someone happens to make a change -- and
+        members would see "no projects" next to a page that plainly has some.
+        Pressing this once after setting the secret seeds it.
+        """
+        _publish_latest_projects()
+        circles_sync.queue_visit_rollup()
+        sent, failed = circles_sync.deliver_pending(limit=200)
+        flash(f"Sent {sent}, {failed} still waiting.", "error" if failed else "success")
+        return redirect(url_for("admin_latest"))
 
     @app.route("/admin/developers")
     @login_required
