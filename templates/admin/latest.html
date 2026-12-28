@@ -11,6 +11,14 @@
         and search engines are told not to index it. Anyone with the address can open it, so treat it
         as unlisted rather than private. Changes here are live immediately — no deploy.
     </p>
+    <p class="unit-payment-plan" style="margin-bottom:18px;">
+        <strong>New launches are added here automatically</strong>, newest first, from the same
+        list as <a href="{{ url_for('new_launches') }}" target="_blank" rel="noopener">/new-launches</a> —
+        a compound flagged as a launch, or with any one unit flagged. When something stops being a
+        launch it comes off the page but keeps whatever you typed on it, and returns if it is
+        flagged again. Anything you hide, reorder, override or remove here stays that way: the
+        automatic update never writes over your choices.
+    </p>
 
     {# Queue health. A backlog nobody can see is how "never lost" quietly
        turns into "lost". #}
@@ -84,8 +92,10 @@
         </div>
     </form>
 
+    {# on_page(), not is_visible: a row can be off the page for three separate
+       reasons and counting only one of them would misreport the other two. #}
     <h2 class="latest-h2">
-        On the page — {{ projects | selectattr('is_visible') | list | length }} shown
+        On the page — {{ projects | selectattr('on_page') | list | length }} shown
         of {{ projects | length }}
     </h2>
     {% if not projects %}
@@ -94,10 +104,15 @@
 
     {% for p in projects %}
     {% set r = p.resolved() %}
-    <div class="latest-row{% if not p.is_visible %} latest-row--hidden{% endif %}">
+    <div class="latest-row{% if not p.on_page() %} latest-row--hidden{% endif %}">
         <div class="latest-row__head">
             <strong>{{ r.name or '(no name)' }}</strong>
-            {% if not p.is_visible %}<span class="admin-badge">hidden</span>{% endif %}
+            {% if not p.is_visible %}<span class="admin-badge">hidden by you</span>{% endif %}
+            {% if p.is_dismissed %}<span class="admin-badge">removed — will not return</span>{% endif %}
+            {% if p.source == 'auto' and not p.launch_active %}
+            <span class="admin-badge">no longer a launch — your edits kept</span>
+            {% endif %}
+            {% if p.source == 'auto' %}<span class="admin-badge">new launch</span>{% endif %}
             {% if p.compound_id %}<span class="admin-badge">from {{ p.compound.name }}</span>{% endif %}
             <span class="latest-row__order">order {{ p.sort_order }}</span>
             <span class="admin-actions">
@@ -118,10 +133,13 @@
                     <button class="admin-delete-btn" style="color:var(--color-navy)">
                         {{ 'Show' if not p.is_visible else 'Hide' }}</button>
                 </form>
+                {# An auto project cannot simply be deleted -- the next sync would
+                   see a launch with no row and add it straight back -- so the
+                   wording says what actually happens. #}
                 <form method="POST" action="{{ url_for('admin_latest_delete', project_id=p.id) }}"
-                      onsubmit="return confirm('Remove {{ r.name }} from the page? Its leads are kept.')">
+                      onsubmit="return confirm({{ (('Remove ' ~ r.name ~ ' for good? It is a new launch, so this is what stops it being added back automatically.') if p.source == 'auto' else ('Remove ' ~ r.name ~ ' from the page? Its leads are kept.')) | tojson }})">
                     <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-                    <button class="admin-delete-btn">Remove</button>
+                    <button class="admin-delete-btn">{{ 'Remove for good' if p.source == 'auto' else 'Remove' }}</button>
                 </form>
             </span>
         </div>

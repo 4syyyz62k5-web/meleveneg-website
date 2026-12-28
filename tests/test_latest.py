@@ -432,6 +432,252 @@ with application.app_context():
     check("'Send now' also publishes the project list, seeding a fresh Circles",
           CirclesOutbox.query.filter_by(event_type="projects").count() == 1)
 
+# ---- new launches, pulled in automatically ----------------------------------
+# The whole risk in this feature is that a sync quietly undoes something the
+# admin chose. Every case below is a choice made, a sync run, and the choice
+# checked to still be there -- the sync is run twice in places, because a bug
+# that only shows on the second pass is exactly the kind this would have.
+from models import Unit                                                  # noqa: E402
+
+reconcile = application.reconcile_latest_launches
+
+
+def _cards():
+    """The rows that would render on /latest, in page order.
+
+    Mirrors _latest_cards() in app.py deliberately rather than importing it:
+    the point of on_page() is that three separate flags decide visibility, and
+    a test that called the app's own helper could not catch that helper
+    forgetting one of them.
+    """
+    return [p for p in LatestProject.query
+            .order_by(LatestProject.sort_order.asc(), LatestProject.id.asc()).all()
+            if p.is_visible and not p.is_dismissed and p.launch_active]
+
+with application.app_context():
+    LatestProject.query.delete()
+    Lead.query.filter_by(source_page="latest").delete()
+    db.session.commit()
+    # Three launches, oldest to newest, so "newest first" is checkable.
+    from datetime import datetime as _dt, timedelta as _td
+    base = _dt(2026, 1, 1)
+    made = []
+    for n, (nm, area, flag) in enumerate([
+            ("Launch Oldest", "New Cairo", "compound"),
+            ("Launch Middle", "North Coast", "unit"),
+            ("Launch Newest", "New Cairo", "compound")]):
+        # NOT `c` -- that is the test client, and shadowing it here breaks
+        # every request made after this loop.
+        comp = Compound(name=nm, slug="launch-%d" % n, developer="Dev %d" % n, area=area,
+                        min_price=1000000 * (n + 1), currency="EGP", is_published=True,
+                        cover_image_url="/uploads/l%d.jpg" % n,
+                        created_at=base + _td(days=n),
+                        is_launch=(flag == "compound"))
+        db.session.add(comp)
+        db.session.commit()
+        if flag == "unit":
+            db.session.add(Unit(compound_id=comp.id, unit_type="Villa", price=5000000,
+                                payment_plan="10% down, 7 years", is_launch=True))
+            db.session.commit()
+        made.append(comp.id)
+    OLDEST, MIDDLE, NEWEST = made
+    # A published non-launch, to prove the filter is the launch flag and not
+    # "every compound".
+    db.session.add(Compound(name="Not A Launch", slug="not-a-launch", area="New Cairo",
+                            is_published=True))
+    # A launch that is NOT published must not appear: _launches_query() filters
+    # on is_published, and reusing it is the point.
+    db.session.add(Compound(name="Unpublished Launch", slug="unpublished-launch",
+                            area="New Cairo", is_published=False, is_launch=True))
+    db.session.commit()
+
+    added, deactivated, reactivated = reconcile()
+    check("the three launches are added", added == 3, str((added, deactivated, reactivated)))
+    names = [p.resolved()["name"] for p in _cards()]
+    check("newest first", names == ["Launch Newest", "Launch Middle", "Launch Oldest"], str(names))
+    check("a published non-launch is not pulled in", "Not A Launch" not in names)
+    check("an unpublished launch is not pulled in", "Unpublished Launch" not in names)
+    check("they are marked as auto",
+          all(p.source == "auto" for p in LatestProject.query.all()))
+
+    # Running it again must change nothing at all -- no duplicates, no churn.
+    again = reconcile()
+    check("a second run adds nothing", again == (0, 0, 0), str(again))
+    check("and there is still one row per launch",
+          LatestProject.query.count() == 3, str(LatestProject.query.count()))
+
+with application.app_context():
+    plans = {p.resolved()["name"]: p.resolved()["payment_plan"] for p in _cards()}
+check("a unanimous unit payment plan is used", plans["Launch Middle"] == "10% down, 7 years",
+      str(plans))
+check("a compound with no unit plan leaves it blank, not invented",
+      plans["Launch Newest"] == "" and plans["Launch Oldest"] == "", str(plans))
+
+with application.app_context():
+    # A second launch unit that disagrees -> no single plan to state.
+    db.session.add(Unit(compound_id=MIDDLE, unit_type="Chalet", price=4000000,
+                        payment_plan="20% down, 4 years", is_launch=True))
+    db.session.commit()
+    reconcile()
+    plans2 = {p.resolved()["name"]: p.resolved()["payment_plan"] for p in _cards()}
+check("units that disagree leave the plan blank rather than picking one",
+      plans2["Launch Middle"] == "", str(plans2))
+
+with application.app_context():
+    db.session.add(Unit(compound_id=MIDDLE, unit_type="Twin", price=4500000,
+                        payment_plan="", is_launch=True))
+    db.session.commit()
+    reconcile()
+    plans3 = {p.resolved()["name"]: p.resolved()["payment_plan"] for p in _cards()}
+check("a launch unit stating no plan counts as disagreement too",
+      plans3["Launch Middle"] == "", str(plans3))
+
+# ---- the admin's choices survive a sync -------------------------------------
+with application.app_context():
+    row = LatestProject.query.filter_by(compound_id=NEWEST).first()
+    row.start_price = "Special 2,500,000 EGP"
+    row.short_description = "My own words."
+    row.payment_plan = "My own plan"
+    db.session.commit()
+    reconcile(); reconcile()
+    row = LatestProject.query.filter_by(compound_id=NEWEST).first()
+    r = row.resolved()
+    check("a typed price survives two syncs", r["start_price"] == "Special 2,500,000 EGP", r["start_price"])
+    check("a typed description survives", r["short_description"] == "My own words.")
+    check("a typed plan beats the derived one", r["payment_plan"] == "My own plan")
+
+with application.app_context():
+    LatestProject.query.filter_by(compound_id=OLDEST).first().is_visible = False
+    db.session.commit()
+    reconcile(); reconcile()
+    row = LatestProject.query.filter_by(compound_id=OLDEST).first()
+    check("hiding one keeps it hidden across syncs", row.is_visible is False)
+    check("and it is off the page", "Launch Oldest" not in [p.resolved()["name"] for p in _cards()])
+    check("but the row is still there, not deleted", row is not None)
+
+with application.app_context():
+    rows = LatestProject.query.order_by(LatestProject.sort_order).all()
+    first, second = rows[0], rows[1]
+    first.sort_order, second.sort_order = 50, 10
+    db.session.commit()
+    before = [p.id for p in LatestProject.query.order_by(LatestProject.sort_order).all()]
+    reconcile(); reconcile()
+    after = [p.id for p in LatestProject.query.order_by(LatestProject.sort_order).all()]
+    check("a manual reorder is never recomputed", before == after, "%s vs %s" % (before, after))
+
+# ---- dropping off, and coming back ------------------------------------------
+with application.app_context():
+    Compound.query.get(NEWEST).is_launch = False
+    db.session.commit()
+    _, deactivated, _ = reconcile()
+    check("unflagging drops it off the page", deactivated == 1)
+    check("it is gone from the page",
+          "Launch Newest" not in [p.resolved()["name"] for p in _cards()])
+    kept = LatestProject.query.filter_by(compound_id=NEWEST).first()
+    check("but the row and the overrides are kept",
+          kept is not None and kept.start_price == "Special 2,500,000 EGP")
+    check("a dropped-off launch is not re-added as a duplicate",
+          LatestProject.query.filter_by(compound_id=NEWEST).count() == 1)
+
+with application.app_context():
+    Compound.query.get(NEWEST).is_launch = True
+    db.session.commit()
+    _, _, reactivated = reconcile()
+    check("re-flagging brings it back", reactivated == 1)
+    back = LatestProject.query.filter_by(compound_id=NEWEST).first()
+    check("with the overrides still on it", back.resolved()["start_price"] == "Special 2,500,000 EGP")
+    check("and it is on the page again",
+          "Launch Newest" in [p.resolved()["name"] for p in _cards()])
+
+# ---- removing an auto project is permanent ----------------------------------
+token, _ = fields(admin, "/admin/latest")
+with application.app_context():
+    dismiss_id = LatestProject.query.filter_by(compound_id=MIDDLE).first().id
+admin.post("/admin/latest/%d/delete" % dismiss_id, data={"csrf_token": token},
+           follow_redirects=True)
+with application.app_context():
+    row = LatestProject.query.filter_by(compound_id=MIDDLE).first()
+    check("removing an auto project keeps a tombstone rather than deleting",
+          row is not None and row.is_dismissed is True)
+    reconcile(); reconcile()
+    check("and the sync never brings it back",
+          LatestProject.query.filter_by(compound_id=MIDDLE, is_dismissed=True).count() == 1
+          and "Launch Middle" not in [p.resolved()["name"] for p in _cards()])
+
+# ---- manual projects are untouched ------------------------------------------
+with application.app_context():
+    manual = LatestProject(name="Typed By Hand", area="Ras El Hekma",
+                           start_price="9,000,000 EGP", sort_order=99)
+    db.session.add(manual)
+    db.session.commit()
+    manual_id = manual.id
+    reconcile(); reconcile()
+    m = LatestProject.query.get(manual_id)
+    check("a manual project is left alone by the sync",
+          m.source == "manual" and m.is_visible and m.launch_active
+          and m.start_price == "9,000,000 EGP")
+    check("and is still on the page", "Typed By Hand" in [p.resolved()["name"] for p in _cards()])
+
+# No duplicate when a manual row already points at a launch compound.
+with application.app_context():
+    LatestProject.query.filter_by(compound_id=OLDEST).delete()
+    db.session.commit()
+    db.session.add(LatestProject(compound_id=OLDEST, name="Mine Already", sort_order=5))
+    db.session.commit()
+    reconcile(); reconcile()
+    check("a launch already added by hand is not added again",
+          LatestProject.query.filter_by(compound_id=OLDEST).count() == 1,
+          str(LatestProject.query.filter_by(compound_id=OLDEST).count()))
+
+# ---- the change reaches Circles through the outbox --------------------------
+with application.app_context():
+    CirclesOutbox.query.delete()
+    db.session.commit()
+    db.session.add(Compound(name="Brand New Launch", slug="brand-new-launch", area="New Capital",
+                            is_published=True, is_launch=True))
+    db.session.commit()
+    added, _, _ = reconcile()
+    check("the new launch is added", added == 1)
+    queued = CirclesOutbox.query.filter_by(event_type="projects").all()
+    check("and the project list is queued for Circles", len(queued) >= 1)
+    payload = json.loads(queued[-1].payload)
+    names = [p["name"] for p in payload["projects"]]
+    check("the snapshot contains the new launch", "Brand New Launch" in names, str(names))
+    check("and not the dismissed or hidden ones",
+          "Launch Middle" not in names and "Launch Oldest" not in names, str(names))
+    check("a sync that changes nothing queues nothing",
+          (lambda before: (reconcile(), CirclesOutbox.query.count() == before)[1])(
+              CirclesOutbox.query.count()))
+
+# ---- the page itself ---------------------------------------------------------
+# The filter only appears once there is enough to filter (see the > 4 guard in
+# latest.html), so give it that much -- rather than lowering the threshold to
+# suit the test.
+with application.app_context():
+    for n, area in enumerate(("Sheikh Zayed", "North Coast", "New Capital")):
+        db.session.add(Compound(name="Filler Launch %d" % n, slug="filler-launch-%d" % n,
+                                developer="Filler Dev", area=area,
+                                is_published=True, is_launch=True))
+    db.session.commit()
+    reconcile()
+    shown = len(_cards())
+check("there are enough cards for the filter to be worth showing", shown > 4, str(shown))
+
+page = c.get("/latest").get_data(as_text=True)
+check("auto launches render on the public page", "Brand New Launch" in page)
+check("the search and area filter are offered",
+      'id="latest-search"' in page and 'id="latest-area"' in page)
+check("the filter is hidden until the script runs, so no-JS sees the full list",
+      re.search(r'id="latest-filter"[^>]*\shidden', page) is not None)
+check("cards carry what the filter matches on",
+      'data-name=' in page and 'data-area=' in page and 'data-developer=' in page)
+check("the screen-reader labels are really hidden",
+      re.search(r"\.visually-hidden, \.sr-only \{", c.get("/static/css/style.css").get_data(as_text=True)) is not None)
+check("the area list offers the areas actually present",
+      '<option value="New Capital">' in page)
+check("a missing payment plan leaves the row out rather than printing blank",
+      "Payment plan</dt><dd></dd>" not in page)
+
 # ---- the rest of the site is untouched (requirement 11) ---------------------
 check("the ordinary compound page still works",
       c.get("/compound/source-compound").status_code == 200)

@@ -331,6 +331,46 @@ class LatestProject(db.Model):
     is_visible = db.Column(db.Boolean, default=True, nullable=False)
     created_at = db.Column(db.DateTime, default=datetime.utcnow)
 
+    # --- new launches, pulled in automatically -------------------------------
+    # "auto" means this row was created from _launches_query() rather than
+    # typed by hand. The distinction matters because the two are owned by
+    # different things, and the whole correctness of this feature rests on
+    # that split:
+    #
+    #   THE ADMIN OWNS   is_visible, is_dismissed, sort_order and every
+    #                    content column (name, start_price, payment_plan,
+    #                    photo_url, short_description, area, developer).
+    #   THE SYNC OWNS    launch_active and auto_payment_plan, and nothing else.
+    #
+    # _reconcile_latest_launches() therefore has no statement that writes an
+    # admin-owned column on a row that already exists. A choice made here
+    # cannot be undone by a later sync because nothing in the sync can reach
+    # it -- not because the sync is careful.
+    source = db.Column(db.String(10), nullable=False, default="manual")
+    # The admin removed an auto project. The row is KEPT as a tombstone: it is
+    # what stops the next sync adding the same launch straight back.
+    is_dismissed = db.Column(db.Boolean, default=False, nullable=False)
+    # Is this compound still a launch? Set False when it stops being one,
+    # which takes it off the page WITHOUT discarding anything typed here --
+    # so re-flagging it later brings the row back exactly as it was left.
+    launch_active = db.Column(db.Boolean, default=True, nullable=False)
+    # A payment plan derived from the compound's own launch units, and only
+    # when every one of them says the same thing (see
+    # _unanimous_launch_plans()). Cached on the row rather than worked out at
+    # render time, which would be one extra query per card. Separate from
+    # payment_plan so that typing an override never destroys the derived
+    # value, and refreshing the derived value never destroys an override.
+    auto_payment_plan = db.Column(db.String(200))
+
+    def on_page(self):
+        """Should this card be rendered?
+
+        Three independent reasons not to be, two of them the admin's and one
+        the sync's -- kept as separate columns so neither can silently undo
+        the other.
+        """
+        return bool(self.is_visible) and not self.is_dismissed and bool(self.launch_active)
+
     def resolved(self):
         """What this card actually shows, after falling back to the compound.
 
@@ -342,13 +382,19 @@ class LatestProject(db.Model):
         price = self.start_price
         if not price and c is not None and c.min_price is not None:
             price = f"{int(c.min_price):,} {c.currency or 'EGP'}"
+        # Typed override first, then the plan derived from the compound's own
+        # launch units, then nothing. Never a guess: auto_payment_plan is only
+        # set when every launch unit agreed, so an empty one here means the
+        # compound genuinely does not state a single plan, and the card leaves
+        # the row out rather than inventing one.
+        plan = self.payment_plan or self.auto_payment_plan or ""
         return {
             "id": self.id,
             "name": (self.name or (c.name if c else "") or "").strip(),
             "area": (self.area or (c.area if c else "") or "").strip(),
             "developer": (self.developer or (c.developer if c else "") or "").strip(),
             "start_price": (price or "").strip(),
-            "payment_plan": (self.payment_plan or "").strip(),
+            "payment_plan": plan.strip(),
             "photo_url": (self.photo_url or (c.cover_image_url if c else "") or "").strip(),
             "short_description": (self.short_description
                                   or (c.short_description if c else "") or "").strip(),
