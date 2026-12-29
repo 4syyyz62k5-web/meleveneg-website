@@ -38,9 +38,17 @@
   .lp-photo-icon svg{ width: 20px; height: 20px; }
   .lp-photo-zone-text{ font-family: var(--font-body); font-size: 14px; color: var(--color-navy); font-weight: 600; }
   .lp-photo-zone-text small{ display: block; font-weight: 400; font-size: 12.5px; color: var(--color-text-muted); margin-top: 2px; }
+
+  /* Same skyline photo as the /sell hero, so the two-step flow looks like
+     one flow -- scoped to this page only, not the shared .page-hero used
+     by About/Contact/Properties/etc. */
+  .page-hero.lp-hero-photo{
+    background: linear-gradient(180deg, rgba(10,33,68,.75), rgba(10,33,68,.88)),
+                url('{{ url_for("static", filename="img/hero-bg.jpg") }}') center/cover no-repeat;
+  }
 </style>
 
-<section class="page-hero">
+<section class="page-hero lp-hero-photo">
   {% if prefill %}<p class="lp-step-badge">Step 2 of 2</p>{% endif %}
   <h1>List Your Property</h1>
   {% if prefill %}
