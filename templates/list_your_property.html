@@ -23,6 +23,21 @@
     text-transform: uppercase; color: var(--color-gold); margin: 0 0 6px 0;
   }
   @media (max-width: 640px){ .lp-row, .lp-row-3{ grid-template-columns: 1fr; } }
+
+  /* Required photo zone */
+  .lp-photo-zone{
+    display: flex; align-items: center; gap: 14px; border: 1.5px dashed #ddd; border-radius: 6px;
+    padding: 14px 16px; cursor: pointer; background: var(--color-white);
+  }
+  .lp-photo-zone.lp-has-photo{ border-style: solid; border-color: var(--color-gold); }
+  .lp-photo-zone input[type="file"]{ display: none; }
+  .lp-photo-icon{
+    width: 40px; height: 40px; border-radius: 5px; background: #f2ede2; flex-shrink: 0;
+    display: flex; align-items: center; justify-content: center; color: #9a978c;
+  }
+  .lp-photo-icon svg{ width: 20px; height: 20px; }
+  .lp-photo-zone-text{ font-family: var(--font-body); font-size: 14px; color: var(--color-navy); font-weight: 600; }
+  .lp-photo-zone-text small{ display: block; font-weight: 400; font-size: 12.5px; color: var(--color-text-muted); margin-top: 2px; }
 </style>
 
 <section class="page-hero">
@@ -43,9 +58,6 @@
             <input type="text" id="hp-lp" name="{{ honeypot_field }}" tabindex="-1" autocomplete="off">
         </div>
         <input type="hidden" name="form_ts" value="{{ form_timestamp() }}">
-        {% if prefill and prefill.get('photo_filename') %}
-        <input type="hidden" name="step1_photo_filename" value="{{ prefill.photo_filename }}">
-        {% endif %}
 
       {% if prefill %}
       <!-- Reached via "Sell Your Property" -- that's always a resale listing,
@@ -75,7 +87,6 @@
       <p class="lp-hint">You mentioned "{{ prefill.compound_name }}" — it's not in our list yet, so we've put it in the title above. Feel free to describe it further in Area/Location below.</p>
       {% endif %}
 
-      {% if not prefill %}
       <div class="lp-row">
         <div>
           <label for="lp-area">Area <span class="lp-hint">(neighborhood within the compound)</span></label>
@@ -86,41 +97,38 @@
           <input type="text" id="lp-location" name="location" placeholder="e.g. New Cairo">
         </div>
       </div>
-      {% else %}
-      <label for="lp-area">Area <span class="lp-hint">(neighborhood within the compound)</span></label>
-      <input type="text" id="lp-area" name="area" placeholder="e.g. Mostakbal City">
-      <input type="hidden" name="location" value="{{ prefill.location }}">
-      {% endif %}
 
-      {% if not prefill %}
-      <label for="lp-unit-type">Property Type</label>
-      <select name="unit_type" id="lp-unit-type">
-        <option value="">Property Type</option>
-        {% for t in ["Apartment", "Duplex", "Penthouse", "Villa", "Twin House", "Townhouse", "Chalet", "Other"] %}
-        <option value="{{ t }}">{{ t }}</option>
-        {% endfor %}
-      </select>
-      {% else %}
-      <input type="hidden" name="unit_type" value="{{ prefill.property_type }}">
-      {% endif %}
+      <div class="lp-row">
+        <div>
+          <label for="lp-unit-type">Property Type</label>
+          <select name="unit_type" id="lp-unit-type">
+            <option value="">Property Type</option>
+            {% for t in ["Apartment", "Duplex", "Penthouse", "Villa", "Twin House", "Townhouse", "Chalet", "Other"] %}
+            <option value="{{ t }}">{{ t }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div>
+          <label for="lp-developer">Developer <span class="lp-hint">(optional)</span></label>
+          <input type="text" id="lp-developer" name="developer" placeholder="e.g. Emaar">
+        </div>
+      </div>
 
-      {% if not prefill %}
       <div class="lp-row-3">
         <div><label for="lp-bedrooms">Bedrooms</label><input type="number" id="lp-bedrooms" name="bedrooms" min="0"></div>
         <div><label for="lp-bathrooms">Bathrooms</label><input type="number" id="lp-bathrooms" name="bathrooms" min="0"></div>
         <div><label for="lp-area-sqm">Area (sqm)</label><input type="number" id="lp-area-sqm" name="area_sqm" min="0" step="0.01"></div>
       </div>
-      {% else %}
-      <div class="lp-row">
-        <div><label for="lp-bedrooms">Bedrooms</label><input type="number" id="lp-bedrooms" name="bedrooms" min="0"></div>
-        <div><label for="lp-bathrooms">Bathrooms</label><input type="number" id="lp-bathrooms" name="bathrooms" min="0"></div>
-      </div>
-      <input type="hidden" name="area_sqm" value="{{ prefill.area_sqm }}">
-      {% endif %}
 
-      <div id="lp-field-resale" class="lp-conditional" {% if not prefill %}hidden{% endif %}>
-        <label for="lp-price">Price (EGP) *</label>
-        <input type="number" id="lp-price" name="price" min="0" required value="{{ prefill.requested_price if prefill and prefill.get('requested_price') and prefill.requested_price.isdigit() else '' }}">
+      <div class="lp-row">
+        <div>
+          <label for="lp-delivery-year">Delivery Year <span class="lp-hint">(optional)</span></label>
+          <input type="text" id="lp-delivery-year" name="delivery_year" placeholder="e.g. 2026" inputmode="numeric" pattern="[0-9]{4}">
+        </div>
+        <div id="lp-field-resale" class="lp-conditional" {% if not prefill %}hidden{% endif %}>
+          <label for="lp-price">Price (EGP) *</label>
+          <input type="number" id="lp-price" name="price" min="0" required>
+        </div>
       </div>
 
       <div id="lp-field-rent" class="lp-conditional" hidden>
@@ -149,7 +157,6 @@
         </div>
       </div>
 
-      {% if not prefill or not prefill.get('finishing') %}
       <label for="lp-furnishing">Furnishing</label>
       <select name="furnishing" id="lp-furnishing">
         <option value="" selected>Not specified</option>
@@ -157,9 +164,6 @@
         <option value="semi">Semi-Furnished</option>
         <option value="furnished">Furnished</option>
       </select>
-      {% else %}
-      <input type="hidden" name="furnishing" value="{{ prefill.finishing }}">
-      {% endif %}
 
       <label for="lp-condition">Condition</label>
       <select name="condition" id="lp-condition">
@@ -192,18 +196,18 @@
         Price is negotiable
       </label>
 
-      {% if prefill and prefill.get('photo_filename') %}
-      <label for="lp-image-file">More Photos (optional)</label>
-      <p class="lp-hint">We've already got the photo you added — feel free to attach a few more, up to 6 total. The first photo is used as the cover.</p>
-      {% else %}
-      <label for="lp-image-file">Photo (optional)</label>
-      <p class="lp-hint">
-        Up to 6 photos. The first one is used as the cover. They are resized on
-        our side, which also removes the location data your camera stores.
-      </p>
-      {% endif %}
-      <input type="file" id="lp-image-file" name="image_files" accept="image/*" multiple>
-      <label for="lp-image-url">Or Photo URL</label>
+      <label for="lp-image-file">Photos *</label>
+      <label class="lp-photo-zone" id="lp-photo-zone" for="lp-image-file">
+        <span class="lp-photo-icon">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="2" y="5" width="20" height="15" rx="2"/><circle cx="12" cy="12.5" r="3.5"/><path d="M8 5l1.6-2h4.8L16 5"/></svg>
+        </span>
+        <span class="lp-photo-zone-text" id="lp-photo-zone-text">
+          Add Photos of the Unit
+          <small>Required — up to 6. The first one is used as the cover. They're resized on our side, which also removes the location data your camera stores.</small>
+        </span>
+        <input type="file" id="lp-image-file" name="image_files" accept="image/*" multiple required>
+      </label>
+      <label for="lp-image-url">Or Photo URL <span class="lp-hint">(instead of uploading)</span></label>
       <input type="text" id="lp-image-url" name="image_url" placeholder="https://...">
 
       {% if not prefill %}
@@ -252,6 +256,30 @@
 
   typeSelect.addEventListener('change', update);
   update();
+})();
+
+(function(){
+  // A photo is required, but it can come from either the file input or the
+  // URL field -- so only the file input is "required" by default, and we
+  // drop that requirement the moment a URL is typed (restoring it if they
+  // clear the URL back out, so leaving both empty still blocks submit).
+  var fileInput = document.getElementById('lp-image-file');
+  var urlInput = document.getElementById('lp-image-url');
+  var photoZone = document.getElementById('lp-photo-zone');
+  var photoZoneText = document.getElementById('lp-photo-zone-text');
+  if (!fileInput || !urlInput) return;
+
+  urlInput.addEventListener('input', function(){
+    fileInput.required = urlInput.value.trim() === '';
+  });
+
+  fileInput.addEventListener('change', function(){
+    var n = fileInput.files ? fileInput.files.length : 0;
+    if (n > 0) {
+      photoZone.classList.add('lp-has-photo');
+      photoZoneText.innerHTML = n + (n === 1 ? ' Photo Added ✓' : ' Photos Added ✓') + '<small>Tap to change.</small>';
+    }
+  });
 })();
 </script>
 {% endblock %}

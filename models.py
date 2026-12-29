@@ -182,6 +182,8 @@ class Listing(db.Model):
     area = db.Column(db.String(150))
     location = db.Column(db.String(150))
     unit_type = db.Column(db.String(100))
+    developer = db.Column(db.String(150))
+    delivery_year = db.Column(db.Integer)
     bedrooms = db.Column(db.Integer)
     bathrooms = db.Column(db.Integer)
     area_sqm = db.Column(db.Numeric(10, 2))

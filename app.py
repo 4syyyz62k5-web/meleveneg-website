@@ -1280,6 +1280,14 @@ def create_app():
                     "UPDATE listings SET source = 'visitor' WHERE source IS NULL"))
                 connection.commit()
 
+        # `developer` and `delivery_year` -- the Property Details step asks
+        # for these but Listing had nowhere to put them until now.
+        if "developer" not in existing_listing_columns:
+            with db.engine.connect() as connection:
+                connection.execute(db.text("ALTER TABLE listings ADD COLUMN developer VARCHAR(150)"))
+                connection.execute(db.text("ALTER TABLE listings ADD COLUMN delivery_year INTEGER"))
+                connection.commit()
+
         # ---------------------------------------------------------------
         # Backfill: any existing compound that doesn't have `location` set
         # yet gets one assigned automatically based on its current `area`,
@@ -3067,88 +3075,33 @@ def create_app():
                 flash("Your name and phone number are required.", "error")
                 return redirect(url_for("sell_property"))
 
-            unit_photo = request.files.get("unit_photo")
-            if not unit_photo or not unit_photo.filename:
-                flash("Please add a photo of the unit.", "error")
-                return redirect(url_for("sell_property"))
-            photo_filename, photo_error = save_uploaded_image(unit_photo, app.config["UPLOAD_FOLDER"])
-            if photo_error:
-                flash(photo_error, "error")
-                return redirect(url_for("sell_property"))
-            if not photo_filename:
-                flash("Please add a photo of the unit.", "error")
-                return redirect(url_for("sell_property"))
-
-            verdict, message = public_form_gate(
-                request.form,
-                text_fields=("name", "compound_name", "location", "property_type", "developer"))
+            verdict, message = public_form_gate(request.form, text_fields=("name",))
             if verdict == "silent":
                 return redirect(url_for("list_property"))
             if verdict == "reject":
                 flash(message, "error")
                 return redirect(url_for("sell_property"))
-            location = request.form.get("location", "").strip()
-            compound_name = request.form.get("compound_name", "").strip()
-            property_type = request.form.get("property_type", "").strip()
-            developer = request.form.get("developer", "").strip()
-            finishing = request.form.get("finishing", "").strip()
-            if finishing not in LISTING_FURNISHING:
-                finishing = ""
-            delivery = request.form.get("delivery", "").strip()
-            if not re.fullmatch(r"\d{4}", delivery or ""):
-                delivery = ""
-            requested_price = request.form.get("requested_price", "").strip()
-            area_sqm = request.form.get("area_sqm", "").strip()
-            if not re.fullmatch(r"\d+(\.\d+)?", area_sqm or ""):
-                area_sqm = ""
-
-            message_parts = []
-            if property_type:
-                message_parts.append(f"Property Type: {property_type}")
-            if location:
-                message_parts.append(f"Location: {location}")
-            if compound_name:
-                message_parts.append(f"Compound: {compound_name}")
-            if developer:
-                message_parts.append(f"Developer: {developer}")
-            if finishing:
-                message_parts.append(f"Finishing: {LISTING_FURNISHING_LABELS.get(finishing, finishing)}")
-            if delivery:
-                message_parts.append(f"Delivery: {delivery}")
-            if area_sqm:
-                message_parts.append(f"Area: {area_sqm} sqm")
-            if requested_price:
-                message_parts.append(f"Requested Price: {requested_price}")
-            message = " | ".join(message_parts)
 
             lead = Lead(
                 name=name,
                 phone=phone,
                 email=email,
-                message=message,
                 source_page="sell_property",
             )
             db.session.add(lead)
             db.session.commit()
             _note_lead_for_analytics(lead)
 
-            # Step 1 of 2: this Lead is a safety net so nothing is lost if the
-            # visitor never finishes step 2 — the fields are also carried into
-            # the fuller /list-your-property form via the session so they
-            # don't have to retype them. Read once and cleared there.
+            # Step 1 of 2 is contact info only now -- the property details
+            # and the required photo are asked for on step 2. This Lead is a
+            # safety net so nothing is lost if the visitor never finishes
+            # step 2; the contact fields are also carried into
+            # /list-your-property via the session so they don't have to
+            # retype them. Read once and cleared there.
             session["sell_prefill"] = {
                 "name": name,
                 "phone": phone,
                 "email": email,
-                "location": location,
-                "compound_name": compound_name,
-                "property_type": property_type,
-                "developer": developer,
-                "finishing": finishing,
-                "delivery": delivery,
-                "area_sqm": area_sqm,
-                "requested_price": requested_price,
-                "photo_filename": photo_filename,
             }
             return redirect(url_for("list_property"))
 
@@ -3491,32 +3444,37 @@ def create_app():
                     flash(message, "error")
                 return redirect(url_for("list_property"))
 
+            developer = request.form.get("developer", "").strip()
+
+            delivery_year_raw = request.form.get("delivery_year", "").strip()
+            delivery_year = None
+            if delivery_year_raw:
+                if not re.fullmatch(r"\d{4}", delivery_year_raw) or not (1900 <= int(delivery_year_raw) <= 2100):
+                    flash("Please enter a valid 4-digit delivery year.", "error")
+                    return redirect(url_for("list_property"))
+                delivery_year = int(delivery_year_raw)
+
             image_url = request.form.get("image_url", "").strip()
             names, upload_error = save_uploaded_images(
                 request.files.getlist("image_files") + request.files.getlist("image_file"),
                 app.config["UPLOAD_FOLDER"],
                 app.config["LISTING_MAX_IMAGES_VISITOR"])
             if upload_error:
-                # The photos are optional, but a rejected batch must not be
-                # passed over in silence -- the submitter needs to know.
                 flash(upload_error, "error")
                 return redirect(url_for("list_property"))
             gallery_urls = [url_for("uploaded_file", filename=n) for n in names]
             if image_url:
                 gallery_urls.append(image_url)
 
-            # The required photo from the quick /sell step 1 form, carried
-            # forward as a hidden field. Re-validated against disk rather than
-            # trusted outright -- it's a plain form value and could be edited
-            # before this POST. It leads the gallery (becomes the cover) so
-            # the photo the visitor was required to attach is the one used,
-            # even if they also add more here.
-            step1_photo = secure_filename(request.form.get("step1_photo_filename", "").strip())
-            if step1_photo and os.path.isfile(os.path.join(app.config["UPLOAD_FOLDER"], step1_photo)):
-                gallery_urls.insert(0, url_for("uploaded_file", filename=step1_photo))
+            # A photo is required on this step now (it used to be asked for
+            # on the quick /sell step 1 form) -- but it can come from either
+            # the upload or the URL field, so neither alone is marked
+            # required server-side; this is the actual "at least one" check.
+            if not gallery_urls:
+                flash("Please add at least one photo of the unit.", "error")
+                return redirect(url_for("list_property"))
 
-            if gallery_urls:
-                image_url = gallery_urls[0]
+            image_url = gallery_urls[0]
 
             listing = Listing(
                 listing_type=listing_type,
@@ -3527,6 +3485,8 @@ def create_app():
                 area=request.form.get("area", "").strip(),
                 location=request.form.get("location", "").strip(),
                 unit_type=request.form.get("unit_type", "").strip(),
+                developer=developer,
+                delivery_year=delivery_year,
                 bedrooms=request.form.get("bedrooms") or None,
                 bathrooms=request.form.get("bathrooms") or None,
                 area_sqm=request.form.get("area_sqm") or None,

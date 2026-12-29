@@ -93,6 +93,7 @@ r = c.post("/list-your-property", data={
     "owner_email": "owner@example.com", "area": "Maadi", "price": "5000000",
     "furnishing": "furnished", "condition": "Good",
     "legal_status": "registered_title", "seller_type": "owner",
+    "image_url": "https://example.com/unit.jpg",
 }, follow_redirects=True)
 check("visitor submission accepted", r.status_code == 200)
 with application.app_context():

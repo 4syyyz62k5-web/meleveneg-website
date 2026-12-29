@@ -56,7 +56,10 @@ def submit(client, extra, path="/list-your-property", sleep=True):
     if sleep:
         time.sleep(application.config["FORM_MIN_SECONDS"] + 0.3)
     data = {"csrf_token": t, "form_ts": stamp, "listing_type": "resale",
-            "owner_name": "Real Person", "owner_phone": "01000000000"}
+            "owner_name": "Real Person", "owner_phone": "01000000000",
+            # A photo is required now -- a URL is the easiest way to satisfy
+            # that without multipart/form-data, unless a test overrides it.
+            "image_url": "https://example.com/unit.jpg"}
     data.update(extra)
     return client.post(path, data=data, follow_redirects=True)
 
@@ -292,29 +295,19 @@ check("/sell says name and phone are required",
       "name and phone number are required" in r.get_data(as_text=True))
 t, stamp = tok(c, "/sell"), ts(c, "/sell")
 time.sleep(application.config["FORM_MIN_SECONDS"] + 0.3)
-r = c.post("/sell", data={"csrf_token": t, "form_ts": stamp, "name": "No Photo S",
-                          "phone": "0101"}, follow_redirects=True)
+c.post("/sell", data={"csrf_token": t, "form_ts": stamp, "name": "No Photo S",
+                      "phone": "0101"}, follow_redirects=True)
 with application.app_context():
     from models import Lead
-    check("/sell without a photo creates no lead",
-          Lead.query.filter_by(name="No Photo S").first() is None)
-check("/sell without a photo says so",
-      "photo" in r.get_data(as_text=True).lower())
-t, stamp = tok(c, "/sell"), ts(c, "/sell")
-time.sleep(application.config["FORM_MIN_SECONDS"] + 0.3)
-c.post("/sell", data={"csrf_token": t, "form_ts": stamp, "name": "Seller S",
-                      "phone": "0101", "unit_photo": (jpeg(), "unit.jpg")},
-       content_type="multipart/form-data", follow_redirects=True)
-with application.app_context():
-    from models import Lead
-    check("/sell with name+phone+photo works",
-          Lead.query.filter_by(name="Seller S").first() is not None)
+    # Step 1 is contact-info-only now -- the photo (and the rest of the
+    # property details) are asked for on step 2, /list-your-property.
+    check("/sell with just name+phone works (no photo asked here anymore)",
+          Lead.query.filter_by(name="No Photo S").first() is not None)
 t, stamp = tok(c, "/sell"), ts(c, "/sell")
 time.sleep(application.config["FORM_MIN_SECONDS"] + 0.3)
 c.post("/sell", data={"csrf_token": t, "form_ts": stamp, "name": "Honey Sell",
-                      "phone": "1", appmod.HONEYPOT_FIELD: "x",
-                      "unit_photo": (jpeg(), "unit.jpg")},
-       content_type="multipart/form-data", follow_redirects=True)
+                      "phone": "1", appmod.HONEYPOT_FIELD: "x"},
+       follow_redirects=True)
 with application.app_context():
     from models import Lead
     check("/sell honeypot blocks silently",
