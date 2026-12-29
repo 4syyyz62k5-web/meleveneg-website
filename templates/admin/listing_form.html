@@ -119,6 +119,7 @@
             <option value="" {% if not listing or not listing.seller_type %}selected{% endif %}>Not specified</option>
             <option value="owner" {% if listing and listing.seller_type == 'owner' %}selected{% endif %}>Owner</option>
             <option value="agent" {% if listing and listing.seller_type == 'agent' %}selected{% endif %}>Agent</option>
+            <option value="developer" {% if listing and listing.seller_type == 'developer' %}selected{% endif %}>Developer</option>
         </select>
 
         <label class="checkbox-label">

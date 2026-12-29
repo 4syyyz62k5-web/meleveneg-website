@@ -4,9 +4,11 @@ timing, link handling, rate limits, bulk reject, and the newly-gated forms.
 Throwaway SQLite, Flask test client. Nothing touches the real DB.
 """
 
+import io
 import re
 import sys
 import time
+from PIL import Image
 # Shared setup lives in tests/support.py and MUST be imported before anything
 # touches `app`: it sets the environment Config reads at import time, registers
 # the SQLite foreign-key PRAGMA before the first connection, and hands back the
@@ -20,6 +22,15 @@ assert_foreign_keys_enforced()
 
 
 
+
+
+def jpeg(colour=(120, 90, 60)):
+    img = Image.new("RGB", (400, 300), colour)
+    buf = io.BytesIO()
+    img.save(buf, "JPEG", quality=90)
+    img.close()
+    buf.seek(0)
+    return buf
 
 
 def tok(client, path):
@@ -281,17 +292,29 @@ check("/sell says name and phone are required",
       "name and phone number are required" in r.get_data(as_text=True))
 t, stamp = tok(c, "/sell"), ts(c, "/sell")
 time.sleep(application.config["FORM_MIN_SECONDS"] + 0.3)
-c.post("/sell", data={"csrf_token": t, "form_ts": stamp, "name": "Seller S",
-                      "phone": "0101"}, follow_redirects=True)
+r = c.post("/sell", data={"csrf_token": t, "form_ts": stamp, "name": "No Photo S",
+                          "phone": "0101"}, follow_redirects=True)
 with application.app_context():
     from models import Lead
-    check("/sell with name+phone works",
+    check("/sell without a photo creates no lead",
+          Lead.query.filter_by(name="No Photo S").first() is None)
+check("/sell without a photo says so",
+      "photo" in r.get_data(as_text=True).lower())
+t, stamp = tok(c, "/sell"), ts(c, "/sell")
+time.sleep(application.config["FORM_MIN_SECONDS"] + 0.3)
+c.post("/sell", data={"csrf_token": t, "form_ts": stamp, "name": "Seller S",
+                      "phone": "0101", "unit_photo": (jpeg(), "unit.jpg")},
+       content_type="multipart/form-data", follow_redirects=True)
+with application.app_context():
+    from models import Lead
+    check("/sell with name+phone+photo works",
           Lead.query.filter_by(name="Seller S").first() is not None)
 t, stamp = tok(c, "/sell"), ts(c, "/sell")
 time.sleep(application.config["FORM_MIN_SECONDS"] + 0.3)
 c.post("/sell", data={"csrf_token": t, "form_ts": stamp, "name": "Honey Sell",
-                      "phone": "1", appmod.HONEYPOT_FIELD: "x"},
-       follow_redirects=True)
+                      "phone": "1", appmod.HONEYPOT_FIELD: "x",
+                      "unit_photo": (jpeg(), "unit.jpg")},
+       content_type="multipart/form-data", follow_redirects=True)
 with application.app_context():
     from models import Lead
     check("/sell honeypot blocks silently",

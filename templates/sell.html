@@ -77,6 +77,27 @@
   .sp-field input:focus, .sp-field select:focus{ outline: none; border-color: var(--color-gold); }
   .sp-field input:invalid:not(:placeholder-shown){ border-color: #c96a5a; }
   @media (max-width: 640px){ .sp-form-row{ grid-template-columns: 1fr; } }
+  .sp-section-label{
+    font-family: var(--font-body); font-size: 11.5px; font-weight: 700; letter-spacing: .1em;
+    text-transform: uppercase; color: var(--color-gold); margin: 22px 0 10px; border-top: 1px solid #e5e0d6;
+    padding-top: 18px;
+  }
+  .sp-form-card .sp-section-label:first-child{ margin-top: 0; border-top: none; padding-top: 0; }
+
+  /* Photo upload — required, one tap */
+  .sp-photo-zone{
+    display: flex; align-items: center; gap: 14px; border: 1.5px dashed #ddd6c8; border-radius: 6px;
+    padding: 14px 16px; cursor: pointer; margin-bottom: 14px; background: #fdfcf9; transition: border-color .15s ease;
+  }
+  .sp-photo-zone.sp-has-photo{ border-style: solid; border-color: var(--color-gold); }
+  .sp-photo-zone input[type="file"]{ display: none; }
+  .sp-photo-thumb{
+    width: 48px; height: 48px; border-radius: 5px; background: #eee6d8 center/cover no-repeat;
+    display: flex; align-items: center; justify-content: center; color: #9a978c; flex-shrink: 0;
+  }
+  .sp-photo-thumb svg{ width: 22px; height: 22px; }
+  .sp-photo-text{ font-family: var(--font-body); font-size: 14px; color: var(--color-navy); }
+  .sp-photo-text small{ display: block; font-size: 12px; color: #9a978c; margin-top: 2px; }
 
   /* Testimonials */
   .sp-testimonial-track{ position: relative; max-width: 640px; margin: 36px auto 0; overflow: hidden; }
@@ -188,13 +209,15 @@
     <h2 class="section-title" style="text-align:center;">Complete The Form</h2>
     <p class="lead-text" style="text-align:center;">Your privacy is important to us. We won't publish or share your information with anyone. Next, we'll ask a few more details about the unit itself.</p>
     <div class="sp-form-card">
-      <form method="POST" action="{{ url_for('sell_property') }}" class="contact-form">
+      <form method="POST" action="{{ url_for('sell_property') }}" enctype="multipart/form-data" class="contact-form">
         <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
         <div class="hp-field" aria-hidden="true">
             <label for="hp-sell">Website</label>
             <input type="text" id="hp-sell" name="{{ honeypot_field }}" tabindex="-1" autocomplete="off">
         </div>
         <input type="hidden" name="form_ts" value="{{ form_timestamp() }}">
+
+        <p class="sp-section-label">Contact Info</p>
         <div class="sp-form-row">
           <div class="sp-field">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M17 21v-2a4 4 0 0 0-4-4H7a4 4 0 0 0-4 4v2"/><circle cx="10" cy="7" r="4"/></svg>
@@ -210,16 +233,10 @@
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="M22 6l-10 7L2 6"/></svg>
             <input type="email" name="email" placeholder="Email (optional)">
           </div>
-          <div class="sp-field">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 21s-6-5.2-6-10a6 6 0 1 1 12 0c0 4.8-6 10-6 10z"/><circle cx="12" cy="11" r="2.2"/></svg>
-            <input type="text" name="location" placeholder="Location (e.g. New Cairo, 6th Settlement)">
-          </div>
         </div>
+
+        <p class="sp-section-label">Unit Info</p>
         <div class="sp-form-row">
-          <div class="sp-field">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/></svg>
-            <input type="text" name="compound_name" placeholder="Compound Name">
-          </div>
           <div class="sp-field">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="7" width="18" height="13" rx="2"/><path d="M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
             <select name="property_type" required>
@@ -234,7 +251,53 @@
               <option value="Other">Other</option>
             </select>
           </div>
+          <div class="sp-field">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 21s-6-5.2-6-10a6 6 0 1 1 12 0c0 4.8-6 10-6 10z"/><circle cx="12" cy="11" r="2.2"/></svg>
+            <input type="text" name="location" placeholder="Area (e.g. New Cairo, 6th Settlement)">
+          </div>
         </div>
+        <div class="sp-form-row">
+          <div class="sp-field">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/></svg>
+            <input type="text" name="compound_name" placeholder="Compound Name">
+          </div>
+          <div class="sp-field">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 21h18M5 21V8l7-5 7 5v13M9 21v-6h6v6"/></svg>
+            <input type="text" name="developer" placeholder="Developer">
+          </div>
+        </div>
+        <div class="sp-form-row">
+          <div class="sp-field">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 1v22M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>
+            <select name="finishing">
+              <option value="">Finishing</option>
+              <option value="unfurnished">Unfinished / Core &amp; Shell</option>
+              <option value="semi">Semi-Finished</option>
+              <option value="furnished">Fully Finished / Furnished</option>
+            </select>
+          </div>
+          <div class="sp-field">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>
+            <input type="text" name="delivery" placeholder="Delivery Year (e.g. 2026)" inputmode="numeric" pattern="[0-9]{4}">
+          </div>
+        </div>
+        <div class="sp-form-row">
+          <div class="sp-field">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 1v22M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>
+            <input type="text" name="requested_price" placeholder="Requested Price (EGP)" inputmode="numeric">
+          </div>
+        </div>
+
+        <label class="sp-photo-zone" id="sp-photo-zone" for="sp-photo-input">
+          <span class="sp-photo-thumb" id="sp-photo-thumb">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="2" y="5" width="20" height="15" rx="2"/><circle cx="12" cy="12.5" r="3.5"/><path d="M8 5l1.6-2h4.8L16 5"/></svg>
+          </span>
+          <span class="sp-photo-text" id="sp-photo-text">
+            Add a Photo of the Unit
+            <small>Required — any angle is fine, you can add more photos next.</small>
+          </span>
+          <input type="file" id="sp-photo-input" name="unit_photo" accept="image/*" required>
+        </label>
         <button type="submit" class="btn-primary btn-block">Continue to Property Details →</button>
       </form>
     </div>
@@ -301,6 +364,22 @@
       if (!wasOpen) item.classList.add('sp-open');
     });
   });
+
+  var photoInput = document.getElementById('sp-photo-input');
+  var photoZone = document.getElementById('sp-photo-zone');
+  var photoThumb = document.getElementById('sp-photo-thumb');
+  var photoText = document.getElementById('sp-photo-text');
+  if (photoInput) {
+    photoInput.addEventListener('change', function(){
+      var file = photoInput.files && photoInput.files[0];
+      if (!file) return;
+      photoZone.classList.add('sp-has-photo');
+      photoText.innerHTML = 'Photo Added ✓<small>Tap to change it.</small>';
+      var reader = new FileReader();
+      reader.onload = function(e){ photoThumb.style.backgroundImage = 'url(' + e.target.result + ')'; photoThumb.innerHTML = ''; };
+      reader.readAsDataURL(file);
+    });
+  }
 })();
 </script>
 {% endblock %}

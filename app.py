@@ -734,13 +734,22 @@ LISTING_FURNISHING = {"", "unfurnished", "semi", "furnished"}
 LISTING_CONDITION = {"", "New", "Excellent", "Good", "Needs Renovation"}
 LISTING_LEGAL_STATUS = {"", "registered_title", "court_validated",
                         "preliminary_contract", "unknown"}
-LISTING_SELLER_TYPE = {"", "owner", "agent"}
+LISTING_SELLER_TYPE = {"", "owner", "agent", "developer"}
 
 LISTING_ENUMS = {
     "furnishing": LISTING_FURNISHING,
     "condition": LISTING_CONDITION,
     "legal_status": LISTING_LEGAL_STATUS,
     "seller_type": LISTING_SELLER_TYPE,
+}
+
+# Display labels for the /sell step-1 "Finishing" select -- same values as
+# LISTING_FURNISHING, worded for a seller describing their own unit rather
+# than for the admin table (which just shows the raw value, capitalised).
+LISTING_FURNISHING_LABELS = {
+    "unfurnished": "Unfinished / Core & Shell",
+    "semi": "Semi-Finished",
+    "furnished": "Fully Finished / Furnished",
 }
 
 
@@ -3058,9 +3067,21 @@ def create_app():
                 flash("Your name and phone number are required.", "error")
                 return redirect(url_for("sell_property"))
 
+            unit_photo = request.files.get("unit_photo")
+            if not unit_photo or not unit_photo.filename:
+                flash("Please add a photo of the unit.", "error")
+                return redirect(url_for("sell_property"))
+            photo_filename, photo_error = save_uploaded_image(unit_photo, app.config["UPLOAD_FOLDER"])
+            if photo_error:
+                flash(photo_error, "error")
+                return redirect(url_for("sell_property"))
+            if not photo_filename:
+                flash("Please add a photo of the unit.", "error")
+                return redirect(url_for("sell_property"))
+
             verdict, message = public_form_gate(
                 request.form,
-                text_fields=("name", "compound_name", "location", "property_type"))
+                text_fields=("name", "compound_name", "location", "property_type", "developer"))
             if verdict == "silent":
                 return redirect(url_for("list_property"))
             if verdict == "reject":
@@ -3069,14 +3090,30 @@ def create_app():
             location = request.form.get("location", "").strip()
             compound_name = request.form.get("compound_name", "").strip()
             property_type = request.form.get("property_type", "").strip()
+            developer = request.form.get("developer", "").strip()
+            finishing = request.form.get("finishing", "").strip()
+            if finishing not in LISTING_FURNISHING:
+                finishing = ""
+            delivery = request.form.get("delivery", "").strip()
+            if not re.fullmatch(r"\d{4}", delivery or ""):
+                delivery = ""
+            requested_price = request.form.get("requested_price", "").strip()
 
             message_parts = []
             if property_type:
                 message_parts.append(f"Property Type: {property_type}")
             if location:
-                message_parts.append(f"Location: {location}")
+                message_parts.append(f"Area: {location}")
             if compound_name:
                 message_parts.append(f"Compound: {compound_name}")
+            if developer:
+                message_parts.append(f"Developer: {developer}")
+            if finishing:
+                message_parts.append(f"Finishing: {LISTING_FURNISHING_LABELS.get(finishing, finishing)}")
+            if delivery:
+                message_parts.append(f"Delivery: {delivery}")
+            if requested_price:
+                message_parts.append(f"Requested Price: {requested_price}")
             message = " | ".join(message_parts)
 
             lead = Lead(
@@ -3101,6 +3138,11 @@ def create_app():
                 "location": location,
                 "compound_name": compound_name,
                 "property_type": property_type,
+                "developer": developer,
+                "finishing": finishing,
+                "delivery": delivery,
+                "requested_price": requested_price,
+                "photo_filename": photo_filename,
             }
             return redirect(url_for("list_property"))
 
@@ -3456,6 +3498,17 @@ def create_app():
             gallery_urls = [url_for("uploaded_file", filename=n) for n in names]
             if image_url:
                 gallery_urls.append(image_url)
+
+            # The required photo from the quick /sell step 1 form, carried
+            # forward as a hidden field. Re-validated against disk rather than
+            # trusted outright -- it's a plain form value and could be edited
+            # before this POST. It leads the gallery (becomes the cover) so
+            # the photo the visitor was required to attach is the one used,
+            # even if they also add more here.
+            step1_photo = secure_filename(request.form.get("step1_photo_filename", "").strip())
+            if step1_photo and os.path.isfile(os.path.join(app.config["UPLOAD_FOLDER"], step1_photo)):
+                gallery_urls.insert(0, url_for("uploaded_file", filename=step1_photo))
+
             if gallery_urls:
                 image_url = gallery_urls[0]
 

@@ -43,6 +43,9 @@
             <input type="text" id="hp-lp" name="{{ honeypot_field }}" tabindex="-1" autocomplete="off">
         </div>
         <input type="hidden" name="form_ts" value="{{ form_timestamp() }}">
+        {% if prefill and prefill.get('photo_filename') %}
+        <input type="hidden" name="step1_photo_filename" value="{{ prefill.photo_filename }}">
+        {% endif %}
 
       <label for="lp-type">Listing Type *</label>
       <select name="listing_type" id="lp-type" required>
@@ -93,7 +96,7 @@
 
       <div id="lp-field-resale" class="lp-conditional" hidden>
         <label for="lp-price">Price (EGP) *</label>
-        <input type="number" id="lp-price" name="price" min="0">
+        <input type="number" id="lp-price" name="price" min="0" value="{{ prefill.requested_price if prefill and prefill.get('requested_price') and prefill.requested_price.isdigit() else '' }}">
       </div>
 
       <div id="lp-field-rent" class="lp-conditional" hidden>
@@ -124,10 +127,10 @@
 
       <label for="lp-furnishing">Furnishing</label>
       <select name="furnishing" id="lp-furnishing">
-        <option value="">Not specified</option>
-        <option value="unfurnished">Unfurnished</option>
-        <option value="semi">Semi-Furnished</option>
-        <option value="furnished">Furnished</option>
+        <option value="" {% if not prefill or not prefill.get('finishing') %}selected{% endif %}>Not specified</option>
+        <option value="unfurnished" {% if prefill and prefill.get('finishing') == 'unfurnished' %}selected{% endif %}>Unfurnished</option>
+        <option value="semi" {% if prefill and prefill.get('finishing') == 'semi' %}selected{% endif %}>Semi-Furnished</option>
+        <option value="furnished" {% if prefill and prefill.get('finishing') == 'furnished' %}selected{% endif %}>Furnished</option>
       </select>
 
       <label for="lp-condition">Condition</label>
@@ -153,6 +156,7 @@
         <option value="">Not specified</option>
         <option value="owner">Owner</option>
         <option value="agent">Agent</option>
+        <option value="developer">Developer</option>
       </select>
 
       <label class="lp-checkbox">
@@ -160,12 +164,17 @@
         Price is negotiable
       </label>
 
+      {% if prefill and prefill.get('photo_filename') %}
+      <label for="lp-image-file">More Photos (optional)</label>
+      <p class="lp-hint">We've already got the photo you added — feel free to attach a few more, up to 6 total. The first photo is used as the cover.</p>
+      {% else %}
       <label for="lp-image-file">Photo (optional)</label>
-      <input type="file" id="lp-image-file" name="image_files" accept="image/*" multiple>
       <p class="lp-hint">
         Up to 6 photos. The first one is used as the cover. They are resized on
         our side, which also removes the location data your camera stores.
       </p>
+      {% endif %}
+      <input type="file" id="lp-image-file" name="image_files" accept="image/*" multiple>
       <label for="lp-image-url">Or Photo URL</label>
       <input type="text" id="lp-image-url" name="image_url" placeholder="https://...">
 
