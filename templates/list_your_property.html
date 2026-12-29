@@ -29,7 +29,7 @@
   {% if prefill %}<p class="lp-step-badge">Step 2 of 2</p>{% endif %}
   <h1>List Your Property</h1>
   {% if prefill %}
-  <p>Thanks — we've carried over what you already told us. Just fill in the rest of the property details below. Every listing is reviewed by our team before it goes live.</p>
+  <p>Thanks — we've carried over what you already told us, so you only need to fill in what's left. Every listing is reviewed by our team before it goes live.</p>
   {% else %}
   <p>Submit your resale or rental property below. Every listing is reviewed by our team before it goes live — nothing is published automatically.</p>
   {% endif %}
@@ -47,6 +47,11 @@
         <input type="hidden" name="step1_photo_filename" value="{{ prefill.photo_filename }}">
         {% endif %}
 
+      {% if prefill %}
+      <!-- Reached via "Sell Your Property" -- that's always a resale listing,
+           so there's no reason to ask again. -->
+      <input type="hidden" name="listing_type" value="resale">
+      {% else %}
       <label for="lp-type">Listing Type *</label>
       <select name="listing_type" id="lp-type" required>
         <option value="">Select listing type</option>
@@ -54,6 +59,7 @@
         <option value="rent_annual">For Rent — Annual</option>
         <option value="rent_seasonal">For Rent — Seasonal</option>
       </select>
+      {% endif %}
 
       <label for="lp-title">Title *</label>
       <input type="text" id="lp-title" name="title" value="{{ suggested_title }}" placeholder="e.g. Modern 3BR Apartment with Garden View" required>
@@ -69,34 +75,52 @@
       <p class="lp-hint">You mentioned "{{ prefill.compound_name }}" — it's not in our list yet, so we've put it in the title above. Feel free to describe it further in Area/Location below.</p>
       {% endif %}
 
+      {% if not prefill %}
       <div class="lp-row">
         <div>
-          <label for="lp-area">Area</label>
+          <label for="lp-area">Area <span class="lp-hint">(neighborhood within the compound)</span></label>
           <input type="text" id="lp-area" name="area" placeholder="e.g. Mostakbal City">
         </div>
         <div>
           <label for="lp-location">Location (region)</label>
-          <input type="text" id="lp-location" name="location" value="{{ prefill.location if prefill else '' }}" placeholder="e.g. New Cairo">
+          <input type="text" id="lp-location" name="location" placeholder="e.g. New Cairo">
         </div>
       </div>
+      {% else %}
+      <label for="lp-area">Area <span class="lp-hint">(neighborhood within the compound)</span></label>
+      <input type="text" id="lp-area" name="area" placeholder="e.g. Mostakbal City">
+      <input type="hidden" name="location" value="{{ prefill.location }}">
+      {% endif %}
 
+      {% if not prefill %}
       <label for="lp-unit-type">Property Type</label>
       <select name="unit_type" id="lp-unit-type">
         <option value="">Property Type</option>
         {% for t in ["Apartment", "Duplex", "Penthouse", "Villa", "Twin House", "Townhouse", "Chalet", "Other"] %}
-        <option value="{{ t }}" {% if prefill and prefill.property_type == t %}selected{% endif %}>{{ t }}</option>
+        <option value="{{ t }}">{{ t }}</option>
         {% endfor %}
       </select>
+      {% else %}
+      <input type="hidden" name="unit_type" value="{{ prefill.property_type }}">
+      {% endif %}
 
+      {% if not prefill %}
       <div class="lp-row-3">
         <div><label for="lp-bedrooms">Bedrooms</label><input type="number" id="lp-bedrooms" name="bedrooms" min="0"></div>
         <div><label for="lp-bathrooms">Bathrooms</label><input type="number" id="lp-bathrooms" name="bathrooms" min="0"></div>
-        <div><label for="lp-area-sqm">Area (sqm)</label><input type="number" id="lp-area-sqm" name="area_sqm" min="0" step="0.01" value="{{ prefill.area_sqm if prefill and prefill.get('area_sqm') else '' }}"></div>
+        <div><label for="lp-area-sqm">Area (sqm)</label><input type="number" id="lp-area-sqm" name="area_sqm" min="0" step="0.01"></div>
       </div>
+      {% else %}
+      <div class="lp-row">
+        <div><label for="lp-bedrooms">Bedrooms</label><input type="number" id="lp-bedrooms" name="bedrooms" min="0"></div>
+        <div><label for="lp-bathrooms">Bathrooms</label><input type="number" id="lp-bathrooms" name="bathrooms" min="0"></div>
+      </div>
+      <input type="hidden" name="area_sqm" value="{{ prefill.area_sqm }}">
+      {% endif %}
 
-      <div id="lp-field-resale" class="lp-conditional" hidden>
+      <div id="lp-field-resale" class="lp-conditional" {% if not prefill %}hidden{% endif %}>
         <label for="lp-price">Price (EGP) *</label>
-        <input type="number" id="lp-price" name="price" min="0" value="{{ prefill.requested_price if prefill and prefill.get('requested_price') and prefill.requested_price.isdigit() else '' }}">
+        <input type="number" id="lp-price" name="price" min="0" required value="{{ prefill.requested_price if prefill and prefill.get('requested_price') and prefill.requested_price.isdigit() else '' }}">
       </div>
 
       <div id="lp-field-rent" class="lp-conditional" hidden>
@@ -125,13 +149,17 @@
         </div>
       </div>
 
+      {% if not prefill or not prefill.get('finishing') %}
       <label for="lp-furnishing">Furnishing</label>
       <select name="furnishing" id="lp-furnishing">
-        <option value="" {% if not prefill or not prefill.get('finishing') %}selected{% endif %}>Not specified</option>
-        <option value="unfurnished" {% if prefill and prefill.get('finishing') == 'unfurnished' %}selected{% endif %}>Unfurnished</option>
-        <option value="semi" {% if prefill and prefill.get('finishing') == 'semi' %}selected{% endif %}>Semi-Furnished</option>
-        <option value="furnished" {% if prefill and prefill.get('finishing') == 'furnished' %}selected{% endif %}>Furnished</option>
+        <option value="" selected>Not specified</option>
+        <option value="unfurnished">Unfurnished</option>
+        <option value="semi">Semi-Furnished</option>
+        <option value="furnished">Furnished</option>
       </select>
+      {% else %}
+      <input type="hidden" name="furnishing" value="{{ prefill.finishing }}">
+      {% endif %}
 
       <label for="lp-condition">Condition</label>
       <select name="condition" id="lp-condition">
@@ -178,13 +206,19 @@
       <label for="lp-image-url">Or Photo URL</label>
       <input type="text" id="lp-image-url" name="image_url" placeholder="https://...">
 
+      {% if not prefill %}
       <p class="lp-section-title">Your Contact Details <span class="lp-hint">(kept private — never shown publicly)</span></p>
       <div class="lp-row">
-        <div><label for="lp-owner-name">Your Name *</label><input type="text" id="lp-owner-name" name="owner_name" value="{{ prefill.name if prefill else '' }}" required></div>
-        <div><label for="lp-owner-phone">Your Phone *</label><input type="tel" id="lp-owner-phone" name="owner_phone" value="{{ prefill.phone if prefill else '' }}" required></div>
+        <div><label for="lp-owner-name">Your Name *</label><input type="text" id="lp-owner-name" name="owner_name" required></div>
+        <div><label for="lp-owner-phone">Your Phone *</label><input type="tel" id="lp-owner-phone" name="owner_phone" required></div>
       </div>
       <label for="lp-owner-email">Your Email (optional)</label>
-      <input type="email" id="lp-owner-email" name="owner_email" value="{{ prefill.email if prefill else '' }}">
+      <input type="email" id="lp-owner-email" name="owner_email">
+      {% else %}
+      <input type="hidden" name="owner_name" value="{{ prefill.name }}">
+      <input type="hidden" name="owner_phone" value="{{ prefill.phone }}">
+      <input type="hidden" name="owner_email" value="{{ prefill.email }}">
+      {% endif %}
 
       <button type="submit" class="btn-primary btn-block">Submit Listing</button>
     </form>
