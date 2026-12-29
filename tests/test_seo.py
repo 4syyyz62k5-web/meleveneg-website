@@ -206,8 +206,11 @@ sell = c.get("/sell").get_data(as_text=True)
 # dropdown; the claim being corrected is "12 years of ...".
 check("no live page still claims 12 years of experience",
       not re.search(r"\b12\s+years\s+of\b", home + about + sell, re.I))
-check("the about and sell pages say 11",
-      "11 years of experience" in about and "11 Years of Trusted" in sell)
+check("the about page says 11",
+      "11 years of experience" in about)
+# The sell page's hero dropped the "11 Years of Trusted..." badge on request
+# (it was seen as cluttering a hero meant to get straight to the form), so
+# this page no longer carries the years claim -- deliberately, not a miss.
 check("the site description says 11 years", "11 years of experience" in home)
 
 # ---- who the business is, in structured data -------------------------------

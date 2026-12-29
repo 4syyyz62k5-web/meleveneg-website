@@ -3098,12 +3098,15 @@ def create_app():
             if not re.fullmatch(r"\d{4}", delivery or ""):
                 delivery = ""
             requested_price = request.form.get("requested_price", "").strip()
+            area_sqm = request.form.get("area_sqm", "").strip()
+            if not re.fullmatch(r"\d+(\.\d+)?", area_sqm or ""):
+                area_sqm = ""
 
             message_parts = []
             if property_type:
                 message_parts.append(f"Property Type: {property_type}")
             if location:
-                message_parts.append(f"Area: {location}")
+                message_parts.append(f"Location: {location}")
             if compound_name:
                 message_parts.append(f"Compound: {compound_name}")
             if developer:
@@ -3112,6 +3115,8 @@ def create_app():
                 message_parts.append(f"Finishing: {LISTING_FURNISHING_LABELS.get(finishing, finishing)}")
             if delivery:
                 message_parts.append(f"Delivery: {delivery}")
+            if area_sqm:
+                message_parts.append(f"Area: {area_sqm} sqm")
             if requested_price:
                 message_parts.append(f"Requested Price: {requested_price}")
             message = " | ".join(message_parts)
@@ -3141,6 +3146,7 @@ def create_app():
                 "developer": developer,
                 "finishing": finishing,
                 "delivery": delivery,
+                "area_sqm": area_sqm,
                 "requested_price": requested_price,
                 "photo_filename": photo_filename,
             }

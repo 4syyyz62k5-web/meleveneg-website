@@ -91,7 +91,7 @@
       <div class="lp-row-3">
         <div><label for="lp-bedrooms">Bedrooms</label><input type="number" id="lp-bedrooms" name="bedrooms" min="0"></div>
         <div><label for="lp-bathrooms">Bathrooms</label><input type="number" id="lp-bathrooms" name="bathrooms" min="0"></div>
-        <div><label for="lp-area-sqm">Area (sqm)</label><input type="number" id="lp-area-sqm" name="area_sqm" min="0" step="0.01"></div>
+        <div><label for="lp-area-sqm">Area (sqm)</label><input type="number" id="lp-area-sqm" name="area_sqm" min="0" step="0.01" value="{{ prefill.area_sqm if prefill and prefill.get('area_sqm') else '' }}"></div>
       </div>
 
       <div id="lp-field-resale" class="lp-conditional" hidden>
