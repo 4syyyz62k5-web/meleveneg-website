@@ -64,7 +64,7 @@ with application.app_context():
     ids = {r.slug: r.id for r in rows}
     for n in range(3):
         db.session.add(Unit(compound_id=ids["units-only"], unit_type="Villa",
-                            image_url=f"https://prod-images.cooingestate.com/u{n}.webp"))
+                            image_url=f"/uploads/unit-{n}.jpg"))
     db.session.add(Unit(compound_id=ids["thin"], unit_type="Villa",
                         image_url="https://prod-images.cooingestate.com/only.webp"))
     db.session.commit()
@@ -123,8 +123,16 @@ if True:
               arabic.status_code == 200 and "compound-gallery" in arabic.get_data(as_text=True))
 
         units_only = Compound.query.filter_by(slug="units-only").one()
-        check("with no gallery of its own, a compound falls back to cover plus unit photos",
-              len(appmod.compound_gallery(units_only)) == 4)
+        check("with no gallery of its own, a compound falls back to its unit photos",
+              appmod.compound_gallery(units_only)[-3:] == [f"/uploads/unit-{n}.jpg" for n in range(3)])
+        check("a photo on a host that refuses us is never offered to the page",
+              appmod.showable_photo(COVER) is None
+              and appmod.showable_photo(COVER, "/uploads/x.jpg") == "/uploads/x.jpg")
+        listing = application.test_client().get("/compounds").get_data(as_text=True)
+        check("the list shows the placeholder instead of asking that host",
+              "prod-images.nawy.com" not in listing and "placeholder.jpg" in listing)
+        check("compounds with a photo of their own come first in the list",
+              listing.index("Seeded") < listing.index("Thin"))
         thin = Compound.query.filter_by(slug="thin").one()
         check("two photos are not a gallery", appmod.compound_gallery(thin) == [])
 

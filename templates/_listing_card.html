@@ -1,7 +1,7 @@
 {# Reusable listing card. Expects `l` (a Listing object) in context. #}
 <div class="compound-card">
     <a href="{{ url_for('listing_detail', listing_id=l.id) }}" class="card-image-link">
-        <div class="card-image" style="background-image: url('{{ l.cover() or url_for('static', filename='img/placeholder.jpg') }}');">
+        <div class="card-image" style="background-image: url('{{ photo(l.cover()) }}');">
             <span class="card-badge">{{ l.listing_type_label() }}</span>
             {% set n = l.image_count() %}
             {% if n > 1 %}<span class="card-photo-count" aria-label="{{ n }} photos">

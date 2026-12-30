@@ -140,10 +140,10 @@
     {% for c in launches %}
     <a class="launch-tile" href="{{ url_for('compound_detail', slug=c.slug) }}">
       <div class="launch-tile__photo">
-        <img src="{{ c.cover_image_url or url_for('static', filename='img/placeholder.jpg') }}"
+        <img src="{{ photo(c.cover_image_url) }}"
              alt="{{ c.name }}{% if c.developer %} by {{ c.developer }}{% endif %}"
              loading="{{ 'eager' if loop.index <= 3 else 'lazy' }}"
-             onerror="this.onerror=null;this.src='{{ url_for('static', filename='img/placeholder.jpg') }}';">
+             onerror="this.onerror=null;this.src='{{ url_for('static', filename='img/placeholder.jpg', v=2) }}';">
         <span class="launch-tile__badge">New launch</span>
       </div>
       <div class="launch-tile__body">

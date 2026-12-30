@@ -626,6 +626,28 @@ def gallery_url_is_showable(url):
     return url.startswith(("http://", "https://")) and not is_importable_image_url(url)
 
 
+def showable_photo(*urls):
+    """The first of `urls` the public site should actually load, or None.
+
+    The image servers the compound data was collected from now refuse to
+    serve their photos to any other site: every one of those addresses shows
+    as a broken picture to a visitor. Until a photo has been replaced by one
+    on our own disk, it is treated as "no photo" -- the page shows the branded
+    placeholder straight away instead of asking for a picture that will not
+    come. IMAGE_HIDE_IMPORT_HOSTS=0 restores the old behaviour.
+    """
+    hide = current_app.config.get("IMAGE_HIDE_IMPORT_HOSTS", True)
+    for url in urls:
+        url = (url or "").strip()
+        if not url:
+            continue
+        if url.startswith(("/uploads/", "/static/")):
+            return url
+        if not hide or gallery_url_is_showable(url):
+            return url
+    return None
+
+
 def compound_gallery(compound):
     """The photos for a compound's public gallery, cover first, or [].
 
@@ -640,7 +662,7 @@ def compound_gallery(compound):
     else:
         candidates = ([cover] if cover else []) + [
             (u.image_url or "").strip() for u in compound.units]
-    photos = [u for u in dict.fromkeys(candidates) if u]
+    photos = [u for u in dict.fromkeys(candidates) if u and showable_photo(u)]
     return photos if len(photos) >= COMPOUND_GALLERY_MIN else []
 
 
@@ -1124,6 +1146,17 @@ def create_app():
     limiter.init_app(app)
     csrf.init_app(app)
     app.jinja_env.globals["slugify"] = slugify  # so templates can build /developer/<slug> links
+
+    def photo(*urls):
+        """For templates: the first photo worth loading, else the placeholder."""
+        return showable_photo(*urls) or url_for("static", filename="img/placeholder.jpg", v=2)
+    app.jinja_env.globals["photo"] = photo
+
+    def photo_first():
+        """ORDER BY term that puts compounds with a photo on our own disk
+        ahead of those without, so a list opens on real pictures. Everything
+        after it keeps its own order."""
+        return db.case((Compound.cover_image_url.like("/uploads/%"), 0), else_=1)
     # Every public form renders these two: the signed render-time stamp and
     # the name of the decoy field, so the name lives in one place.
     app.jinja_env.globals["form_timestamp"] = form_timestamp
@@ -1501,7 +1534,7 @@ def create_app():
                 db.or_(Compound.is_launch == True, Unit.is_launch == True),
             )
             .distinct()
-            .order_by(Compound.created_at.desc(), Compound.id.desc())
+            .order_by(photo_first(), Compound.created_at.desc(), Compound.id.desc())
         )
 
     @app.route("/")
@@ -1563,7 +1596,7 @@ def create_app():
                     Compound.cover_image_url.isnot(None),
                     Compound.cover_image_url != "",
                 )
-                .order_by(Compound.is_featured.desc(), Compound.created_at.desc())
+                .order_by(photo_first(), Compound.is_featured.desc(), Compound.created_at.desc())
                 .first()
             )
             top_areas.append({
@@ -1831,7 +1864,7 @@ def create_app():
                 "bathrooms": u.bathrooms,
                 "area_sqm": float(u.area_sqm) if u.area_sqm is not None else None,
                 "price": float(u.price) if u.price is not None else None,
-                "image_url": u.image_url or u.compound.cover_image_url,
+                "image_url": showable_photo(u.image_url, u.compound.cover_image_url),
             }
             for u in units
         ]
@@ -2261,7 +2294,7 @@ def create_app():
                     Compound.cover_image_url.isnot(None),
                     Compound.cover_image_url != "",
                 )
-                .order_by(Compound.is_featured.desc(), Compound.created_at.desc())
+                .order_by(photo_first(), Compound.is_featured.desc(), Compound.created_at.desc())
                 .first()
             )
             # Sub-areas are no longer listed inline here -- this page shows only
@@ -2351,7 +2384,7 @@ def create_app():
             except ValueError:
                 pass
 
-        all_compounds = query.order_by(Compound.name.asc()).all()
+        all_compounds = query.order_by(photo_first(), Compound.name.asc()).all()
 
         # One screenful at a time. The whole list on one page had grown to
         # 1.2 MB of HTML and two seconds on a phone.
@@ -2558,7 +2591,7 @@ def create_app():
             SEO_DESCRIPTION_LIMIT)
 
         url = app.config["SITE_URL"].rstrip("/") + url_for("compound_detail", slug=c.slug)
-        image = _absolute_url(c.cover_image_url)
+        image = _absolute_url(showable_photo(c.cover_image_url))
         listing = {
             "@context": "https://schema.org",
             "@type": "RealEstateListing",
@@ -2841,7 +2874,7 @@ def create_app():
             SEO_DESCRIPTION_LIMIT)
 
         url = _site(url_for("compound_detail_ar", slug=c.slug))
-        image = _absolute_url(c.cover_image_url)
+        image = _absolute_url(showable_photo(c.cover_image_url))
         listing = {
             "@context": "https://schema.org",
             "@type": "RealEstateListing",
@@ -2905,7 +2938,7 @@ def create_app():
 
     def _ar_published():
         return (Compound.query.filter_by(is_published=True)
-                .order_by(Compound.is_featured.desc(), Compound.name.asc()).all())
+                .order_by(photo_first(), Compound.is_featured.desc(), Compound.name.asc()).all())
 
     def _ar_places(rows=None):
         """Every region and area that has an Arabic page, keyed by URL slug.
@@ -3060,7 +3093,7 @@ def create_app():
         """Every published compound in Arabic, grouped by region: the page
         that links all the Arabic compound pages together."""
         rows = (Compound.query.filter_by(is_published=True)
-                .order_by(Compound.is_featured.desc(), Compound.name.asc()).all())
+                .order_by(photo_first(), Compound.is_featured.desc(), Compound.name.asc()).all())
         order = ["New Cairo", "North Coast", "West Cairo", "New Capital", "Ain Sokhna",
                  "Red Sea", "Alexandria", "Ras Sudr"]
         groups = {}

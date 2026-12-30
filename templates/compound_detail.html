@@ -18,7 +18,7 @@
     }
 </style>
 
-<section class="compound-hero" style="background-image: url('{{ compound.cover_image_url or url_for('static', filename='img/placeholder.jpg') }}');">
+<section class="compound-hero" style="background-image: url('{{ photo(compound.cover_image_url) }}');">
     <div class="compound-hero-overlay">
         <div class="container">
             <h1>{{ compound.name }}</h1>
@@ -83,7 +83,7 @@
             <div class="unit-card-grid">
                 {% for u in compound.units %}
                 <div class="unit-card">
-                    <div class="unit-card-image" style="background-image: url('{{ u.image_url or compound.cover_image_url or url_for('static', filename='img/placeholder.jpg') }}');">
+                    <div class="unit-card-image" style="background-image: url('{{ photo(u.image_url, compound.cover_image_url) }}');">
                         {% if u.is_available %}<span class="card-badge card-badge-available">Available</span>{% endif %}
                         {% if u.delivery_year %}<span class="card-badge card-badge-delivery">Delivery {{ u.delivery_year }}</span>{% endif %}
                     </div>

@@ -1,7 +1,7 @@
 {# Reusable compound card. Expects `c` (a Compound object) in context. #}
 <div class="compound-card">
     <a href="{{ url_for('compound_detail', slug=c.slug) }}" class="card-image-link">
-        <div class="card-image" style="background-image: url('{{ c.cover_image_url or url_for('static', filename='img/placeholder.jpg') }}');">
+        <div class="card-image" style="background-image: url('{{ photo(c.cover_image_url) }}');">
             {% if c.is_featured %}<span class="card-badge">Featured</span>{% endif %}
         </div>
     </a>

@@ -18,7 +18,7 @@
 {% endblock %}
 
 {% block content %}
-<section class="compound-hero" style="background-image: url('{{ compound.cover_image_url or url_for('static', filename='img/placeholder.jpg') }}');">
+<section class="compound-hero" style="background-image: url('{{ photo(compound.cover_image_url) }}');">
     <div class="compound-hero-overlay">
         <div class="container">
             <h1>{{ kind }} {{ name }}{% if compound.name and compound.name != name %} <span class="ar-hero__latin" lang="en">{{ compound.name }}</span>{% endif %}</h1>

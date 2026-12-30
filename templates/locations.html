@@ -85,7 +85,7 @@
   <div class="locations-grid">
     {% for loc in locations %}
     <a class="location-card" href="{{ url_for('compounds', area=loc.name) }}">
-      <div class="location-card__image" style="background-image: url('{{ loc.cover_image_url or url_for('static', filename='img/placeholder.jpg') }}');"></div>
+      <div class="location-card__image" style="background-image: url('{{ photo(loc.cover_image_url) }}');"></div>
       <div class="location-card__body">
         <p class="location-card__name">{{ loc.name }}</p>
         <p class="location-card__count">{{ loc.count }} propert{{ 'y' if loc.count == 1 else 'ies' }}</p>

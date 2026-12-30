@@ -76,7 +76,7 @@
                 data-developer="{{ card.developer | lower }}"
                 data-area="{{ card.area }}">
                 <div class="latest-card__photo"
-                     style="background-image:url('{{ card.photo_url or url_for('static', filename='img/placeholder.jpg') }}')"
+                     style="background-image:url('{{ photo(card.photo_url) }}')"
                      role="img" aria-label="{{ card.name }}"></div>
                 <div class="latest-card__body">
                     <h2 class="latest-card__name">{{ card.name }}</h2>

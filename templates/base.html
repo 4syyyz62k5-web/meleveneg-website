@@ -662,7 +662,7 @@ src="https://www.facebook.com/tr?id=1546243441907512&ev=PageView&noscript=1"
     var img = event.target;
     if (img && img.tagName === 'IMG' && !img.dataset.fallback) {
       img.dataset.fallback = '1';
-      img.src = "{{ url_for('static', filename='img/placeholder.jpg') }}";
+      img.src = "{{ url_for('static', filename='img/placeholder.jpg', v=2) }}";
     }
   }, true);
 </script>

@@ -85,6 +85,11 @@ class Config:
     IMAGE_IMPORT_TIMEOUT = int(os.environ.get("IMAGE_IMPORT_TIMEOUT", "12"))
     # Stop copying when the upload disk has less than this free, in MB.
     IMAGE_IMPORT_MIN_FREE_MB = int(os.environ.get("IMAGE_IMPORT_MIN_FREE_MB", "200"))
+    # The import hosts above refuse to serve their photos to other sites, so a
+    # photo still on one of them is a broken picture for every visitor. While
+    # this is on, such a photo is treated as missing and the placeholder is
+    # shown at once. Set to 0 only if those hosts start serving again.
+    IMAGE_HIDE_IMPORT_HOSTS = os.environ.get("IMAGE_HIDE_IMPORT_HOSTS", "1") != "0"
     COMPOUNDS_PER_PAGE = int(os.environ.get("COMPOUNDS_PER_PAGE", "24"))
     # 40 MP is above any phone camera and far below Pillow's own 89 MP
     # default. The limit exists for decompression bombs: a 100 KB PNG can

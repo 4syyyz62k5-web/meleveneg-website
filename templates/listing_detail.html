@@ -32,7 +32,7 @@
     </div>
 </section>
 {% endif %}
-<section class="compound-hero" style="background-image: url('{{ listing.cover() or url_for('static', filename='img/placeholder.jpg') }}');">
+<section class="compound-hero" style="background-image: url('{{ photo(listing.cover()) }}');">
     <div class="compound-hero-overlay">
         <div class="container">
             <h1>{{ listing.title }}</h1>
