@@ -133,6 +133,14 @@ empty or when they equal that named value.
 minutes, copying `IMAGE_AUTO_COPY_BATCH` (default 4, 0 = off) outside photos per round: gallery, then covers,
 then units. It shares `_copy_image_batch()` with the button on `/admin/images`.
 
+**English text from the rows** (`en_content.py`): the English twin of `ar_content`. A compound whose stored
+description is a stub (under 200 characters) gets an overview built from its own facts, and every compound page
+gets an FAQ with `FAQPage` markup. Stored text is hidden only when it is the short description said again
+(`restates()`); anything a person wrote always shows. `/area/<slug>` is the English area page and pairs with
+`/ar/area/<slug>` by hreflang; `area_href()` links an area to its page when it has one. `_duplicate_of()` sends
+a leftover copy (`creekview-2`: same name, no units) to the real page with a 301 without touching the row. At
+startup a compound with no delivery year takes the earliest one its units state.
+
 **Templates**: Jinja2, no template inheritance beyond one shared `templates/base.html` (nav, footer, mobile
 menu JS, all inlined `<style>` — there's no separate layout CSS file for header/footer chrome). Admin templates
 inherit from their own `templates/admin/base.html`. `templates/index_v2.html` and `templates/base_v2.html` are

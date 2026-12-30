@@ -35,7 +35,15 @@
 
         <div class="detail-main">
             <h2>Overview</h2>
-            <p class="lead-text">{{ compound.short_description }}</p>
+            {% if compound.short_description %}<p class="lead-text">{{ tidy(compound.short_description) }}</p>{% endif %}
+            {% if overview %}
+            {# The stored description is a stub: say what the rows say as well. #}
+            <div class="prose">
+                {% for paragraph in overview %}<p>{{ paragraph }}</p>{% endfor %}
+            </div>
+            {% endif %}
+            {# Stored text is hidden only when it is the lead said again. #}
+            {% if not (overview and restates) %}
             <div class="prose">
                 {# When the long description opens with the short one, the lead
                    paragraph above has already said it: show only what follows. #}
@@ -46,6 +54,7 @@
                 {% endif %}
                 {{ full_text | replace("\n", "<br>") | safe }}
             </div>
+            {% endif %}
 
             {% if compound.expert_view or compound.expert_view_ar %}
             {# The consultancy's own read on the project, in both languages. Plain
@@ -72,7 +81,7 @@
 
             <h2>Key Facts</h2>
             <ul class="fact-list">
-                <li><strong>Location:</strong> {{ compound.location_detail or compound.area }}</li>
+                <li><strong>Location:</strong> {{ compound.location_detail or compound.area }}{% if compound.area or compound.location %} · <a href="{{ area_href(compound.area or compound.location) }}">All projects in {{ compound.area or compound.location }}</a>{% endif %}</li>
                 {% if compound.land_area_acres %}<li><strong>Land Area:</strong> {{ compound.land_area_acres }} acres</li>{% endif %}
                 {% if compound.delivery_year %}<li><strong>Delivery:</strong> {{ compound.delivery_year }}</li>{% endif %}
                 <li><strong>Price Range:</strong> {{ compound.price_range_display() }}</li>
@@ -110,6 +119,18 @@
                 {% endfor %}
             </div>
             <p class="unit-groups__note">Prices and payment plans can change with the developer. Message us to confirm what is available now.</p>
+            {% endif %}
+
+            {% if seo.faq %}
+            <h2>Questions about {{ compound.name }}</h2>
+            <div class="ar-faq">
+                {% for question, answer in seo.faq %}
+                <details class="ar-faq__item"{% if loop.first %} open{% endif %}>
+                    <summary>{{ question }}</summary>
+                    <p>{{ answer }}</p>
+                </details>
+                {% endfor %}
+            </div>
             {% endif %}
         </div>
 

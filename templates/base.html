@@ -430,7 +430,7 @@ src="https://www.facebook.com/tr?id=1546243441907512&ev=PageView&noscript=1"
                 <summary><h4>Areas</h4></summary>
                 <div class="footer-col-links">
                     {% for area in footer_areas %}
-                    <a href="{{ url_for('compounds', area=area.name) }}">{{ area.name }}</a>
+                    <a href="{{ area_href(area.name) }}">{{ area.name }}</a>
                     {% endfor %}
                 </div>
             </details>

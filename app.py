@@ -58,6 +58,7 @@ from models import (db, Compound, CompoundImage, Unit, Lead, Developer, Listing,
 import circles_sync
 import job_runner
 import ar_content
+import en_content
 
 # Pillow's own default is ~89 MP and only warns. Both are wrong here: no phone
 # produces 40 MP, and a warning is not a defence. A 100 KB PNG can describe a
@@ -1477,6 +1478,52 @@ def create_app():
         if unmatched_compounds:
             db.session.commit()
 
+        # A compound with no delivery year of its own takes the earliest one
+        # its units state: 53 pages said nothing about delivery while their
+        # own units did. Only ever fills an empty value, and only from a year
+        # that can be a year (one unit row says 8).
+        try:
+            db.session.execute(db.text(
+                "UPDATE compounds SET delivery_year = ("
+                " SELECT MIN(u.delivery_year) FROM units u"
+                " WHERE u.compound_id = compounds.id"
+                " AND u.delivery_year BETWEEN :lo AND :hi)"
+                " WHERE delivery_year IS NULL AND EXISTS ("
+                " SELECT 1 FROM units u WHERE u.compound_id = compounds.id"
+                " AND u.delivery_year BETWEEN :lo AND :hi)"),
+                {"lo": en_content.DELIVERY_YEAR_MIN, "hi": en_content.DELIVERY_YEAR_MAX})
+            db.session.commit()
+        except Exception:
+            db.session.rollback()
+            app.logger.warning("delivery year backfill skipped", exc_info=True)
+
+    def _place_slugs():
+        """Slugs of the regions and areas that have a page of their own,
+        worked out once per request (the footer asks for every area)."""
+        from flask import g
+        cached = getattr(g, "_place_slugs", None)
+        if cached is None:
+            # Two grouped queries, not _ar_places(): that loads every
+            # compound, and this runs for the footer of every page.
+            regions = db.session.query(Compound.location).filter(
+                Compound.is_published == True, Compound.location.isnot(None)).distinct().all()
+            areas = (db.session.query(Compound.area).filter(
+                Compound.is_published == True, Compound.area.isnot(None))
+                .group_by(Compound.area)
+                .having(db.func.count(Compound.id) >= AR_AREA_MIN_COMPOUNDS).all())
+            cached = {slugify(r[0].strip()) for r in regions + areas if (r[0] or "").strip()}
+            g._place_slugs = cached
+        return cached
+
+    def area_href(name):
+        """The area's own page when it has one, else the filtered list."""
+        slug = slugify(name or "")
+        if slug and slug in _place_slugs():
+            return url_for("area_detail", slug=slug)
+        return url_for("compounds", area=name)
+
+    app.jinja_env.globals["area_href"] = area_href
+
     @app.context_processor
     def inject_footer_areas():
         rows = db.session.query(Compound.area, db.func.count(Compound.id)).filter(
@@ -1545,12 +1592,23 @@ def create_app():
         ]:
             add_url(url_for(endpoint), changefreq=changefreq, priority=priority)
 
-        # Every published compound's own page.
-        for c in Compound.query.filter_by(is_published=True).all():
+        # Every published compound's own page, except a leftover copy that
+        # only redirects to the real one.
+        published = Compound.query.filter_by(is_published=True).all()
+        for c in published:
+            if _duplicate_of(c) is not None:
+                continue
             add_url(
                 url_for("compound_detail", slug=c.slug),
                 lastmod=c.created_at, changefreq="weekly", priority="0.7",
             )
+
+        # English area and developer pages. They were reachable by links but
+        # missing here, so Google found them late or not at all.
+        for place_slug in _ar_places():
+            add_url(url_for("area_detail", slug=place_slug), changefreq="daily", priority="0.8")
+        for developer in _ar_developers():
+            add_url(url_for("developer_detail", slug=developer["slug"]), changefreq="weekly", priority="0.6")
 
         # The same compounds in Arabic, and the Arabic index that links them.
         add_url(url_for("home_ar"), changefreq="daily", priority="0.9")
@@ -1559,7 +1617,9 @@ def create_app():
             add_url(url_for("area_ar", slug=place_slug), changefreq="daily", priority="0.8")
         for developer in _ar_developers():
             add_url(url_for("developer_ar", slug=developer["slug"]), changefreq="weekly", priority="0.6")
-        for c in Compound.query.filter_by(is_published=True).all():
+        for c in published:
+            if _duplicate_of(c) is not None:
+                continue
             add_url(
                 url_for("compound_detail_ar", slug=c.slug),
                 lastmod=c.created_at, changefreq="weekly", priority="0.7",
@@ -2696,8 +2756,29 @@ def create_app():
                 {"@type": "ListItem", "position": 3, "name": name, "item": url},
             ],
         }
+        faq = en_content.faq(c)
+        structured = [listing, breadcrumbs]
+        if faq:
+            structured.append(en_content.faq_markup(faq))
         return {"title": title, "description": description, "image": image,
-                "structured_data": [listing, breadcrumbs]}
+                "structured_data": structured, "faq": faq}
+
+    def _duplicate_of(c):
+        """The real compound when `c` is a leftover copy of it, else None.
+
+        A copy is a row whose slug only exists because the plain one was taken
+        ('creekview-2' beside 'creekview'), with the same name and no units of
+        its own. Two addresses for one project split its weight with Google
+        and one of them shows an empty page, so the copy sends visitors to the
+        real one. The row itself is left alone."""
+        match = re.match(r"^(.*)-\d+$", c.slug or "")
+        if not match or c.units:
+            return None
+        original = Compound.query.filter_by(slug=match.group(1), is_published=True).first()
+        if original is None or original.id == c.id:
+            return None
+        same_name = (original.name or "").strip().lower() == (c.name or "").strip().lower()
+        return original if same_name and original.units else None
 
     def _developer_seo(developer_name, compounds):
         count = len(compounds)
@@ -2865,7 +2946,12 @@ def create_app():
     @app.route("/compound/<slug>")
     def compound_detail(slug):
         compound = Compound.query.filter_by(slug=slug, is_published=True).first_or_404()
+        original = _duplicate_of(compound)
+        if original is not None:
+            return redirect(url_for("compound_detail", slug=original.slug), code=301)
         return render_template("compound_detail.html", compound=compound, seo=_compound_seo(compound),
+                               overview=en_content.overview(compound) if en_content.is_thin(compound) else [],
+                               tidy=en_content.tidy, restates=en_content.restates(compound),
                                alternates=_compound_alternates(compound),
                                gallery=compound_gallery(compound),
                                unit_groups=unit_groups(compound),
@@ -2992,6 +3078,9 @@ def create_app():
     @app.route("/ar/compound/<slug>")
     def compound_detail_ar(slug):
         compound = Compound.query.filter_by(slug=slug, is_published=True).first_or_404()
+        original = _duplicate_of(compound)
+        if original is not None:
+            return redirect(url_for("compound_detail_ar", slug=original.slug), code=301)
         return render_template(
             "compound_detail_ar.html", compound=compound, ar=ar_content, page_lang="ar",
             seo=_compound_seo_ar(compound), alternates=_compound_alternates(compound),
@@ -3123,7 +3212,65 @@ def create_app():
             intro=ar_content.place_intro_ar(title, compounds, parent["title"] if parent else ""),
             page_title=_seo_clip(f"كمبوندات {title} {year} - الأسعار وأنظمة السداد | {ar_content.BRAND_AR}",
                                  SEO_TITLE_LIMIT),
-            page_description=description, places=places)
+            page_description=description, places=places,
+            alternates=[("en", _site(url_for("area_detail", slug=slug))), ("ar", url),
+                        ("x-default", _site(url_for("area_detail", slug=slug)))])
+
+    @app.route("/area/<slug>")
+    def area_detail(slug):
+        """One region or area in English: 'Compounds in Ras El Hekma'. The
+        Arabic site had these pages and the English one did not, so an English
+        search for an area could only land on a filtered list with no text."""
+        places = _ar_places()
+        place = places.get(slug)
+        if not place:
+            abort(404)
+        compounds = place["compounds"]
+        name = place["name"]
+        parent = places.get(slugify(place["parent"])) if place["parent"] else None
+        faq = en_content.place_faq(name, compounds)
+        year = datetime.now().year
+        english = _site(url_for("area_detail", slug=slug))
+        arabic = _site(url_for("area_ar", slug=slug))
+        crumbs = [("Home", _site(url_for("home"))), ("Locations", _site(url_for("locations")))]
+        if parent:
+            crumbs.append((parent["name"], _site(url_for("area_detail", slug=parent["slug"]))))
+        crumbs.append((name, english))
+        structured = [{
+            "@context": "https://schema.org",
+            "@type": "BreadcrumbList",
+            "itemListElement": [{"@type": "ListItem", "position": i, "name": label, "item": link}
+                                for i, (label, link) in enumerate(crumbs, 1)],
+        }, {
+            "@context": "https://schema.org",
+            "@type": "ItemList",
+            "name": f"Compounds in {name}",
+            "numberOfItems": len(compounds),
+            "itemListElement": [
+                {"@type": "ListItem", "position": i, "name": c.name,
+                 "url": _site(url_for("compound_detail", slug=c.slug))}
+                for i, c in enumerate(compounds[:50], 1)],
+        }]
+        if faq:
+            structured.append(en_content.faq_markup(faq))
+        cheapest = en_content._cheapest(compounds)
+        count = len(compounds)
+        description = _seo_clip(
+            f"{count} compound{'s' if count != 1 else ''} in {name}"
+            + (f", prices from {en_content.money(cheapest.min_price)}" if cheapest is not None else "")
+            + f". Compare prices, payment plans and developers with Meleven Consultancy.",
+            SEO_DESCRIPTION_LIMIT)
+        title = next(
+            (t for t in (f"Compounds in {name} {year} — Prices & Payment Plans | Meleven",
+                         f"Compounds in {name} {year} — Prices & Payment Plans",
+                         f"Compounds in {name} — Prices")
+             if len(t) <= SEO_TITLE_LIMIT), _seo_clip(f"Compounds in {name}", SEO_TITLE_LIMIT))
+        return render_template(
+            "area.html", place=place, parent=parent, compounds=compounds, faq=faq, crumbs=crumbs,
+            year=year, structured_data=structured,
+            intro=en_content.place_intro(name, compounds, parent["name"] if parent else ""),
+            page_title=title, page_description=description,
+            alternates=[("en", english), ("ar", arabic), ("x-default", english)])
 
     @app.route("/ar/developer/<slug>")
     def developer_ar(slug):
@@ -3217,6 +3364,7 @@ def create_app():
                         ("ar", app.config["SITE_URL"].rstrip("/") + url_for("developer_ar", slug=slug)),
                         ("x-default", app.config["SITE_URL"].rstrip("/") + url_for("developer_detail", slug=slug))],
             developer_name=developer_name, developer=developer, compounds=compounds,
+            intro=en_content.developer_intro(developer_name, compounds),
             seo=_developer_seo(developer_name, compounds),
         )
 

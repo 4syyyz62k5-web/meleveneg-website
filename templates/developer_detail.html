@@ -31,6 +31,7 @@
     <div>
       <h1 style="margin-bottom:0;">{{ developer_name }}</h1>
       <p class="dev-header__count">{{ compounds|length }} project{{ 's' if compounds|length != 1 else '' }}</p>
+      {% if intro %}<p class="dev-header__count" style="max-width:640px;line-height:1.7;">{{ intro }}</p>{% endif %}
     </div>
   </div>
 </section>

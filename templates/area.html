@@ -1,0 +1,46 @@
+{% extends "base.html" %}
+{% import "_ar_cards.html" as cards %}
+{# One region or area in English: "Compounds in Ras El Hekma". #}
+{% block title %}{{ page_title }}{% endblock %}
+{% block meta_description %}{{ page_description }}{% endblock %}
+{% block structured_data %}{{ cards.head_json(structured_data) }}{% endblock %}
+
+{% block content %}
+<section class="ar-index-hero">
+    <div class="container">
+        <nav class="ar-crumbs" aria-label="Breadcrumb">
+            {% for name, link in crumbs %}{% if not loop.last %}<a href="{{ link }}">{{ name }}</a><span aria-hidden="true">›</span>{% else %}<span aria-current="page">{{ name }}</span>{% endif %}{% endfor %}
+        </nav>
+        <h1>Compounds in {{ place.name }} {{ year }}: Prices &amp; Payment Plans</h1>
+        <p>{{ intro }}</p>
+        {% if place.children %}
+        <nav class="ar-index-chips" aria-label="Areas in {{ place.name }}">
+            {% for child in place.children %}
+            <a href="{{ url_for('area_detail', slug=child.slug) }}">{{ child.name }} <span>{{ child.compounds | length }}</span></a>
+            {% endfor %}
+        </nav>
+        {% endif %}
+    </div>
+</section>
+
+<section class="section">
+    <div class="container">
+        <h2 class="ar-index-title">All projects in {{ place.name }} ({{ compounds | length }})</h2>
+        <div class="card-grid">
+            {% for c in compounds %}
+                {% include "_compound_card.html" %}
+            {% endfor %}
+        </div>
+
+        {% if faq %}
+        <h2 class="ar-index-title">Questions about {{ place.name }}</h2>
+        {{ cards.faq_list(faq) }}
+        {% endif %}
+
+        <div class="ar-cta">
+            <p>Choosing between projects in {{ place.name }}? Tell us your budget and we will shortlist the right ones.</p>
+            <a href="{{ whatsapp_link(none, 'projects in ' ~ place.name) }}" target="_blank" rel="noopener" class="direct-contact__btn direct-contact__btn--whatsapp">Chat on WhatsApp</a>
+        </div>
+    </div>
+</section>
+{% endblock %}

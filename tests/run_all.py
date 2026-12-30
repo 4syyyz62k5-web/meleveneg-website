@@ -25,7 +25,7 @@ SUITES = ["test_resale.py", "test_spam.py", "test_gallery.py", "test_import.py",
           "test_nawy_refresh.py", "test_cleanup.py", "test_seo.py",
           "test_launches.py", "test_expert_view.py",
           "test_analytics.py", "test_contact_buttons.py", "test_arabic.py", "test_images_paging.py",
-          "test_latest.py", "test_compound_gallery.py", "test_compound_page.py"]
+          "test_latest.py", "test_compound_gallery.py", "test_compound_page.py", "test_area_pages.py"]
 
 # Hides pillow_heif at import, the way Render's environment does.
 HIDE_HEIF = """
