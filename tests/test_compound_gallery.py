@@ -49,6 +49,8 @@ with open(SEED_FILE, "w", encoding="utf-8") as handle:
     json.dump(SEED, handle)
 # The real gallery_seed.json is never read or written by this suite.
 application.config["GALLERY_SEED_PATH"] = SEED_FILE
+# These suites exercise the copy itself, so no host is treated as refusing.
+application.config["IMAGE_COPY_REFUSED_HOSTS"] = []
 
 
 with application.app_context():
@@ -171,6 +173,14 @@ if True:
         before = job_runner.photo_status()["runs"]
         job_runner._copy_photos(application)
         check("while paused, nothing is requested", job_runner.photo_status()["runs"] == before)
+        appmod.fetch_remote_image = fake_fetch
+        application.config["IMAGE_COPY_REFUSED_HOSTS"] = ["prod-images.nawy.com"]
+        job_runner.release_photo_pause()
+        asked = []
+        appmod.fetch_remote_image = lambda url: (asked.append(url), (None, "HTTP 403"))[1]
+        job_runner._copy_photos(application)
+        check("a host known to refuse us is not asked at all by the automatic copy", asked == [], str(asked))
+        application.config["IMAGE_COPY_REFUSED_HOSTS"] = []
         appmod.fetch_remote_image = fake_fetch
         check("every round, refused or not, leaves a readable note of what it did",
               before == 2 and "copied 0, failed 1" in refused_note, f"{before} {refused_note}")

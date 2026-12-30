@@ -60,5 +60,16 @@
       "https://prod-images.nawy.com/processed/compound_image/image/14035/default.webp",
       "https://prod-images.nawy.com/processed/compound_image/image/14039/default.webp"
     ]
+  },
+  "lush-valley": {
+    "source": "https://cityedgedevelopments.com/project/lush-valley/ (developer's own site; each photo checked by eye, 30 Dec 2026)",
+    "replace_cover": "https://prod-images.cooingestate.com/launches/cover_images/6af0346262f4d5e7de94aca6/high.webp",
+    "photos": [
+      "https://cityedgedevelopments.com/cityedgedevelopmentswordpress/wp-content/uploads/2026/01/CAM-03--scaled.png",
+      "https://cityedgedevelopments.com/cityedgedevelopmentswordpress/wp-content/uploads/2026/01/CAM-07--1024x576.png",
+      "https://cityedgedevelopments.com/cityedgedevelopmentswordpress/wp-content/uploads/2026/01/cam-05--1024x576.png",
+      "https://cityedgedevelopments.com/cityedgedevelopmentswordpress/wp-content/uploads/2026/01/CAM-08-1024x571.png",
+      "https://cityedgedevelopments.com/cityedgedevelopmentswordpress/wp-content/uploads/2026/01/CAM09--1024x576.png"
+    ]
   }
 }

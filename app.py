@@ -4592,7 +4592,14 @@ def create_app():
                                        "waiting": len(waiting)}
         return status
 
-    def _copy_image_batch(scope, limit):
+    def _host_of(url):
+        from urllib.parse import urlsplit
+        try:
+            return (urlsplit(url).hostname or "").lower()
+        except ValueError:
+            return ""
+
+    def _copy_image_batch(scope, limit, skip_hosts=()):
         """Copies up to `limit` outside photos of one scope onto our disk and
         repoints every row that used them. Shared by the button on
         /admin/images and by the background job, so both follow the same
@@ -4603,7 +4610,8 @@ def create_app():
         model, attribute = IMAGE_SCOPES[scope]
         column = getattr(model, attribute)
         failed = _image_failed_load()
-        pending = [url for url in sorted(_external_image_urls(scope)) if url not in failed]
+        pending = [url for url in sorted(_external_image_urls(scope))
+                   if url not in failed and _host_of(url) not in skip_hosts]
         result = {"scope": scope, "copied": 0, "rows_updated": 0, "failed": [], "stopped": ""}
 
         for url in pending[:max(0, limit)]:
@@ -4734,12 +4742,13 @@ def create_app():
         budget per round. Returns a dict for the log line.
         """
         budget = app.config["IMAGE_AUTO_COPY_BATCH"]
+        refused_hosts = set(app.config.get("IMAGE_COPY_REFUSED_HOSTS") or ())
         summary = {"copied": 0, "failed": 0, "stopped": "", "covers_set": [],
                    "failures": [], "remaining": 0, "refused": False}
         for scope in ("gallery", "covers", "units"):
             if budget <= 0 or summary["stopped"]:
                 break
-            result = _copy_image_batch(scope, budget)
+            result = _copy_image_batch(scope, budget, skip_hosts=refused_hosts)
             used = result["copied"] + len(result["failed"])
             budget -= used
             summary["copied"] += result["copied"]
@@ -4763,7 +4772,8 @@ def create_app():
         summary["covers_set"] = _apply_gallery_covers()
         known_failed = _image_failed_load()
         summary["remaining"] = sum(
-            len([u for u in _external_image_urls(scope) if u not in known_failed])
+            len([u for u in _external_image_urls(scope)
+                 if u not in known_failed and _host_of(u) not in refused_hosts])
             for scope in IMAGE_SCOPES)
         return summary
 

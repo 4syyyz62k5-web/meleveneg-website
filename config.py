@@ -65,6 +65,14 @@ class Config:
     # into the database can never make the server fetch from anywhere else.
     IMAGE_IMPORT_HOSTS = [h.strip().lower() for h in os.environ.get(
         "IMAGE_IMPORT_HOSTS",
+        "prod-images.nawy.com,prod-images.cooingestate.com,"
+        "cityedgedevelopments.com").split(",") if h.strip()]
+    # Hosts on the list above that answer our server with a refusal (403).
+    # The automatic copy does not ask them at all; the button on /admin/images
+    # still can. Developers' own sites are added to the list above one by one
+    # as their official photos are collected (see gallery_seed.json).
+    IMAGE_COPY_REFUSED_HOSTS = [h.strip().lower() for h in os.environ.get(
+        "IMAGE_COPY_REFUSED_HOSTS",
         "prod-images.nawy.com,prod-images.cooingestate.com").split(",") if h.strip()]
     # Small on purpose: the first version did 15 a request and a worker on the
     # 512 MB instance died part-way through a batch, taking the site down with

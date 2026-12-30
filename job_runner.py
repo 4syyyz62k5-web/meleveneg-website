@@ -193,7 +193,7 @@ def _default_work(app):
     _copy_photos(app)
 
 
-PHOTO_JOB_NAME = "photo_copy"
+PHOTO_JOB_NAME = "photo_copy_2"   # _2: the first row is paused by the old all-hosts round
 # After a round in which the source refused everything, wait this long before
 # trying again. The refusal is the other server's decision; repeating the
 # request every five minutes would not change it.
@@ -233,6 +233,13 @@ def _record_photo_round(summary, now=None):
     else:
         row.next_run_at = None
     db.session.commit()
+
+
+def release_photo_pause():
+    row = db.session.get(JobLock, PHOTO_JOB_NAME)
+    if row is not None:
+        row.next_run_at = None
+        db.session.commit()
 
 
 def _photo_paused(now=None):
