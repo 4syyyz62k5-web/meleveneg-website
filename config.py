@@ -15,6 +15,10 @@ class Config:
 
     SQLALCHEMY_DATABASE_URI = raw_db_url
     SQLALCHEMY_TRACK_MODIFICATIONS = False
+    # Test a pooled connection before using it, so one the database or the
+    # network dropped is replaced instead of failing a visitor's request.
+    SQLALCHEMY_ENGINE_OPTIONS = ({} if raw_db_url.startswith("sqlite")
+                                 else {"pool_pre_ping": True, "pool_recycle": 280})
 
     SECRET_KEY = os.environ.get("SECRET_KEY", "change-this-in-render-environment-variables")
 

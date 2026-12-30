@@ -5923,6 +5923,21 @@ def create_app():
         except Exception:                               # noqa: BLE001
             pass
 
+    # Under gunicorn --preload this function runs in the master, and every
+    # worker is a fork of it. A database connection opened above would then be
+    # shared by all of them, and the first requests after each deploy failed
+    # with "SSL error: decryption failed or bad record mac" (a visitor saw a
+    # 500). Each forked process drops the inherited pool and opens its own.
+    try:
+        with app.app_context():
+            engine = db.engine
+        if engine.dialect.name != "sqlite":
+            engine.dispose()
+            if hasattr(os, "register_at_fork"):
+                os.register_at_fork(after_in_child=lambda: engine.dispose(close=False))
+    except Exception:                                   # noqa: BLE001
+        app.logger.warning("could not reset the connection pool after startup", exc_info=True)
+
     job_runner.start(app)
     return app
 
