@@ -146,6 +146,10 @@ if True:
             survived = False
         check("a failing photo round never escapes into the Circles sync", survived)
         application.copy_outside_photos = kept
+        job_runner._copy_photos(application)
+        note = job_runner.photo_status()
+        check("each round leaves a readable note of what it did",
+              note and note["runs"] == 1 and note["note"].startswith("copied "), str(note))
 
 # ---------- the admin form ----------
 c = application.test_client()

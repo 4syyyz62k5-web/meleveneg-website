@@ -193,6 +193,45 @@ def _default_work(app):
     _copy_photos(app)
 
 
+PHOTO_JOB_NAME = "photo_copy"
+
+
+def _record_photo_round(summary, now=None):
+    """Keeps the outcome of the latest photo round in the job_locks table.
+
+    The log line below is INFO, and production logs start at WARNING, so the
+    first time this ran there was no way to tell from outside whether it had
+    copied nothing or had not run at all. A row is something both the admin
+    page and a database query can read. It is a status note, not a lock:
+    nothing ever takes it.
+    """
+    now = now or datetime.utcnow()
+    row = db.session.get(JobLock, PHOTO_JOB_NAME)
+    if row is None:
+        row = JobLock(name=PHOTO_JOB_NAME)
+        db.session.add(row)
+    row.runs = (row.runs or 0) + 1
+    row.last_success_at = now
+    note = (f"copied {summary['copied']}, failed {summary['failed']}, "
+            f"left {summary['remaining']}")
+    if summary["stopped"]:
+        note += f"; stopped: {summary['stopped']}"
+    if summary["covers_set"]:
+        note += "; cover set: " + ", ".join(summary["covers_set"])
+    for failure in summary["failures"][:3]:
+        note += f"; {failure['reason']}: {failure['url'][-60:]}"
+    row.last_error = note[:500]
+    row.last_error_at = now if (summary["failed"] or summary["stopped"]) else row.last_error_at
+    db.session.commit()
+
+
+def photo_status():
+    row = db.session.get(JobLock, PHOTO_JOB_NAME)
+    if row is None:
+        return None
+    return {"at": row.last_success_at, "note": row.last_error, "runs": row.runs or 0}
+
+
 def _copy_photos(app):
     """Third step, and the only one unrelated to Circles: bring a few outside
     photos onto our own disk (see _copy_outside_photos in app.py). It rides on
@@ -207,13 +246,11 @@ def _copy_photos(app):
         if app.config.get("IMAGE_AUTO_COPY_BATCH", 0) <= 0:
             return
         summary = app.copy_outside_photos()
-        if (summary["copied"] or summary["failed"] or summary["stopped"]
-                or summary["covers_set"]):
-            app.logger.info("photo copy: %d copied, %d failed%s%s",
-                            summary["copied"], summary["failed"],
-                            f", stopped: {summary['stopped']}" if summary["stopped"] else "",
-                            f", cover set for {', '.join(summary['covers_set'])}"
-                            if summary["covers_set"] else "")
+        _record_photo_round(summary)
+        if summary["failed"] or summary["stopped"]:
+            app.logger.warning("photo copy: %d copied, %d failed, %d left%s", summary["copied"],
+                               summary["failed"], summary["remaining"],
+                               f", stopped: {summary['stopped']}" if summary["stopped"] else "")
     except Exception:                               # noqa: BLE001
         app.logger.exception("photo copy: round failed")
         try:

@@ -18,6 +18,7 @@
         <strong>This now also happens by itself:</strong> the site copies {{ auto_batch }} photos every
         few minutes in the background (gallery first, then covers, then units) until none are left.
         The buttons below are only for when you want it faster.
+        {% if auto_status %}<br>Last automatic round ({{ auto_status.at.strftime("%d %b %H:%M") if auto_status.at else "?" }} UTC): {{ auto_status.note }}.{% endif %}
     </p>
     {% endif %}
 

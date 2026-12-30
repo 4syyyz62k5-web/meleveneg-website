@@ -4695,7 +4695,8 @@ def create_app():
         budget per round. Returns a dict for the log line.
         """
         budget = app.config["IMAGE_AUTO_COPY_BATCH"]
-        summary = {"copied": 0, "failed": 0, "stopped": "", "covers_set": []}
+        summary = {"copied": 0, "failed": 0, "stopped": "", "covers_set": [],
+                   "failures": [], "remaining": 0}
         for scope in ("gallery", "covers", "units"):
             if budget <= 0 or summary["stopped"]:
                 break
@@ -4704,8 +4705,13 @@ def create_app():
             budget -= used
             summary["copied"] += result["copied"]
             summary["failed"] += len(result["failed"])
+            summary["failures"] += result["failed"]
             summary["stopped"] = result["stopped"]
         summary["covers_set"] = _apply_gallery_covers()
+        known_failed = _image_failed_load()
+        summary["remaining"] = sum(
+            len([u for u in _external_image_urls(scope) if u not in known_failed])
+            for scope in IMAGE_SCOPES)
         return summary
 
     app.copy_outside_photos = _copy_outside_photos
@@ -4723,6 +4729,7 @@ def create_app():
             return render_template("admin/images.html", status=status,
                                    batch=app.config["IMAGE_IMPORT_BATCH"],
                                    auto_batch=app.config["IMAGE_AUTO_COPY_BATCH"],
+                                   auto_status=job_runner.photo_status(),
                                    hosts=app.config["IMAGE_IMPORT_HOSTS"],
                                    failed=_image_failed_load())
 
