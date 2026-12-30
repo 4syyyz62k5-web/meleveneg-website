@@ -66,7 +66,7 @@ class Config:
     IMAGE_IMPORT_HOSTS = [h.strip().lower() for h in os.environ.get(
         "IMAGE_IMPORT_HOSTS",
         "prod-images.nawy.com,prod-images.cooingestate.com,"
-        "cityedgedevelopments.com").split(",") if h.strip()]
+        "cityedgedevelopments.com,alahlysabbour.com,mercondevelopments.com").split(",") if h.strip()]
     # Hosts on the list above that answer our server with a refusal (403).
     # The automatic copy does not ask them at all; the button on /admin/images
     # still can. Developers' own sites are added to the list above one by one

@@ -71,5 +71,22 @@
       "https://cityedgedevelopments.com/cityedgedevelopmentswordpress/wp-content/uploads/2026/01/CAM-08-1024x571.png",
       "https://cityedgedevelopments.com/cityedgedevelopmentswordpress/wp-content/uploads/2026/01/CAM09--1024x576.png"
     ]
+  },
+  "everyday-stay-hotel": {
+    "source": "https://alahlysabbour.com/en/project/the-mornings (developer's own site; Everyday Stay is the serviced-apartment part of The Mornings, and these are The Mornings renders; each checked by eye, 30 Dec 2026)",
+    "replace_cover": "https://prod-images.cooingestate.com/launches/cover_images/6b151e48ab3cbca4b9e4d4da/high.webp",
+    "photos": [
+      "https://alahlysabbour.com/uploads/1101/01JRTE0WEBAC0GC30797E5GRZA.jpg",
+      "https://alahlysabbour.com/uploads/1105/01JRTEQKYCHE0N393Y21HJQ0EW.jpg",
+      "https://alahlysabbour.com/uploads/1104/01JRTEPVW49RERF4XYWG0F4S1D.jpg",
+      "https://alahlysabbour.com/uploads/1106/01JRTERB7YRZMP550T1VJBCM12.jpg"
+    ]
+  },
+  "u-nurai": {
+    "source": "https://mercondevelopments.com/nurai/ (developer's own site; the one residential render on the page, checked by eye, 30 Dec 2026)",
+    "replace_cover": "https://prod-images.cooingestate.com/launches/cover_images/6ae7575f5b111e456785237e/high.webp",
+    "photos": [
+      "https://mercondevelopments.com/wp-content/uploads/2025/06/nurai_0003_Screenshot-2025-06-01-at-3.50.16%E2%80%AFAM.jpg"
+    ]
   }
 }
