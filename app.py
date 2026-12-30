@@ -1497,6 +1497,41 @@ def create_app():
             db.session.rollback()
             app.logger.warning("delivery year backfill skipped", exc_info=True)
 
+        # One-off corrections (Dec 2026), asked for by the owner: compounds
+        # whose own page disagreed with their own units. Each is applied only
+        # while the row still holds the old value, so it runs once and never
+        # overrides a later edit from the admin.
+        #   delivery year -> the earliest year the compound's units state
+        #   starting price -> the cheapest unit, where a listed unit was
+        #                     cheaper than the "starting" price
+        DELIVERY_FIXES = {
+            "40-square": (2030, 2029), "creekview": (2030, 2028), "nurai": (2029, 2028),
+            "olive-oasis-solare": (2030, 2029), "swan-lake-west": (2030, 2028),
+            "talala": (2031, 2029), "vie-collective": (2030, 2028), "eastshire": (2026, 2028),
+            "jirian-mountain-view": (2028, 2030), "lagoons-new-capital": (2028, 2029),
+            "lasirena-north-coast": (2030, 2028), "lvls-mountain-view": (2028, 2030),
+            "stei8ht": (2026, 2029), "the-island-marina-5": (2028, 2029),
+            "zahra-morshedy-group": (2028, 2029), "tuban-el-gouna": (2029, 2028),
+        }
+        PRICE_FIXES = {
+            "seashore-hyde-park-north": (8480000, 7497658),
+            "salt-north-coast": (9770000, 7916000),
+            "zed-east": (11790000, 8900000),
+        }
+        try:
+            for fix_slug, (was, now) in DELIVERY_FIXES.items():
+                db.session.execute(db.text(
+                    "UPDATE compounds SET delivery_year = :now WHERE slug = :slug AND delivery_year = :was"),
+                    {"now": now, "slug": fix_slug, "was": was})
+            for fix_slug, (was, now) in PRICE_FIXES.items():
+                db.session.execute(db.text(
+                    "UPDATE compounds SET min_price = :now WHERE slug = :slug AND min_price = :was"),
+                    {"now": now, "slug": fix_slug, "was": was})
+            db.session.commit()
+        except Exception:
+            db.session.rollback()
+            app.logger.warning("delivery and price corrections skipped", exc_info=True)
+
     def _place_slugs():
         """Slugs of the regions and areas that have a page of their own,
         worked out once per request (the footer asks for every area)."""
