@@ -1152,6 +1152,10 @@ def create_app():
         return showable_photo(*urls) or url_for("static", filename="img/placeholder.jpg", v=2)
     app.jinja_env.globals["photo"] = photo
 
+    def _no_own_photo(compound):
+        """Sort key: False (first) for a compound whose cover is on our disk."""
+        return not (compound.cover_image_url or "").startswith("/uploads/")
+
     def photo_first():
         """ORDER BY term that puts compounds with a photo on our own disk
         ahead of those without, so a list opens on real pictures. Everything
@@ -1628,7 +1632,7 @@ def create_app():
         # through here -- the full list has its own page now, so nothing
         # flagged is ever out of reach the way it was when this row was the
         # only place launches appeared.
-        new_launches = _launches_query().limit(HOME_LAUNCHES_LIMIT).all()
+        new_launches = sorted(_launches_query().all(), key=_no_own_photo)[:HOME_LAUNCHES_LIMIT]
         if not new_launches:
             new_launches = (
                 Compound.query
@@ -2384,7 +2388,11 @@ def create_app():
             except ValueError:
                 pass
 
-        all_compounds = query.order_by(photo_first(), Compound.name.asc()).all()
+        # Sorted here, not in SQL: this query can be DISTINCT (see above), and
+        # Postgres refuses ORDER BY on an expression outside a DISTINCT's
+        # select list. sorted() is stable, so names stay alphabetical within
+        # each half.
+        all_compounds = sorted(query.order_by(Compound.name.asc()).all(), key=_no_own_photo)
 
         # One screenful at a time. The whole list on one page had grown to
         # 1.2 MB of HTML and two seconds on a phone.
@@ -2778,7 +2786,7 @@ def create_app():
         """Every launch on one page, as a plain grid: photo on top, then area,
         name, developer and starting price underneath. The homepage row only
         ever showed three of them on a desktop."""
-        launches = _launches_query().all()
+        launches = sorted(_launches_query().all(), key=_no_own_photo)
         # Area chips, most launches first; 'area' falls back to the region for
         # the few rows that have no area.
         counts = {}
