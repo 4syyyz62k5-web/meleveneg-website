@@ -12,14 +12,12 @@
     ]
   },
   "d-parks-new-cairo": {
+    "rev": 2,
+    "source": "https://marakez.net/projects/district-5 (developer's own site; D Parks is a neighbourhood of District 5 and these are District 5 residences photos; each checked by eye, 30 Dec 2026)",
     "photos": [
-      "https://prod-images.nawy.com/processed/compound/cover_image/1520/high.webp",
-      "https://prod-images.nawy.com/processed/compound_image/image/10736/default.webp",
-      "https://prod-images.nawy.com/processed/compound_image/image/10737/default.webp",
-      "https://prod-images.nawy.com/processed/compound_image/image/10738/default.webp",
-      "https://prod-images.nawy.com/processed/compound_image/image/11715/default.webp",
-      "https://prod-images.nawy.com/processed/compound_image/image/11716/default.webp",
-      "https://prod-images.nawy.com/processed/compound_image/image/11717/default.webp"
+      "https://backend.marakez.net/media/project/images/ffc9dc16-7f60-4ca1-9597-1a7ed5ad93e0.jpg",
+      "https://backend.marakez.net/media/project/images/584858e4-d62a-4537-92b1-2924cf74d3ba.jpg",
+      "https://backend.marakez.net/media/project/images/95345645-89e6-40c7-97ff-c0e05956d0a5.jpg"
     ]
   },
   "hom-october-gardens": {
@@ -32,21 +30,22 @@
     ]
   },
   "lagoona-la-vista-ras-el-hekma": {
+    "rev": 2,
+    "source": "https://lavista-developments.com/index.php/portfolio/ras-el-hikma/ (developer's own site; Lagoona is a phase of La Vista Ras El Hikma and these are photos of that resort; each checked by eye, 30 Dec 2026)",
     "photos": [
-      "https://prod-images.nawy.com/processed/inventory/compounds/1201/gallery/Screenshot%202026-07-29%20132102/high.webp",
-      "https://prod-images.nawy.com/processed/inventory/compounds/1201/gallery/Screenshot%202026-07-29%20132022/default.webp",
-      "https://prod-images.nawy.com/processed/inventory/compounds/1201/gallery/Screenshot%202026-07-29%20132546/default.webp",
-      "https://prod-images.nawy.com/processed/inventory/compounds/1201/gallery/Screenshot%202026-07-29%20132121/default.webp",
-      "https://prod-images.nawy.com/processed/inventory/compounds/1201/gallery/Screenshot%202026-07-29%20132409/default.webp",
-      "https://prod-images.nawy.com/processed/inventory/compounds/1201/gallery/Screenshot%202026-07-29%20132426/default.webp",
-      "https://prod-images.nawy.com/processed/inventory/compounds/1201/gallery/Screenshot%202026-07-29%20132141/default.webp",
-      "https://prod-images.nawy.com/processed/inventory/compounds/1201/gallery/Screenshot%202026-07-29%20132521/default.webp"
+      "https://lavista-developments.com/wp-content/uploads/2024/08/ras2.jpg",
+      "https://lavista-developments.com/wp-content/uploads/2024/08/ras1.jpg",
+      "https://lavista-developments.com/wp-content/uploads/2023/08/hikma10.jpg",
+      "https://lavista-developments.com/wp-content/uploads/2023/08/hikma1.jpg"
     ]
   },
   "mayan": {
+    "rev": 2,
+    "source": "https://stm.com.eg/project/mayan-new-cairo/ (developer's own site; one render and two construction photos; each checked by eye, 30 Dec 2026)",
     "photos": [
-      "https://prod-images.nawy.com/processed/inventory/compounds/2001/gallery/Screenshot%202026-06-28%20160549/high.webp",
-      "https://prod-images.nawy.com/processed/inventory/compounds/2001/gallery/Screenshot%202026-06-28%20160508/default.webp"
+      "https://stm.com.eg/wp-content/uploads/2026/10/Mayan-New-Cairo-2.jpg",
+      "https://stm.com.eg/wp-content/uploads/2026/10/Mayan-New-Cairo-3.png",
+      "https://stm.com.eg/wp-content/uploads/2026/10/Mayan-New-Cairo-1.png"
     ]
   },
   "telal-shores": {
