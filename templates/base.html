@@ -32,6 +32,14 @@
     else if (href.indexOf('tel:') === 0) name = 'phone_click';
     if (!name) return;
     gtag('event', name, { link_page: location.pathname });
+    // The same tap, told to Meta as a Contact, so a campaign can be aimed at
+    // people who message or call rather than people who only open a page.
+    if (window.mvPixelReady && typeof fbq === 'function') {
+      fbq('track', 'Contact', {
+        content_name: {{ (contact_about or '') | tojson }} || document.title,
+        content_category: name
+      });
+    }
   }, true);
 </script>
 {% endif %}
@@ -503,17 +511,67 @@ src="https://www.facebook.com/tr?id=1546243441907512&ev=PageView&noscript=1"
    disc and the call half drops away (the header and footer both carry the
    number there anyway). #}
 <div class="wa-contact"{% if page_lang == 'ar' %} dir="rtl"{% endif %}>
-<a href="{{ whatsapp_link(none, none, 'ar' if page_lang == 'ar' else 'en') }}" target="_blank" rel="noopener"
+<a href="{{ whatsapp_link(contact_number | default(none), contact_about | default(none), 'ar' if page_lang == 'ar' else 'en') }}" target="_blank" rel="noopener"
    class="wa-float" aria-label="{{ 'كلّمنا على واتساب' if page_lang == 'ar' else 'Chat with us on WhatsApp' }}">
     <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.52 3.48A11.87 11.87 0 0 0 12.05 0C5.5 0 .17 5.32.17 11.87c0 2.09.55 4.13 1.6 5.93L0 24l6.36-1.67a11.86 11.86 0 0 0 5.68 1.45h.01c6.55 0 11.88-5.32 11.88-11.87 0-3.17-1.24-6.15-3.41-8.43zM12.05 21.7h-.01a9.86 9.86 0 0 1-5.02-1.37l-.36-.21-3.02.79.8-2.94-.23-.3a9.83 9.83 0 0 1-1.51-5.3c0-5.44 4.43-9.87 9.88-9.87a9.8 9.8 0 0 1 6.98 2.9 9.8 9.8 0 0 1 2.89 6.98c0 5.44-4.43 9.87-9.4 9.87z" fill="currentColor"/></svg>
     <span class="wa-float__label"{% if page_lang == 'ar' %} lang="ar" dir="rtl"{% endif %}>{{ 'واتساب' if page_lang == 'ar' else 'WhatsApp' }}</span>
 </a>
-<a href="{{ phone_link() }}" class="wa-call"
+<a href="{{ phone_link(contact_phone | default(none)) }}" class="wa-call"
    aria-label="{{ 'اتصل بنا' if page_lang == 'ar' else 'Call us' }}">
     <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.6 10.8a15.1 15.1 0 0 0 6.6 6.6l2.2-2.2a1 1 0 0 1 1-.24c1.1.37 2.3.57 3.5.57a1 1 0 0 1 1 1V20a1 1 0 0 1-1 1A17 17 0 0 1 3 4a1 1 0 0 1 1-1h3.5a1 1 0 0 1 1 1c0 1.2.2 2.4.57 3.5a1 1 0 0 1-.25 1l-2.22 2.3z" fill="currentColor"/></svg>
     <span class="wa-call__label"{% if page_lang == 'ar' %} lang="ar" dir="rtl"{% endif %}>{{ 'اتصل بنا' if page_lang == 'ar' else 'Call us' }}</span>
 </a>
+{% if callback_slug %}
+{# On a project's page the bar has a third button: leave a number and be
+   called. It opens the small form below, so nobody has to scroll past every
+   unit to reach the enquiry form at the foot of the page. #}
+<button type="button" class="wa-callback" id="wa-callback-open" aria-expanded="false" aria-controls="wa-callback-sheet">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 3v6h6M21 3l-6 6M6.6 10.8a15.1 15.1 0 0 0 6.6 6.6l2.2-2.2a1 1 0 0 1 1-.24c1.1.37 2.3.57 3.5.57a1 1 0 0 1 1 1V20a1 1 0 0 1-1 1A17 17 0 0 1 3 4a1 1 0 0 1 1-1h3.5a1 1 0 0 1 1 1c0 1.2.2 2.4.57 3.5a1 1 0 0 1-.25 1l-2.22 2.3z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    <span class="wa-callback__label"{% if page_lang == 'ar' %} lang="ar" dir="rtl"{% endif %}>{{ 'كلّموني' if page_lang == 'ar' else 'Call me' }}</span>
+</button>
+{% endif %}
 </div>
+{% if callback_slug %}
+<div class="wa-callback-sheet" id="wa-callback-sheet" hidden{% if page_lang == 'ar' %} dir="rtl" lang="ar"{% endif %}>
+    <button type="button" class="wa-callback-sheet__close" id="wa-callback-close" aria-label="{{ 'إغلاق' if page_lang == 'ar' else 'Close' }}">×</button>
+    <p class="wa-callback-sheet__title">{{ ('كلّموني بخصوص ' ~ contact_about) if page_lang == 'ar' else ('Call me about ' ~ contact_about) }}</p>
+    <form action="{{ url_for('compound_interested', slug=callback_slug) }}" method="post" class="inquiry-form">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        {% if page_lang == 'ar' %}<input type="hidden" name="lang" value="ar">{% endif %}
+        <div class="hp-field" aria-hidden="true">
+            <label for="hp-callback">Website</label>
+            <input type="text" id="hp-callback" name="{{ honeypot_field }}" tabindex="-1" autocomplete="off">
+        </div>
+        <input type="hidden" name="form_ts" value="{{ form_timestamp() }}">
+        <input type="hidden" name="message" value="{{ 'طلب مكالمة من الشريط السفلي' if page_lang == 'ar' else 'Callback requested from the bottom bar' }}">
+        <input type="text" name="name" placeholder="{{ 'الاسم' if page_lang == 'ar' else 'Your name' }}" aria-label="{{ 'الاسم' if page_lang == 'ar' else 'Your name' }}" autocomplete="name" required>
+        <input type="tel" name="phone" placeholder="{{ 'رقم الموبايل' if page_lang == 'ar' else 'Phone number' }}" aria-label="{{ 'رقم الموبايل' if page_lang == 'ar' else 'Phone number' }}" autocomplete="tel" required>
+        <button type="submit" class="btn-primary btn-block">{{ 'اطلب مكالمة' if page_lang == 'ar' else 'Request a callback' }}</button>
+    </form>
+</div>
+<script>
+(function(){
+  var open = document.getElementById('wa-callback-open');
+  var sheet = document.getElementById('wa-callback-sheet');
+  var close = document.getElementById('wa-callback-close');
+  if (!open || !sheet) return;
+  function set(shown){
+    sheet.hidden = !shown;
+    document.body.classList.toggle('callback-open', shown);
+    open.setAttribute('aria-expanded', shown ? 'true' : 'false');
+    if (shown) {
+      var first = sheet.querySelector('input[name="name"]');
+      if (first) first.focus();
+      if (typeof gtag === 'function') gtag('event', 'callback_open', { link_page: location.pathname });
+    }
+  }
+  open.addEventListener('click', function(){ set(sheet.hidden); });
+  if (close) close.addEventListener('click', function(){ set(false); open.focus(); });
+  document.addEventListener('keydown', function(e){ if (e.key === 'Escape' && !sheet.hidden) { set(false); open.focus(); } });
+})();
+</script>
+{% endif %}
+
 
 
 <button type="button" class="chat-widget-bubble" id="chat-widget-toggle" aria-expanded="false" aria-controls="chat-widget-panel" aria-label="Chat with us">

@@ -768,6 +768,39 @@ h1, h2, h3 {
 .compound-gallery { padding-bottom: 8px; }
 .compound-gallery .lg-main { background: var(--color-navy, #0a2144); }
 .compound-gallery .lg-main img { object-fit: contain; }
+/* ---------- Compound page: units grouped by type ---------- */
+.unit-groups { border: 1px solid rgba(10, 33, 68, 0.12); border-radius: 12px; overflow: hidden; background: #fff; }
+.unit-group + .unit-group { border-top: 1px solid rgba(10, 33, 68, 0.12); }
+.unit-group > summary {
+    display: flex; align-items: center; justify-content: space-between; gap: 12px;
+    padding: 14px 16px; cursor: pointer; list-style: none;
+}
+.unit-group > summary::-webkit-details-marker { display: none; }
+.unit-group > summary::after {
+    content: ""; flex: none; width: 8px; height: 8px; margin-inline-start: 2px;
+    border-right: 2px solid var(--color-navy); border-bottom: 2px solid var(--color-navy);
+    transform: rotate(45deg); transition: transform .15s ease;
+}
+.unit-group[open] > summary::after { transform: rotate(-135deg); }
+.unit-group[open] > summary { background: #f7f4ee; }
+.unit-group > summary:focus-visible { outline: 3px solid var(--color-gold); outline-offset: -3px; }
+.unit-group__main { display: flex; flex-direction: column; min-width: 0; }
+.unit-group__type { font-family: var(--font-heading); font-weight: 700; color: var(--color-navy); font-size: 16px; }
+.unit-group__count { font-family: var(--font-body); font-weight: 400; font-size: 13px; color: #6b7280; }
+.unit-group__meta { font-size: 13px; color: #6b7280; }
+.unit-group__price { margin-inline-start: auto; text-align: end; font-weight: 700; color: var(--color-navy); font-size: 14px; white-space: nowrap; }
+.unit-rows { list-style: none; margin: 0; padding: 0 16px 8px; background: #f7f4ee; }
+.unit-row { display: flex; align-items: center; gap: 10px; padding: 10px 0; border-top: 1px solid rgba(10, 33, 68, 0.1); font-size: 13px; }
+.unit-row__facts { flex: 1 1 auto; min-width: 0; color: #374151; }
+.unit-row__plan { display: block; color: #6b7280; font-size: 12px; }
+.unit-row__price { flex: none; font-weight: 700; color: var(--color-navy); white-space: nowrap; }
+.unit-row__ask {
+    flex: none; width: 34px; height: 34px; border-radius: 50%; background: #1fa855; color: #fff;
+    display: inline-flex; align-items: center; justify-content: center;
+}
+.unit-row__ask svg { width: 18px; height: 18px; }
+.unit-groups__note { margin-top: 10px; font-size: 13px; color: #6b7280; }
+
 .card-photo-count {
     position: absolute;
     right: 10px;
@@ -973,6 +1006,10 @@ h1, h2, h3 {
 .wa-float__label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 .wa-float__label[lang="ar"] { font-family: 'Cairo', 'Segoe UI', Tahoma, sans-serif; }
 .wa-call { display: none; }
+/* "Call me": the bar's third button on a project's page, and the small form
+   it opens. Phones only -- on a wide screen the enquiry form is already
+   beside the content. */
+.wa-callback, .wa-callback-sheet { display: none; }
 
 @media (max-width: 820px) {
   .wa-contact {
@@ -990,6 +1027,34 @@ h1, h2, h3 {
     display: inline-flex; align-items: center; justify-content: center; gap: 7px;
     box-shadow: none; width: auto; font-size: 14px;
   }
+  .wa-callback {
+    flex: 1 1 33%; min-width: 0; height: 44px; border: 0; border-radius: 0; cursor: pointer;
+    display: inline-flex; align-items: center; justify-content: center; gap: 7px;
+    background: var(--color-gold); color: var(--color-navy-dark);
+    font-family: var(--font-body); font-weight: 700; font-size: 14px;
+  }
+  .wa-callback svg { width: 18px; height: 18px; flex: none; }
+  .wa-callback__label[lang="ar"] { font-family: 'Cairo', 'Segoe UI', Tahoma, sans-serif; }
+  .wa-callback:focus-visible { outline: 3px solid #fff; outline-offset: -3px; }
+  .wa-callback-sheet:not([hidden]) {
+    display: block; position: fixed; left: 0; right: 0; z-index: 199;
+    bottom: calc(44px + env(safe-area-inset-bottom, 0px));
+    background: #fff; padding: 18px 18px 16px;
+    border-radius: 16px 16px 0 0; box-shadow: 0 -8px 28px rgba(10, 33, 68, 0.28);
+  }
+  /* The chat bubble floats over this corner; it steps aside while the form is open. */
+  body.callback-open .chat-widget-bubble { display: none; }
+  .wa-callback-sheet__title {
+    margin: 0 34px 12px 0; font-family: var(--font-heading); font-weight: 700;
+    font-size: 16px; color: var(--color-navy);
+  }
+  .wa-callback-sheet[dir="rtl"] .wa-callback-sheet__title { margin: 0 0 12px 34px; font-family: 'Cairo', 'Segoe UI', Tahoma, sans-serif; }
+  .wa-callback-sheet__close {
+    position: absolute; top: 8px; right: 10px; width: 36px; height: 36px; border: 0;
+    background: none; font-size: 26px; line-height: 1; color: var(--color-navy); cursor: pointer;
+  }
+  .wa-callback-sheet[dir="rtl"] .wa-callback-sheet__close { right: auto; left: 10px; }
+  .wa-callback-sheet .inquiry-form { display: flex; flex-direction: column; gap: 10px; }
   .wa-float:hover, .wa-call:hover { transform: none; }
   .wa-float svg, .wa-call svg { width: 18px; height: 18px; }
   .wa-float__label, .wa-call__label {

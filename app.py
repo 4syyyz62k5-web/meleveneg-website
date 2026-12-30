@@ -646,6 +646,53 @@ def showable_photo(*urls):
     return None
 
 
+def compact_money(value):
+    """17,000,000 -> '17.0M', 880,000 -> '880K'. For a price range that has to
+    fit on one line of a phone."""
+    value = float(value)
+    if value >= 1_000_000:
+        return f"{value / 1_000_000:.1f}M"
+    if value >= 1_000:
+        return f"{value / 1_000:.0f}K"
+    return f"{value:.0f}"
+
+
+def unit_groups(compound):
+    """A compound's units grouped by type, cheapest type first.
+
+    The page used to list every unit as its own card, so a project with
+    thirty units was thirty cards deep on a phone and the enquiry form sat
+    under all of them. One row per type shows the whole price picture in a
+    screen; the units themselves are inside each row.
+    """
+    def span(values, fmt):
+        values = [v for v in values if v is not None]
+        if not values:
+            return ""
+        lo, hi = min(values), max(values)
+        return fmt(lo) if lo == hi else f"{fmt(lo)} – {fmt(hi)}"
+
+    by_type = {}
+    for unit in compound.units:
+        by_type.setdefault((unit.unit_type or "Unit").strip() or "Unit", []).append(unit)
+    groups = []
+    for unit_type, units in by_type.items():
+        units.sort(key=lambda u: (u.price is None, float(u.price or 0), u.id or 0))
+        prices = [float(u.price) for u in units if u.price is not None]
+        groups.append({
+            "type": unit_type,
+            "units": units,
+            "count": len(units),
+            "currency": next((u.currency for u in units if u.currency), compound.currency or "EGP"),
+            "prices": span(prices, compact_money),
+            "areas": span([float(u.area_sqm) for u in units if u.area_sqm], lambda v: f"{v:.0f}"),
+            "beds": span([u.bedrooms for u in units if u.bedrooms], lambda v: f"{v}"),
+            "_sort": (not prices, min(prices) if prices else 0, unit_type),
+        })
+    groups.sort(key=lambda g: g["_sort"])
+    return groups
+
+
 def compound_gallery(compound):
     """The photos for a compound's public gallery, cover first, or [].
 
@@ -2820,7 +2867,12 @@ def create_app():
         compound = Compound.query.filter_by(slug=slug, is_published=True).first_or_404()
         return render_template("compound_detail.html", compound=compound, seo=_compound_seo(compound),
                                alternates=_compound_alternates(compound),
-                               gallery=compound_gallery(compound))
+                               gallery=compound_gallery(compound),
+                               unit_groups=unit_groups(compound),
+                               contact_about=compound.name,
+                               contact_number=compound.contact_whatsapp,
+                               contact_phone=compound.contact_phone,
+                               callback_slug=compound.slug)
 
     # ---------- Arabic pages (/ar/...) ----------
     # Buyers here search in Arabic, and an English page cannot match an Arabic
@@ -2943,7 +2995,11 @@ def create_app():
         return render_template(
             "compound_detail_ar.html", compound=compound, ar=ar_content, page_lang="ar",
             seo=_compound_seo_ar(compound), alternates=_compound_alternates(compound),
-            places=_ar_places(), gallery=compound_gallery(compound))
+            places=_ar_places(), gallery=compound_gallery(compound),
+            contact_about=ar_content.display_name(compound),
+            contact_number=compound.contact_whatsapp,
+            contact_phone=compound.contact_phone,
+            callback_slug=compound.slug)
 
     # An area gets its own Arabic page once it holds this many compounds. Below
     # that the "area" is usually one project's own name (Azha, Baymount) and a
