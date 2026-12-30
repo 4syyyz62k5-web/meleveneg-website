@@ -629,22 +629,20 @@ def gallery_url_is_showable(url):
 def showable_photo(*urls):
     """The first of `urls` the public site should actually load, or None.
 
-    The image servers the compound data was collected from now refuse to
-    serve their photos to any other site: every one of those addresses shows
-    as a broken picture to a visitor. Until a photo has been replaced by one
-    on our own disk, it is treated as "no photo" -- the page shows the branded
-    placeholder straight away instead of asking for a picture that will not
-    come. IMAGE_HIDE_IMPORT_HOSTS=0 restores the old behaviour.
+    Only addresses known to be dead for visitors are skipped: those starting
+    with one of IMAGE_HIDDEN_PREFIXES. For them the page shows the branded
+    placeholder at once instead of asking for a picture that will not come.
+    Every other address is passed through as it is -- including photos still
+    on the servers the data was collected from, which do load in a visitor's
+    browser even though those servers refuse our own server (which is why
+    they cannot be copied to our disk).
     """
-    hide = current_app.config.get("IMAGE_HIDE_IMPORT_HOSTS", True)
+    hidden = tuple(current_app.config.get("IMAGE_HIDDEN_PREFIXES") or ())
     for url in urls:
         url = (url or "").strip()
-        if not url:
+        if not url or (hidden and url.startswith(hidden)):
             continue
-        if url.startswith(("/uploads/", "/static/")):
-            return url
-        if not hide or gallery_url_is_showable(url):
-            return url
+        return url
     return None
 
 

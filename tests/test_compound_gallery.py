@@ -125,12 +125,14 @@ if True:
         units_only = Compound.query.filter_by(slug="units-only").one()
         check("with no gallery of its own, a compound falls back to its unit photos",
               appmod.compound_gallery(units_only)[-3:] == [f"/uploads/unit-{n}.jpg" for n in range(3)])
-        check("a photo on a host that refuses us is never offered to the page",
-              appmod.showable_photo(COVER) is None
-              and appmod.showable_photo(COVER, "/uploads/x.jpg") == "/uploads/x.jpg")
+        dead = "https://prod-images.cooingestate.com/launches/cover_images/x/high.webp"
+        check("an address known to be dead for visitors is never offered to the page",
+              appmod.showable_photo(dead) is None
+              and appmod.showable_photo(dead, "/uploads/x.jpg") == "/uploads/x.jpg")
+        check("a photo that still loads for visitors is left alone",
+              appmod.showable_photo("https://prod-images.nawy.com/a.webp")
+              == "https://prod-images.nawy.com/a.webp")
         listing = application.test_client().get("/compounds").get_data(as_text=True)
-        check("the list shows the placeholder instead of asking that host",
-              "prod-images.nawy.com" not in listing and "placeholder.jpg" in listing)
         check("compounds with a photo of their own come first in the list",
               listing.index("Seeded") < listing.index("Thin"))
         thin = Compound.query.filter_by(slug="thin").one()
