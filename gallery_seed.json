@@ -88,5 +88,12 @@
     "photos": [
       "https://mercondevelopments.com/wp-content/uploads/2025/06/nurai_0003_Screenshot-2025-06-01-at-3.50.16%E2%80%AFAM.jpg"
     ]
+  },
+  "windora": {
+    "source": "https://lasirenagroup.com/ar/projects/42-windora-ain-sokhna (developer's own site; the project's key visual, checked by eye, 30 Dec 2026)",
+    "replace_cover": "https://prod-images.cooingestate.com/launches/cover_images/6b0eb67bd27512c7864d7f1e/high.webp",
+    "photos": [
+      "https://lasirenagroup.com/storage/projects/42/6aeaf765de30e_Windora%20Ain%20Sokhna.png"
+    ]
   }
 }
