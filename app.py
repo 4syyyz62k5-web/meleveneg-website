@@ -1534,7 +1534,7 @@ def create_app():
                 db.or_(Compound.is_launch == True, Unit.is_launch == True),
             )
             .distinct()
-            .order_by(photo_first(), Compound.created_at.desc(), Compound.id.desc())
+            .order_by(Compound.created_at.desc(), Compound.id.desc())
         )
 
     @app.route("/")
