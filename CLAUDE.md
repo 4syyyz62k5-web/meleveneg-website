@@ -121,6 +121,18 @@ they expect are produced by `scripts/nawy_refresh.py` (see `scripts/README.md`).
 `Config.UPLOAD_FOLDER` under a `uuid4`-based filename (collision-proof, discards the original name), and is
 served back via the catch-all `/uploads/<path:filename>` route (not directly by a webserver).
 
+**Compound galleries**: `CompoundImage` (table `compound_images`) holds a compound's own photos, managed on
+the compound edit form. `compound_gallery()` builds what the public page shows: cover first, then the gallery,
+falling back to the distinct unit photos when the compound has none of its own, and nothing at all below three
+photos. A gallery photo that still sits on one of `IMAGE_IMPORT_HOSTS` is NOT shown until it has been copied to
+our disk. `gallery_seed.json` lists photos to add once per compound at startup (`Compound.gallery_seeded`
+makes it once); it can also name a wrong cover to replace. Covers are only ever changed automatically when
+empty or when they equal that named value.
+
+**Automatic photo copy**: `job_runner` calls `app.copy_outside_photos()` after the Circles sync, every five
+minutes, copying `IMAGE_AUTO_COPY_BATCH` (default 4, 0 = off) outside photos per round: gallery, then covers,
+then units. It shares `_copy_image_batch()` with the button on `/admin/images`.
+
 **Templates**: Jinja2, no template inheritance beyond one shared `templates/base.html` (nav, footer, mobile
 menu JS, all inlined `<style>` — there's no separate layout CSS file for header/footer chrome). Admin templates
 inherit from their own `templates/admin/base.html`. `templates/index_v2.html` and `templates/base_v2.html` are

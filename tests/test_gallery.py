@@ -272,9 +272,11 @@ check("the kept images' files are still there",
       all(os.path.exists(os.path.join(UPLOADS, os.path.basename(u)))
           for u in remaining))
 
-print("\n10. Orphan detection covers ALL five image columns")
-check("five columns are declared", len(appmod.IMAGE_URL_COLUMNS) == 5,
+print("\n10. Orphan detection covers ALL six image columns")
+check("six columns are declared", len(appmod.IMAGE_URL_COLUMNS) == 6,
       str(appmod.IMAGE_URL_COLUMNS))
+check("compound gallery photos are among them",
+      ("compound_images", "url") in appmod.IMAGE_URL_COLUMNS)
 check("compound covers are among them",
       ("compounds", "cover_image_url") in appmod.IMAGE_URL_COLUMNS)
 check("developer logos are among them",

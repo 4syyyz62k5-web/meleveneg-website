@@ -13,11 +13,18 @@
         to this site and repoints every compound or unit that used them. Nothing is deleted,
         and photos you uploaded yourself are never touched.
     </p>
+    {% if auto_batch %}
+    <p class="empty-state">
+        <strong>This now also happens by itself:</strong> the site copies {{ auto_batch }} photos every
+        few minutes in the background (gallery first, then covers, then units) until none are left.
+        The buttons below are only for when you want it faster.
+    </p>
+    {% endif %}
 
     <table class="admin-table">
         <thead><tr><th>What</th><th>Outside photos left</th><th>Rows using them</th><th></th></tr></thead>
         <tbody>
-            {% for scope, label in (("covers", "Compound cover photos"), ("units", "Unit photos")) %}
+            {% for scope, label in (("gallery", "Compound gallery photos"), ("covers", "Compound cover photos"), ("units", "Unit photos")) %}
             <tr>
                 <td>{{ label }}</td>
                 <td>{{ status.scopes[scope].waiting }}{% if status.scopes[scope].photos != status.scopes[scope].waiting %} <small>(+{{ status.scopes[scope].photos - status.scopes[scope].waiting }} that failed)</small>{% endif %}</td>

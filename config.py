@@ -70,6 +70,13 @@ class Config:
     # 512 MB instance died part-way through a batch, taking the site down with
     # it for a minute each time. Three photos a request finishes in seconds.
     IMAGE_IMPORT_BATCH = int(os.environ.get("IMAGE_IMPORT_BATCH", "3"))
+    # How many outside photos the background job copies each time it runs
+    # (every five minutes, see job_runner). 0 turns the automatic copy off and
+    # leaves only the button on /admin/images. Kept small for the same reason
+    # as the batch above: decoding photos is what costs memory.
+    IMAGE_AUTO_COPY_BATCH = int(os.environ.get("IMAGE_AUTO_COPY_BATCH", "4"))
+    # Most photos one compound's gallery may hold.
+    COMPOUND_MAX_IMAGES = int(os.environ.get("COMPOUND_MAX_IMAGES", "24"))
     IMAGE_IMPORT_MAX_BYTES = int(os.environ.get("IMAGE_IMPORT_MAX_BYTES", str(8 * 1024 * 1024)))
     # A photo is refused before it is decoded if it has more pixels than this.
     # Decoding is what costs memory: a 100-megapixel image is 300 MB as a

@@ -28,6 +28,8 @@
     </div>
 </section>
 
+{% with gallery_alt=compound.name, gallery_label="Photo" %}{% include "_compound_gallery.html" %}{% endwith %}
+
 <section class="section">
     <div class="container detail-grid">
 

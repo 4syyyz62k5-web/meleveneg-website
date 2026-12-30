@@ -33,8 +33,16 @@ class Compound(db.Model):
     is_featured = db.Column(db.Boolean, default=False)
     is_launch = db.Column(db.Boolean, default=False)  # marks the WHOLE compound as a launch, as a shortcut to flagging every unit individually
     is_published = db.Column(db.Boolean, default=True)
+    # True once gallery_seed.json has been applied to this compound. The seed
+    # is applied exactly once, so photos an admin later removes stay removed.
+    gallery_seeded = db.Column(db.Boolean, default=False)
     created_at = db.Column(db.DateTime, default=datetime.utcnow)
     units = db.relationship("Unit", backref="compound", lazy=True, cascade="all, delete-orphan")
+    # The compound's own photo gallery (see CompoundImage). cascade matters:
+    # Postgres refuses to delete a compound that still has rows pointing at it.
+    images = db.relationship("CompoundImage", backref="compound", lazy=True,
+                             cascade="all, delete-orphan",
+                             order_by="CompoundImage.position, CompoundImage.id")
     def price_range_display(self):
         if self.min_price and self.max_price:
             return f"{int(self.min_price):,} - {int(self.max_price):,} {self.currency}"
@@ -287,6 +295,23 @@ class ListingImage(db.Model):
     # Gaps and duplicates are tolerated rather than enforced: the admin form
     # lets a human type the numbers, and renumbering their input behind their
     # back is worse than a stable sort over whatever they chose.
+    position = db.Column(db.Integer, nullable=False, default=0)
+    created_at = db.Column(db.DateTime, default=datetime.utcnow)
+
+
+class CompoundImage(db.Model):
+    """One photo in a compound's gallery, ordered by `position`.
+
+    `url` holds either a local upload path ("/uploads/<uuid>.jpg") or an
+    outside address, exactly like ListingImage.url. A photo that still sits on
+    one of the IMAGE_IMPORT_HOSTS is not shown on the public page until the
+    background copy has brought it onto our own disk: the gallery never adds a
+    new dependency on somebody else's image server.
+    """
+    __tablename__ = "compound_images"
+    id = db.Column(db.Integer, primary_key=True)
+    compound_id = db.Column(db.Integer, db.ForeignKey("compounds.id"), nullable=False, index=True)
+    url = db.Column(db.String(500), nullable=False)
     position = db.Column(db.Integer, nullable=False, default=0)
     created_at = db.Column(db.DateTime, default=datetime.utcnow)
 

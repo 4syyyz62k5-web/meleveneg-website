@@ -65,6 +65,29 @@
         <label>Or Cover Image URL (used only if you don't upload a photo above)</label>
         <input type="text" name="cover_image_url" value="{{ compound.cover_image_url if compound else '' }}" placeholder="https://...">
 
+        {% if compound %}
+        <label>Photo Gallery (shown on the compound's page; up to {{ max_gallery }} photos)</label>
+        {% if compound.images %}
+        <div style="display:flex;flex-wrap:wrap;gap:10px;margin-bottom:10px;">
+            {% for image in compound.images %}
+            <label class="checkbox-label" style="display:flex;flex-direction:column;align-items:flex-start;gap:4px;width:130px;">
+                {% if image.url.startswith('/uploads/') %}
+                <img src="{{ image.url }}" alt="" loading="lazy" style="width:130px;height:86px;object-fit:cover;border-radius:6px;">
+                {% else %}
+                <span style="width:130px;height:86px;border-radius:6px;background:#eee;display:flex;align-items:center;justify-content:center;font-size:12px;text-align:center;">waiting to be copied</span>
+                {% endif %}
+                <span><input type="checkbox" name="gallery_remove" value="{{ image.id }}"> Remove</span>
+            </label>
+            {% endfor %}
+        </div>
+        {% else %}
+        <p class="unit-payment-plan">No gallery photos yet.</p>
+        {% endif %}
+        <input type="file" name="gallery_files" accept="image/*" multiple>
+        <label>Or photo addresses, one per line</label>
+        <textarea name="gallery_urls" rows="3" placeholder="https://..."></textarea>
+        {% endif %}
+
         <div class="admin-form-row">
             <div>
                 <label>Contact Phone (for the Call button)</label>

@@ -1,0 +1,36 @@
+{# The compound's photo gallery: one large photo and a swipeable strip under it.
+   Same markup, styles and behaviour as the gallery on a resale listing
+   (.lg-* in style.css). `gallery` comes from compound_gallery() in app.py and
+   is empty when there are too few photos to be worth a strip, in which case
+   nothing is rendered at all. Expects: gallery, gallery_alt, gallery_label. #}
+{% if gallery %}
+<section class="listing-gallery compound-gallery" aria-label="{{ gallery_label }}">
+    <div class="container">
+        <div class="lg-main"><img id="lg-main-img" src="{{ gallery[0] }}"
+             alt="{{ gallery_alt }}" loading="lazy"></div>
+        <div class="lg-strip" role="list">
+            {% for shot in gallery %}
+            <button type="button" class="lg-thumb{% if loop.first %} is-active{% endif %}"
+                    data-src="{{ shot }}" role="listitem"
+                    aria-label="{{ gallery_label }} {{ loop.index }} / {{ gallery|length }}">
+                <img src="{{ shot }}" alt="" loading="lazy">
+            </button>
+            {% endfor %}
+        </div>
+    </div>
+</section>
+<script>
+(function(){
+  var main = document.getElementById('lg-main-img');
+  if (!main) return;
+  var thumbs = document.querySelectorAll('.lg-thumb');
+  thumbs.forEach(function(btn){
+    btn.addEventListener('click', function(){
+      main.src = btn.getAttribute('data-src');
+      thumbs.forEach(function(b){ b.classList.remove('is-active'); });
+      btn.classList.add('is-active');
+    });
+  });
+})();
+</script>
+{% endif %}

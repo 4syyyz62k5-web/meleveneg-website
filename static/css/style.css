@@ -762,6 +762,12 @@ h1, h2, h3 {
 }
 .lg-thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
 .lg-thumb.is-active { border-color: var(--color-gold, #c9a227); }
+/* A compound's gallery mixes wide renders with master plans and brochure
+   pages. Cropping a plan to fill the frame cuts off the part people open it
+   for, so here the large photo is shown whole on a dark ground. */
+.compound-gallery { padding-bottom: 8px; }
+.compound-gallery .lg-main { background: var(--color-navy, #0a2144); }
+.compound-gallery .lg-main img { object-fit: contain; }
 .card-photo-count {
     position: absolute;
     right: 10px;

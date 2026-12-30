@@ -1,0 +1,64 @@
+{
+  "_comment": "Gallery photos applied ONCE per compound at startup (see _seed_compound_galleries in app.py). Keys are compound slugs. 'photos' are added to the gallery and copied onto our own disk by the background job; they appear on the site only after that copy. 'replace_cover' names a current cover that is wrong (for example a developer logo): once the gallery has a local photo, a cover equal to that value is swapped for the first gallery photo. A compound with no cover at all gets its first gallery photo as cover without needing an entry here.",
+  "ogami-ras-el-hekma": {
+    "replace_cover": "/uploads/ca82c34e29ba4714b30fd1920313d218.jpg",
+    "photos": [
+      "https://prod-images.nawy.com/processed/compound_image/image/9073/high.webp",
+      "https://prod-images.nawy.com/processed/compound_image/image/9074/default.webp",
+      "https://prod-images.nawy.com/processed/compound_image/image/9075/default.webp",
+      "https://prod-images.nawy.com/processed/compound_image/image/9076/default.webp",
+      "https://prod-images.nawy.com/processed/compound_image/image/9077/default.webp",
+      "https://prod-images.nawy.com/processed/compound_image/image/9078/default.webp"
+    ]
+  },
+  "d-parks-new-cairo": {
+    "photos": [
+      "https://prod-images.nawy.com/processed/compound/cover_image/1520/high.webp",
+      "https://prod-images.nawy.com/processed/compound_image/image/10736/default.webp",
+      "https://prod-images.nawy.com/processed/compound_image/image/10737/default.webp",
+      "https://prod-images.nawy.com/processed/compound_image/image/10738/default.webp",
+      "https://prod-images.nawy.com/processed/compound_image/image/11715/default.webp",
+      "https://prod-images.nawy.com/processed/compound_image/image/11716/default.webp",
+      "https://prod-images.nawy.com/processed/compound_image/image/11717/default.webp"
+    ]
+  },
+  "hom-october-gardens": {
+    "photos": [
+      "https://prod-images.nawy.com/processed/inventory/compounds/1944/gallery/Screenshot%202026-02-22%20220605/high.webp",
+      "https://prod-images.nawy.com/processed/inventory/compounds/1944/gallery/Screenshot%202026-02-22%20220648/default.webp",
+      "https://prod-images.nawy.com/processed/inventory/compounds/1944/gallery/Screenshot%202026-02-22%20220631/default.webp",
+      "https://prod-images.nawy.com/processed/inventory/compounds/1944/gallery/Screenshot%202026-02-22%20220704/default.webp",
+      "https://prod-images.nawy.com/processed/inventory/compounds/1944/gallery/Screenshot%202026-02-22%20220719/default.webp"
+    ]
+  },
+  "lagoona-la-vista-ras-el-hekma": {
+    "photos": [
+      "https://prod-images.nawy.com/processed/inventory/compounds/1201/gallery/Screenshot%202026-07-29%20132102/high.webp",
+      "https://prod-images.nawy.com/processed/inventory/compounds/1201/gallery/Screenshot%202026-07-29%20132022/default.webp",
+      "https://prod-images.nawy.com/processed/inventory/compounds/1201/gallery/Screenshot%202026-07-29%20132546/default.webp",
+      "https://prod-images.nawy.com/processed/inventory/compounds/1201/gallery/Screenshot%202026-07-29%20132121/default.webp",
+      "https://prod-images.nawy.com/processed/inventory/compounds/1201/gallery/Screenshot%202026-07-29%20132409/default.webp",
+      "https://prod-images.nawy.com/processed/inventory/compounds/1201/gallery/Screenshot%202026-07-29%20132426/default.webp",
+      "https://prod-images.nawy.com/processed/inventory/compounds/1201/gallery/Screenshot%202026-07-29%20132141/default.webp",
+      "https://prod-images.nawy.com/processed/inventory/compounds/1201/gallery/Screenshot%202026-07-29%20132521/default.webp"
+    ]
+  },
+  "mayan": {
+    "photos": [
+      "https://prod-images.nawy.com/processed/inventory/compounds/2001/gallery/Screenshot%202026-06-28%20160549/high.webp",
+      "https://prod-images.nawy.com/processed/inventory/compounds/2001/gallery/Screenshot%202026-06-28%20160508/default.webp"
+    ]
+  },
+  "telal-shores": {
+    "photos": [
+      "https://prod-images.nawy.com/processed/compound_image/image/14029/high.webp",
+      "https://prod-images.nawy.com/processed/compound_image/image/14030/default.webp",
+      "https://prod-images.nawy.com/processed/compound_image/image/14031/default.webp",
+      "https://prod-images.nawy.com/processed/compound_image/image/14032/default.webp",
+      "https://prod-images.nawy.com/processed/compound_image/image/14033/default.webp",
+      "https://prod-images.nawy.com/processed/compound_image/image/14034/default.webp",
+      "https://prod-images.nawy.com/processed/compound_image/image/14035/default.webp",
+      "https://prod-images.nawy.com/processed/compound_image/image/14039/default.webp"
+    ]
+  }
+}

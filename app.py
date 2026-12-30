@@ -53,7 +53,7 @@ except ImportError:
     HEIF_AVAILABLE = False
 
 from config import Config
-from models import (db, Compound, Unit, Lead, Developer, Listing, ListingImage,
+from models import (db, Compound, CompoundImage, Unit, Lead, Developer, Listing, ListingImage,
                     LatestProject, LatestVisit, CirclesOutbox)
 import circles_sync
 import job_runner
@@ -604,6 +604,46 @@ def fetch_remote_image(url):
     return raw, None
 
 
+# A page shows a gallery only when it has at least this many photos to show.
+# Two would be the cover and one more, which is not a gallery, and it keeps a
+# compound whose only pictures are its cover and one brochure page from
+# getting a strip that looks unfinished.
+COMPOUND_GALLERY_MIN = 3
+
+
+def gallery_url_is_showable(url):
+    """True for a gallery photo the public page may load.
+
+    Our own uploads always are. An outside address is shown only when it is
+    NOT on one of the hosts the photo copy imports from: those are waiting to
+    be copied onto our disk and appear once they have been, so the gallery
+    never makes the site depend on that server (and a seeded address that
+    turns out to be dead never shows as a broken picture).
+    """
+    url = (url or "").strip()
+    if url.startswith("/uploads/"):
+        return True
+    return url.startswith(("http://", "https://")) and not is_importable_image_url(url)
+
+
+def compound_gallery(compound):
+    """The photos for a compound's public gallery, cover first, or [].
+
+    Photos added to the compound's own gallery win. A compound without any
+    falls back to its cover plus the distinct photos of its units, which is
+    what the page already had scattered across the unit cards.
+    """
+    cover = (compound.cover_image_url or "").strip()
+    own = [i.url.strip() for i in compound.images if gallery_url_is_showable(i.url)]
+    if own:
+        candidates = ([cover] if cover else []) + own
+    else:
+        candidates = ([cover] if cover else []) + [
+            (u.image_url or "").strip() for u in compound.units]
+    photos = [u for u in dict.fromkeys(candidates) if u]
+    return photos if len(photos) >= COMPOUND_GALLERY_MIN else []
+
+
 def save_uploaded_images(files, upload_folder, max_count):
     """Validates and stores a list of uploads. Returns (filenames, error).
 
@@ -658,7 +698,7 @@ def save_uploaded_images(files, upload_folder, max_count):
     return [], error + " Nothing was saved -- please fix it and try again."
 
 
-# Every column in this app that can hold an image URL. There are five, and an
+# Every column in this app that can hold an image URL. There are six, and an
 # earlier version of the check below knew about two of them.
 #
 # That was a data-loss bug, not an oversight to tidy later. Upload a compound
@@ -673,6 +713,7 @@ IMAGE_URL_COLUMNS = (
     ("developers", "logo_url"),
     ("listings", "image_url"),
     ("listing_images", "url"),
+    ("compound_images", "url"),
 )
 
 
@@ -1194,6 +1235,22 @@ def create_app():
             with db.engine.connect() as connection:
                 connection.execute(db.text("ALTER TABLE compounds ADD COLUMN name_ar VARCHAR(200)"))
                 connection.commit()
+
+        # Marks a compound whose gallery_seed.json entry has been applied
+        # (see models.Compound and _seed_compound_galleries below).
+        # Every Compound query selects this column, so a worker that lost the
+        # race to add it must not die on "already exists": several workers
+        # start together on a deploy and all of them see it missing.
+        if "gallery_seeded" not in existing_columns:
+            try:
+                with db.engine.connect() as connection:
+                    connection.execute(db.text(
+                        "ALTER TABLE compounds ADD COLUMN gallery_seeded BOOLEAN DEFAULT FALSE"))
+                    connection.commit()
+            except Exception:                           # noqa: BLE001
+                if "gallery_seeded" not in [
+                        col["name"] for col in db.inspect(db.engine).get_columns("compounds")]:
+                    raise
 
         existing_unit_columns = [col["name"] for col in inspector.get_columns("units")]
         if "is_launch" not in existing_unit_columns:
@@ -2713,7 +2770,8 @@ def create_app():
     def compound_detail(slug):
         compound = Compound.query.filter_by(slug=slug, is_published=True).first_or_404()
         return render_template("compound_detail.html", compound=compound, seo=_compound_seo(compound),
-                               alternates=_compound_alternates(compound))
+                               alternates=_compound_alternates(compound),
+                               gallery=compound_gallery(compound))
 
     # ---------- Arabic pages (/ar/...) ----------
     # Buyers here search in Arabic, and an English page cannot match an Arabic
@@ -2836,7 +2894,7 @@ def create_app():
         return render_template(
             "compound_detail_ar.html", compound=compound, ar=ar_content, page_lang="ar",
             seo=_compound_seo_ar(compound), alternates=_compound_alternates(compound),
-            places=_ar_places())
+            places=_ar_places(), gallery=compound_gallery(compound))
 
     # An area gets its own Arabic page once it holds this many compounds. Below
     # that the "area" is usually one project's own name (Azha, Baymount) and a
@@ -3805,6 +3863,45 @@ def create_app():
 
         return render_template("admin/compound_form.html", compound=None)
 
+    def _save_compound_gallery(c):
+        """Applies the gallery part of the compound form. Does not commit.
+
+        Removes the photos ticked for removal, then adds uploaded files and
+        pasted addresses after the ones that stay, up to COMPOUND_MAX_IMAGES.
+        Returns (urls_removed, error). An upload problem adds nothing and is
+        reported; the rest of the form is still saved.
+        """
+        remove_ids = {int(v) for v in request.form.getlist("gallery_remove") if v.isdigit()}
+        removed = []
+        for image in list(c.images):
+            if image.id in remove_ids:
+                removed.append(image.url)
+                c.images.remove(image)
+
+        cap = app.config["COMPOUND_MAX_IMAGES"]
+        room = cap - len(c.images)
+        pasted = [line.strip() for line in request.form.get("gallery_urls", "").splitlines()]
+        pasted = [u for u in pasted
+                  if u.startswith(("http://", "https://")) or u.startswith("/uploads/")]
+        files = [f for f in request.files.getlist("gallery_files") if f and f.filename]
+        if not pasted and not files:
+            return removed, None
+        if len(pasted) + len(files) > max(room, 0):
+            return removed, (f"A gallery holds at most {cap} photos; this compound has room "
+                             f"for {max(room, 0)} more. No new photos were added.")
+        names, error = save_uploaded_images(files, app.config["UPLOAD_FOLDER"], cap)
+        if error:
+            return removed, error
+        existing = {i.url for i in c.images}
+        position = max([i.position for i in c.images], default=-1) + 1
+        new_urls = [url_for("uploaded_file", filename=n) for n in names] + pasted
+        for url in dict.fromkeys(new_urls):
+            if url in existing:
+                continue
+            c.images.append(CompoundImage(url=url[:500], position=position))
+            position += 1
+        return removed, None
+
     @app.route("/admin/compounds/<int:compound_id>/edit", methods=["GET", "POST"])
     @login_required
     def admin_compound_edit(compound_id):
@@ -3852,11 +3949,16 @@ def create_app():
             c.is_featured = bool(request.form.get("is_featured"))
             c.is_launch = bool(request.form.get("is_launch"))
             c.is_published = bool(request.form.get("is_published"))
+            removed_photos, gallery_error = _save_compound_gallery(c)
             db.session.commit()
+            report_unreferenced(removed_photos, f"compound {c.slug} gallery")
+            if gallery_error:
+                flash(gallery_error, "error")
             flash("Compound updated.", "success")
             return redirect(url_for("admin_dashboard"))
 
-        return render_template("admin/compound_form.html", compound=c)
+        return render_template("admin/compound_form.html", compound=c,
+                               max_gallery=app.config["COMPOUND_MAX_IMAGES"])
 
     @app.route("/admin/compounds/<int:compound_id>/delete", methods=["POST"])
     @login_required
@@ -4382,7 +4484,9 @@ def create_app():
     # photo on the site breaks at once (three already had). This copies them
     # to the upload disk, a batch per request, and repoints the rows.
 
-    IMAGE_SCOPES = {"covers": (Compound, "cover_image_url"), "units": (Unit, "image_url")}
+    IMAGE_SCOPES = {"gallery": (CompoundImage, "url"),
+                    "covers": (Compound, "cover_image_url"),
+                    "units": (Unit, "image_url")}
 
     def _external_image_urls(scope):
         """{url: number of rows using it} for outside photos in this scope.
@@ -4449,44 +4553,28 @@ def create_app():
                                        "waiting": len(waiting)}
         return status
 
-    @app.route("/admin/images", methods=["GET", "POST"])
-    @login_required
-    def admin_images():
+    def _copy_image_batch(scope, limit):
+        """Copies up to `limit` outside photos of one scope onto our disk and
+        repoints every row that used them. Shared by the button on
+        /admin/images and by the background job, so both follow the same
+        rules: allowed hosts only, a size and pixel limit, a stop when the
+        disk is nearly full, and a remembered list of addresses that failed.
+        """
         import gc
-        wants_json = request.args.get("format") == "json"
-        if request.method == "GET":
-            status = _image_status()
-            if wants_json:
-                return jsonify(status)
-            return render_template("admin/images.html", status=status,
-                                   batch=app.config["IMAGE_IMPORT_BATCH"],
-                                   hosts=app.config["IMAGE_IMPORT_HOSTS"],
-                                   failed=_image_failed_load())
-
-        if request.form.get("action") == "retry_failed":
-            _image_failed_save({})
-            if wants_json:
-                return jsonify({"cleared": True})
-            flash("The failed list was cleared; those photos will be tried again.", "success")
-            return redirect(url_for("admin_images"))
-
-        scope = request.form.get("scope", "covers")
-        if scope not in IMAGE_SCOPES:
-            abort(400)
         model, attribute = IMAGE_SCOPES[scope]
         column = getattr(model, attribute)
         failed = _image_failed_load()
         pending = [url for url in sorted(_external_image_urls(scope)) if url not in failed]
         result = {"scope": scope, "copied": 0, "rows_updated": 0, "failed": [], "stopped": ""}
 
-        for url in pending[: app.config["IMAGE_IMPORT_BATCH"]]:
+        for url in pending[:max(0, limit)]:
             free = _image_free_mb()
             if free is not None and free < app.config["IMAGE_IMPORT_MIN_FREE_MB"]:
                 result["stopped"] = f"only {free} MB free on the upload disk"
                 break
             # Written down as failed BEFORE the work starts and cleared after
             # it succeeds: if this photo is the one that kills the worker, the
-            # next press skips it instead of dying on it again.
+            # next run skips it instead of dying on it again.
             failed[url] = "did not finish (the server stopped while copying it)"
             _image_failed_save(failed)
 
@@ -4512,7 +4600,144 @@ def create_app():
             _image_failed_save(failed)
             result["rows_updated"] += updated
             result["copied"] += 1
+        return result
 
+    # ---------- Gallery seed and the automatic copy ----------
+
+    def _gallery_seed():
+        """gallery_seed.json as a dict of slug -> entry. {} if absent/broken:
+        a bad seed file must never stop the site from starting."""
+        path = app.config.get("GALLERY_SEED_PATH") or os.path.join(
+            os.path.dirname(os.path.abspath(__file__)), "gallery_seed.json")
+        try:
+            with open(path, encoding="utf-8") as handle:
+                data = json.load(handle)
+        except (OSError, ValueError):
+            return {}
+        if not isinstance(data, dict):
+            return {}
+        return {slug: entry for slug, entry in data.items()
+                if isinstance(entry, dict) and not slug.startswith("_")}
+
+    def _seed_compound_galleries():
+        """Adds each seed entry's photos to its compound's gallery, ONCE.
+
+        Several workers start together on a deploy, so "once" is decided by
+        the database: the conditional UPDATE below flips gallery_seeded for
+        exactly one of them, and only that one inserts the rows. Photos an
+        admin later removes are therefore never put back by a restart.
+        Returns the number of photos added.
+        """
+        added = 0
+        for slug, entry in _gallery_seed().items():
+            photos = [u.strip() for u in entry.get("photos") or []
+                      if isinstance(u, str) and u.strip()]
+            if not photos:
+                continue
+            compound = Compound.query.filter_by(slug=slug).first()
+            if compound is None or compound.gallery_seeded:
+                continue
+            won = (Compound.query
+                   .filter(Compound.id == compound.id,
+                           db.or_(Compound.gallery_seeded.is_(None),
+                                  Compound.gallery_seeded.is_(False)))
+                   .update({"gallery_seeded": True}, synchronize_session=False))
+            if won != 1:
+                db.session.rollback()
+                continue
+            existing = {i.url for i in CompoundImage.query.filter_by(compound_id=compound.id)}
+            position = len(existing)
+            for url in dict.fromkeys(photos):
+                if url in existing:
+                    continue
+                db.session.add(CompoundImage(compound_id=compound.id, url=url, position=position))
+                position += 1
+                added += 1
+            db.session.commit()
+        return added
+
+    def _apply_gallery_covers():
+        """Gives a compound a real cover from its own gallery, in two narrow
+        cases only: it has no cover at all, or its cover is the exact value a
+        seed entry names as wrong (`replace_cover`, e.g. a developer logo that
+        was uploaded as the cover). Any other cover -- including every photo
+        uploaded by hand -- is left alone. Only a photo already on our own
+        disk is used. Returns the slugs changed.
+        """
+        seed = _gallery_seed()
+        wrong = {slug: (entry.get("replace_cover") or "").strip()
+                 for slug, entry in seed.items() if entry.get("replace_cover")}
+        candidates = (Compound.query
+                      .filter(db.or_(Compound.cover_image_url.is_(None),
+                                     Compound.cover_image_url == "",
+                                     Compound.slug.in_(list(wrong) or [""])))
+                      .all())
+        changed = []
+        for compound in candidates:
+            cover = (compound.cover_image_url or "").strip()
+            if cover and cover != wrong.get(compound.slug):
+                continue
+            local = next((i.url for i in compound.images
+                          if (i.url or "").startswith("/uploads/")), None)
+            if not local:
+                continue
+            compound.cover_image_url = local
+            changed.append(compound.slug)
+        if changed:
+            db.session.commit()
+        return changed
+
+    def _copy_outside_photos():
+        """One round of the automatic copy, called by the background job.
+
+        Gallery photos go first (they are few, and a seeded photo is invisible
+        until it is copied), then covers, then unit photos, sharing one small
+        budget per round. Returns a dict for the log line.
+        """
+        budget = app.config["IMAGE_AUTO_COPY_BATCH"]
+        summary = {"copied": 0, "failed": 0, "stopped": "", "covers_set": []}
+        for scope in ("gallery", "covers", "units"):
+            if budget <= 0 or summary["stopped"]:
+                break
+            result = _copy_image_batch(scope, budget)
+            used = result["copied"] + len(result["failed"])
+            budget -= used
+            summary["copied"] += result["copied"]
+            summary["failed"] += len(result["failed"])
+            summary["stopped"] = result["stopped"]
+        summary["covers_set"] = _apply_gallery_covers()
+        return summary
+
+    app.copy_outside_photos = _copy_outside_photos
+    app.seed_compound_galleries = _seed_compound_galleries
+
+    @app.route("/admin/images", methods=["GET", "POST"])
+    @login_required
+    def admin_images():
+        import gc
+        wants_json = request.args.get("format") == "json"
+        if request.method == "GET":
+            status = _image_status()
+            if wants_json:
+                return jsonify(status)
+            return render_template("admin/images.html", status=status,
+                                   batch=app.config["IMAGE_IMPORT_BATCH"],
+                                   auto_batch=app.config["IMAGE_AUTO_COPY_BATCH"],
+                                   hosts=app.config["IMAGE_IMPORT_HOSTS"],
+                                   failed=_image_failed_load())
+
+        if request.form.get("action") == "retry_failed":
+            _image_failed_save({})
+            if wants_json:
+                return jsonify({"cleared": True})
+            flash("The failed list was cleared; those photos will be tried again.", "success")
+            return redirect(url_for("admin_images"))
+
+        scope = request.form.get("scope", "covers")
+        if scope not in IMAGE_SCOPES:
+            abort(400)
+        result = _copy_image_batch(scope, app.config["IMAGE_IMPORT_BATCH"])
+        failed = _image_failed_load()
         result["remaining"] = len([u for u in _external_image_urls(scope) if u not in failed])
         result["free_mb"] = _image_free_mb()
         if wants_json:
@@ -5362,6 +5587,22 @@ def create_app():
         # create_app() call below runs in the master and the fork leaves the
         # workers without it.
         job_runner.start(app)
+
+    # Gallery photos listed in gallery_seed.json, applied once per compound.
+    # Never allowed to stop the site from starting: a failure here costs some
+    # photos, a crash here costs the whole site.
+    try:
+        with app.app_context():
+            seeded = _seed_compound_galleries()
+            if seeded:
+                app.logger.info("gallery seed: %d photo(s) queued for copying", seeded)
+    except Exception:                                   # noqa: BLE001
+        app.logger.exception("gallery seed: failed, continuing without it")
+        try:
+            with app.app_context():
+                db.session.rollback()
+        except Exception:                               # noqa: BLE001
+            pass
 
     job_runner.start(app)
     return app

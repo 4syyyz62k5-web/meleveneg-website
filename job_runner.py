@@ -190,6 +190,36 @@ def _default_work(app):
     sent, failed = circles_sync.deliver_pending(limit=200)
     if sent or failed:
         app.logger.info("circles sync: %d sent, %d waiting", sent, failed)
+    _copy_photos(app)
+
+
+def _copy_photos(app):
+    """Third step, and the only one unrelated to Circles: bring a few outside
+    photos onto our own disk (see _copy_outside_photos in app.py). It rides on
+    this job because it needs exactly what the job already has -- one run at a
+    time across every worker, off the request path -- and a second scheduler
+    would be a second thing to keep alive.
+
+    It runs LAST and swallows its own failure, so a photo that cannot be
+    copied can never mark the Circles sync as failed or hold it up.
+    """
+    try:
+        if app.config.get("IMAGE_AUTO_COPY_BATCH", 0) <= 0:
+            return
+        summary = app.copy_outside_photos()
+        if (summary["copied"] or summary["failed"] or summary["stopped"]
+                or summary["covers_set"]):
+            app.logger.info("photo copy: %d copied, %d failed%s%s",
+                            summary["copied"], summary["failed"],
+                            f", stopped: {summary['stopped']}" if summary["stopped"] else "",
+                            f", cover set for {', '.join(summary['covers_set'])}"
+                            if summary["covers_set"] else "")
+    except Exception:                               # noqa: BLE001
+        app.logger.exception("photo copy: round failed")
+        try:
+            db.session.rollback()
+        except Exception:
+            pass
 
 
 def _loop(app):
