@@ -1,14 +1,14 @@
 {
   "_comment": "Gallery photos applied ONCE per compound at startup (see _seed_compound_galleries in app.py). Keys are compound slugs. 'photos' are added to the gallery and copied onto our own disk by the background job; they appear on the site only after that copy. 'replace_cover' names a current cover that is wrong (for example a developer logo): once the gallery has a local photo, a cover equal to that value is swapped for the first gallery photo. A compound with no cover at all gets its first gallery photo as cover without needing an entry here.",
   "ogami-ras-el-hekma": {
+    "rev": 2,
+    "source": "https://www.sodic.com/our-developments/ogami (developer's own site; each photo checked by eye, 30 Dec 2026)",
     "replace_cover": "/uploads/ca82c34e29ba4714b30fd1920313d218.jpg",
     "photos": [
-      "https://prod-images.nawy.com/processed/compound_image/image/9073/high.webp",
-      "https://prod-images.nawy.com/processed/compound_image/image/9074/default.webp",
-      "https://prod-images.nawy.com/processed/compound_image/image/9075/default.webp",
-      "https://prod-images.nawy.com/processed/compound_image/image/9076/default.webp",
-      "https://prod-images.nawy.com/processed/compound_image/image/9077/default.webp",
-      "https://prod-images.nawy.com/processed/compound_image/image/9078/default.webp"
+      "https://cms.sodic.com/uploads/5_f41f48436f_1_583009d05b.webp",
+      "https://cms.sodic.com/uploads/3_Bedroom_2_Floor_Villa_Back_7660454fd6.jpg",
+      "https://cms.sodic.com/uploads/00_Chalet_Back_amends02_m2_5000_copy_2663422c05.jpg",
+      "https://cms.sodic.com/uploads/4_Bedroom_2_Floor_Villa_Front_973fef91f8.webp"
     ]
   },
   "d-parks-new-cairo": {

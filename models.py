@@ -36,6 +36,11 @@ class Compound(db.Model):
     # True once gallery_seed.json has been applied to this compound. The seed
     # is applied exactly once, so photos an admin later removes stay removed.
     gallery_seeded = db.Column(db.Boolean, default=False)
+    # Which revision of the compound's gallery_seed.json entry has been
+    # applied. An entry is re-applied only when its "rev" is raised, which is
+    # how a compound first seeded with photos that could never be fetched gets
+    # the developer's own photos later.
+    gallery_seed_rev = db.Column(db.Integer, default=0)
     created_at = db.Column(db.DateTime, default=datetime.utcnow)
     units = db.relationship("Unit", backref="compound", lazy=True, cascade="all, delete-orphan")
     # The compound's own photo gallery (see CompoundImage). cascade matters:

@@ -82,6 +82,18 @@ if True:
         check("photos keep the order they were listed in",
               [i.url for i in seeded.images] == [A, B, C, DEAD])
 
+        # ---------- raising an entry's rev ----------
+        SEED["no-cover"] = {"rev": 2, "photos": ["https://prod-images.nawy.com/g/second.webp"]}
+        json.dump(SEED, open(SEED_FILE, "w", encoding="utf-8"))
+        application.config["IMAGE_COPY_REFUSED_HOSTS"] = ["prod-images.cooingestate.com"]
+        check("an entry whose rev is raised is applied again", application.seed_compound_galleries() == 1)
+        check("and only once", application.seed_compound_galleries() == 0)
+        application.config["IMAGE_COPY_REFUSED_HOSTS"] = []
+        SEED["no-cover"] = {"photos": [A]}
+        json.dump(SEED, open(SEED_FILE, "w", encoding="utf-8"))
+        CompoundImage.query.filter_by(url="https://prod-images.nawy.com/g/second.webp").delete()
+        db.session.commit()
+
         # ---------- nothing outside is shown before it is copied ----------
         check("a seeded photo still on the outside server is not shown",
               appmod.compound_gallery(seeded) == [])

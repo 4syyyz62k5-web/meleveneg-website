@@ -1286,6 +1286,16 @@ def create_app():
                 if "gallery_seeded" not in [
                         col["name"] for col in db.inspect(db.engine).get_columns("compounds")]:
                     raise
+        if "gallery_seed_rev" not in existing_columns:
+            try:
+                with db.engine.connect() as connection:
+                    connection.execute(db.text(
+                        "ALTER TABLE compounds ADD COLUMN gallery_seed_rev INTEGER DEFAULT 0"))
+                    connection.commit()
+            except Exception:                           # noqa: BLE001
+                if "gallery_seed_rev" not in [
+                        col["name"] for col in db.inspect(db.engine).get_columns("compounds")]:
+                    raise
 
         existing_unit_columns = [col["name"] for col in inspector.get_columns("units")]
         if "is_launch" not in existing_unit_columns:
@@ -4667,33 +4677,54 @@ def create_app():
                 if isinstance(entry, dict) and not slug.startswith("_")}
 
     def _seed_compound_galleries():
-        """Adds each seed entry's photos to its compound's gallery, ONCE.
+        """Adds each seed entry's photos to its compound's gallery, once per
+        revision of the entry ("rev", 1 when absent).
 
         Several workers start together on a deploy, so "once" is decided by
-        the database: the conditional UPDATE below flips gallery_seeded for
-        exactly one of them, and only that one inserts the rows. Photos an
-        admin later removes are therefore never put back by a restart.
+        the database: the conditional UPDATE below moves gallery_seed_rev for
+        exactly one of them, and only that one touches the rows. Photos an
+        admin later removes are therefore never put back by a restart; they
+        come back only if the entry's rev is raised on purpose.
+
+        Raising the rev also clears out what an earlier revision left behind
+        and could never show: gallery rows still on a host that refuses our
+        server. Photos already on our disk, and anything added by hand, stay.
         Returns the number of photos added.
         """
+        refused = set(app.config.get("IMAGE_COPY_REFUSED_HOSTS") or ())
         added = 0
         for slug, entry in _gallery_seed().items():
             photos = [u.strip() for u in entry.get("photos") or []
                       if isinstance(u, str) and u.strip()]
             if not photos:
                 continue
+            try:
+                rev = max(1, int(entry.get("rev") or 1))
+            except (TypeError, ValueError):
+                rev = 1
             compound = Compound.query.filter_by(slug=slug).first()
-            if compound is None or compound.gallery_seeded:
+            if compound is None:
+                continue
+            applied = max(compound.gallery_seed_rev or 0, 1 if compound.gallery_seeded else 0)
+            if applied >= rev:
                 continue
             won = (Compound.query
                    .filter(Compound.id == compound.id,
-                           db.or_(Compound.gallery_seeded.is_(None),
-                                  Compound.gallery_seeded.is_(False)))
-                   .update({"gallery_seeded": True}, synchronize_session=False))
+                           db.or_(Compound.gallery_seed_rev.is_(None),
+                                  Compound.gallery_seed_rev < rev))
+                   .update({"gallery_seeded": True, "gallery_seed_rev": rev},
+                           synchronize_session=False))
             if won != 1:
                 db.session.rollback()
                 continue
-            existing = {i.url for i in CompoundImage.query.filter_by(compound_id=compound.id)}
-            position = len(existing)
+            rows = CompoundImage.query.filter_by(compound_id=compound.id).all()
+            if applied >= 1:
+                for row in rows:
+                    if _host_of(row.url) in refused:
+                        db.session.delete(row)
+                rows = [r for r in rows if _host_of(r.url) not in refused]
+            existing = {r.url for r in rows}
+            position = max([r.position for r in rows], default=-1) + 1
             for url in dict.fromkeys(photos):
                 if url in existing:
                     continue
