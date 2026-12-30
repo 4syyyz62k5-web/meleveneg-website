@@ -147,9 +147,23 @@ if True:
         check("a failing photo round never escapes into the Circles sync", survived)
         application.copy_outside_photos = kept
         job_runner._copy_photos(application)
-        note = job_runner.photo_status()
-        check("each round leaves a readable note of what it did",
-              note and note["runs"] == 1 and note["note"].startswith("copied "), str(note))
+        # ---------- a source that refuses us ----------
+        db.session.add(CompoundImage(compound_id=ids["thin"], url="https://prod-images.nawy.com/g/refused.webp"))
+        db.session.commit()
+        appmod.fetch_remote_image = lambda url: (None, "HTTP 403")
+        job_runner._copy_photos(application)
+        refused_note = job_runner.photo_status()["note"]
+        check("a round the source refused entirely pauses the automatic copy",
+              refused_note.startswith("PAUSED") and job_runner._photo_paused(), refused_note)
+        check("and the refused photos are not written off as dead",
+              "https://prod-images.nawy.com/g/refused.webp" not in
+              json.load(open(os.path.join(support.UPLOADS, ".image-copy-failed.json"))))
+        before = job_runner.photo_status()["runs"]
+        job_runner._copy_photos(application)
+        check("while paused, nothing is requested", job_runner.photo_status()["runs"] == before)
+        appmod.fetch_remote_image = fake_fetch
+        check("every round, refused or not, leaves a readable note of what it did",
+              before == 2 and "copied 0, failed 1" in refused_note, f"{before} {refused_note}")
 
 # ---------- the admin form ----------
 c = application.test_client()

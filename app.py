@@ -4696,7 +4696,7 @@ def create_app():
         """
         budget = app.config["IMAGE_AUTO_COPY_BATCH"]
         summary = {"copied": 0, "failed": 0, "stopped": "", "covers_set": [],
-                   "failures": [], "remaining": 0}
+                   "failures": [], "remaining": 0, "refused": False}
         for scope in ("gallery", "covers", "units"):
             if budget <= 0 or summary["stopped"]:
                 break
@@ -4707,6 +4707,20 @@ def create_app():
             summary["failed"] += len(result["failed"])
             summary["failures"] += result["failed"]
             summary["stopped"] = result["stopped"]
+        # A round in which the source refused every request (403 and the
+        # like) and nothing was copied is not a list of dead photos: it is the
+        # other server declining to serve ours. Those addresses are taken back
+        # off the failed list, and the caller pauses the automatic copy rather
+        # than asking again every five minutes.
+        refusals = [f for f in summary["failures"]
+                    if f["reason"] in ("HTTP 401", "HTTP 403", "HTTP 429")]
+        summary["refused"] = bool(refusals) and not summary["copied"] \
+            and len(refusals) == len(summary["failures"])
+        if summary["refused"]:
+            remembered = _image_failed_load()
+            for failure in refusals:
+                remembered.pop(failure["url"], None)
+            _image_failed_save(remembered)
         summary["covers_set"] = _apply_gallery_covers()
         known_failed = _image_failed_load()
         summary["remaining"] = sum(

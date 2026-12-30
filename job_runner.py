@@ -194,6 +194,10 @@ def _default_work(app):
 
 
 PHOTO_JOB_NAME = "photo_copy"
+# After a round in which the source refused everything, wait this long before
+# trying again. The refusal is the other server's decision; repeating the
+# request every five minutes would not change it.
+PHOTO_REFUSED_PAUSE_SECONDS = 24 * 3600
 
 
 def _record_photo_round(summary, now=None):
@@ -222,7 +226,18 @@ def _record_photo_round(summary, now=None):
         note += f"; {failure['reason']}: {failure['url'][-60:]}"
     row.last_error = note[:500]
     row.last_error_at = now if (summary["failed"] or summary["stopped"]) else row.last_error_at
+    if summary.get("refused"):
+        row.next_run_at = now + timedelta(seconds=PHOTO_REFUSED_PAUSE_SECONDS)
+        row.last_error = ("PAUSED for a day: the source refused every request. "
+                          + row.last_error)[:500]
+    else:
+        row.next_run_at = None
     db.session.commit()
+
+
+def _photo_paused(now=None):
+    row = db.session.get(JobLock, PHOTO_JOB_NAME)
+    return bool(row and row.next_run_at and row.next_run_at > (now or datetime.utcnow()))
 
 
 def photo_status():
@@ -243,7 +258,7 @@ def _copy_photos(app):
     copied can never mark the Circles sync as failed or hold it up.
     """
     try:
-        if app.config.get("IMAGE_AUTO_COPY_BATCH", 0) <= 0:
+        if app.config.get("IMAGE_AUTO_COPY_BATCH", 0) <= 0 or _photo_paused():
             return
         summary = app.copy_outside_photos()
         _record_photo_round(summary)
