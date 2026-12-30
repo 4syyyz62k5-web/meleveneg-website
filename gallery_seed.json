@@ -37,7 +37,8 @@
       "https://lavista-developments.com/wp-content/uploads/2024/08/ras1.jpg",
       "https://lavista-developments.com/wp-content/uploads/2023/08/hikma10.jpg",
       "https://lavista-developments.com/wp-content/uploads/2023/08/hikma1.jpg"
-    ]
+    ],
+    "replace_cover": "/uploads/265bd83ef8b24307bae85b70704d0401.jpg"
   },
   "mayan": {
     "rev": 2,
@@ -46,7 +47,8 @@
       "https://stm.com.eg/wp-content/uploads/2026/10/Mayan-New-Cairo-2.jpg",
       "https://stm.com.eg/wp-content/uploads/2026/10/Mayan-New-Cairo-3.png",
       "https://stm.com.eg/wp-content/uploads/2026/10/Mayan-New-Cairo-1.png"
-    ]
+    ],
+    "replace_cover": "/uploads/93071da91ac34d388476aadeb1ae0dd1.jpg"
   },
   "telal-shores": {
     "photos": [

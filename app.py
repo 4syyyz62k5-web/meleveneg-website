@@ -4806,13 +4806,27 @@ def create_app():
                                      Compound.cover_image_url == "",
                                      Compound.slug.in_(list(wrong) or [""])))
                       .all())
+        failed_urls = _image_failed_load()
+        refused_hosts = set(app.config.get("IMAGE_COPY_REFUSED_HOSTS") or ())
         changed = []
         for compound in candidates:
             cover = (compound.cover_image_url or "").strip()
             if cover and cover != wrong.get(compound.slug):
                 continue
-            local = next((i.url for i in compound.images
-                          if (i.url or "").startswith("/uploads/")), None)
+            # The gallery's FIRST photo is the one chosen as the cover, so a
+            # cover is not set from a later photo just because that one
+            # happened to be copied first: while an earlier photo is still on
+            # its way, wait. One that failed or sits on a refusing host is
+            # not on its way, and is passed over.
+            local = None
+            for image in compound.images:
+                url = (image.url or "").strip()
+                if url.startswith("/uploads/"):
+                    local = url
+                    break
+                if (is_importable_image_url(url) and url not in failed_urls
+                        and _host_of(url) not in refused_hosts):
+                    break
             if not local:
                 continue
             compound.cover_image_url = local
