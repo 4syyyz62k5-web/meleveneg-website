@@ -1262,7 +1262,20 @@ h1, h2, h3 {
 
 /* ---------- Home: the calculator moved to its own page ---------- */
 .calc-teaser { background: var(--color-white); }
-.calc-teaser__inner { display: flex; align-items: center; justify-content: space-between; gap: 24px; flex-wrap: wrap; }
-.calc-teaser__text { margin: 8px 0 0; max-width: 560px; color: var(--color-text-muted); }
+/* A navy card with a gold edge, so the band reads as something to tap
+   and not as one more paragraph on the way down the page. */
+.calc-teaser__inner {
+  display: flex; align-items: center; justify-content: space-between; gap: 24px; flex-wrap: wrap;
+  max-width: 1132px; margin: 0 24px; padding: 30px 32px; border-radius: 16px;
+  background: linear-gradient(120deg, var(--color-navy-dark) 0%, var(--color-navy) 100%);
+  border-inline-start: 6px solid var(--color-gold);
+  box-shadow: 0 14px 34px rgba(10, 33, 68, .22);
+}
+@media (min-width: 1228px) { .calc-teaser__inner { margin: 0 auto; } }
+.calc-teaser .mv-title { color: #fff; }
+.calc-teaser__text { margin: 8px 0 0; max-width: 560px; color: #d5dcea; }
 .calc-teaser__cta { flex: none; }
-@media (max-width: 640px) { .calc-teaser__cta { width: 100%; text-align: center; box-sizing: border-box; } }
+@media (max-width: 640px) {
+  .calc-teaser__inner { margin: 0 16px; padding: 24px 20px; }
+  .calc-teaser__cta { width: 100%; text-align: center; box-sizing: border-box; }
+}
