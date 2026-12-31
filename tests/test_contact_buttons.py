@@ -57,11 +57,11 @@ check("a name with '&' is carried safely in the message",
       any("I'm interested in Own & Numbers." in w for w in wa) and "Own & Numbers.\"" not in page, str(wa))
 
 listing = c.get("/compounds").get_data(as_text=True)
-check("every card in the listing has WhatsApp and call",
-      listing.count('class="icon-btn icon-btn-whatsapp"') == 2 and listing.count('class="icon-btn icon-btn-call"') == 2,
-      f"{listing.count('icon-btn-whatsapp')} / {listing.count('icon-btn-call')}")
-check("card buttons still stop the click reaching the card link",
-      listing.count('title="WhatsApp" onclick="event.stopPropagation()"') == 2)
+check("every card in the listing has one WhatsApp button and no call icon",
+      listing.count('class="card-wa"') == 2 and "icon-btn-call" not in listing,
+      f"{listing.count('card-wa')}")
+check("the card button still stops the click reaching the card link",
+      listing.count('class="card-wa" onclick="event.stopPropagation()"') == 2)
 
 for path in ("/", "/sell"):
     body = c.get(path).get_data(as_text=True)

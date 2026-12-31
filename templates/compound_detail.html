@@ -9,32 +9,29 @@
 {% endblock %}
 
 {% block content %}
-<style>
-    .compound-hero{
-        filter: contrast(1.1) saturate(1.12) brightness(0.98);
-    }
-    .compound-hero-overlay{
-        background: linear-gradient(180deg, rgba(10,33,68,0.15) 0%, rgba(10,33,68,0.55) 55%, rgba(10,33,68,0.9) 100%);
-    }
-</style>
+{% with gallery_alt=compound.name, gallery_label="Photo", launch_label="New launch" %}{% include "_compound_hero.html" %}{% endwith %}
 
-<section class="compound-hero" style="background-image: url('{{ photo(compound.cover_image_url) }}');">
-    <div class="compound-hero-overlay">
-        <div class="container">
-            <h1>{{ compound.name }}</h1>
-            <p>{% if compound.developer %}<a href="{{ url_for('developer_detail', slug=slugify(compound.developer)) }}" class="compound-hero__dev-link">{{ compound.developer }}</a>{% endif %} · {{ compound.area }}</p>
-            <a href="{{ url_for('compound_detail_ar', slug=compound.slug) }}" class="lang-switch" lang="ar" hreflang="ar">اقرأ الصفحة بالعربي</a>
-        </div>
+<section class="compound-head">
+    <div class="container">
+        {% if compound.area or compound.location %}<p class="compound-head__place"><a href="{{ area_href(compound.area or compound.location) }}">{{ compound.area or compound.location }}</a>{% if compound.area and compound.location and compound.area != compound.location %}, {{ compound.location }}{% endif %}</p>{% endif %}
+        <h1>{{ compound.name }}</h1>
+        {% if compound.developer %}<p class="compound-head__dev">by <a href="{{ url_for('developer_detail', slug=slugify(compound.developer)) }}">{{ compound.developer }}</a></p>{% endif %}
+        {% if stats %}
+        <dl class="compound-stats">
+            {% for label, value, small in stats %}
+            <div class="compound-stat"><dt>{{ label }}</dt><dd>{{ value }}{% if small %}<small>{{ small }}</small>{% endif %}</dd></div>
+            {% endfor %}
+        </dl>
+        {% endif %}
+        <a href="{{ url_for('compound_detail_ar', slug=compound.slug) }}" class="compound-head__lang" lang="ar" hreflang="ar">اقرأ الصفحة بالعربي</a>
     </div>
 </section>
-
-{% with gallery_alt=compound.name, gallery_label="Photo" %}{% include "_compound_gallery.html" %}{% endwith %}
 
 <section class="section">
     <div class="container detail-grid">
 
         <div class="detail-main">
-            <h2>Overview</h2>
+            <h2>About the project</h2>
             {% if compound.short_description %}<p class="lead-text">{{ tidy(compound.short_description) }}</p>{% endif %}
             {% if overview %}
             {# The stored description is a stub: say what the rows say as well. #}
@@ -79,7 +76,7 @@
             </aside>
             {% endif %}
 
-            <h2>Key Facts</h2>
+            <h2>Key facts</h2>
             <ul class="fact-list">
                 <li><strong>Location:</strong> {{ compound.location_detail or compound.area }}{% if compound.area or compound.location %} · <a href="{{ area_href(compound.area or compound.location) }}">All projects in {{ compound.area or compound.location }}</a>{% endif %}</li>
                 {% if compound.land_area_acres %}<li><strong>Land Area:</strong> {{ compound.land_area_acres }} acres</li>{% endif %}
@@ -88,7 +85,7 @@
             </ul>
 
             {% if unit_groups %}
-            <h2>Prices by Unit Type</h2>
+            <h2>Prices by unit type</h2>
             {# One row per unit type with its price range; the units are inside.
                See unit_groups() in app.py. Tap a row to open it. #}
             <div class="unit-groups">
@@ -118,6 +115,25 @@
                 </details>
                 {% endfor %}
             </div>
+            {# Three units a type is enough to see the range; the rest open on
+               a tap. Without scripts every unit simply shows. #}
+            <script>
+            (function(){
+              document.querySelectorAll('.unit-rows').forEach(function(list){
+                var rows = list.querySelectorAll('.unit-row');
+                if (rows.length <= 4) return;
+                for (var i = 3; i < rows.length; i++) rows[i].hidden = true;
+                var more = document.createElement('button');
+                more.type = 'button'; more.className = 'unit-rows__more';
+                more.textContent = 'Show all ' + rows.length + ' units';
+                more.addEventListener('click', function(){
+                  for (var i = 3; i < rows.length; i++) rows[i].hidden = false;
+                  more.remove();
+                });
+                list.parentNode.appendChild(more);
+              });
+            })();
+            </script>
             <p class="unit-groups__note">Prices and payment plans can change with the developer. Message us to confirm what is available now.</p>
             {% endif %}
 

@@ -1558,6 +1558,7 @@ def create_app():
         return url_for("compounds", area=name)
 
     app.jinja_env.globals["area_href"] = area_href
+    app.jinja_env.globals["price_from"] = en_content.price_from
 
     @app.context_processor
     def inject_footer_areas():
@@ -2993,7 +2994,9 @@ def create_app():
                                contact_about=compound.name,
                                contact_number=compound.contact_whatsapp,
                                contact_phone=compound.contact_phone,
-                               callback_slug=compound.slug)
+                               stats=en_content.stats(compound),
+                               bar_price=(en_content.full_money(compound.min_price, compound.currency)
+                                          if compound.min_price is not None else ""))
 
     # ---------- Arabic pages (/ar/...) ----------
     # Buyers here search in Arabic, and an English page cannot match an Arabic
@@ -3123,7 +3126,9 @@ def create_app():
             contact_about=ar_content.display_name(compound),
             contact_number=compound.contact_whatsapp,
             contact_phone=compound.contact_phone,
-            callback_slug=compound.slug)
+            stats=en_content.stats(compound, "ar"),
+            bar_price=(ar_content.full_money_ar(compound.min_price, compound.currency)
+                       if compound.min_price is not None else ""))
 
     # An area gets its own Arabic page once it holds this many compounds. Below
     # that the "area" is usually one project's own name (Azha, Baymount) and a

@@ -103,7 +103,7 @@ check("the canonical is the Arabic page itself",
 for code, path in (("en", "/compound/badya"), ("ar", "/ar/compound/badya"), ("x-default", "/compound/badya")):
     check(f"the Arabic page names its {code} version",
           f'<link rel="alternate" hreflang="{code}" href="{SITE}{path}">' in page)
-check("a visible link leads to the English page", 'href="/compound/badya" class="lang-switch"' in page)
+check("a visible link leads to the English page", 'href="/compound/badya" class="compound-head__lang"' in page)
 blocks = jsonld(page)
 faq = next((b for b in blocks if b.get("@type") == "FAQPage"), None)
 check("the questions are published as FAQ markup", faq is not None and len(faq["mainEntity"]) >= 4)
@@ -134,7 +134,7 @@ page = c.get("/compound/badya").get_data(as_text=True)
 check("the English page stays English", '<html lang="en">' in page and 'class="ar-page"' not in page)
 check("the English page names its Arabic version",
       f'<link rel="alternate" hreflang="ar" href="{SITE}/ar/compound/badya">' in page)
-check("and links to it visibly", 'href="/ar/compound/badya" class="lang-switch"' in page)
+check("and links to it visibly", 'href="/ar/compound/badya" class="compound-head__lang"' in page)
 check("a page with no translation announces none", 'rel="alternate"' not in c.get("/about").get_data(as_text=True))
 
 # ---- the index -------------------------------------------------------------

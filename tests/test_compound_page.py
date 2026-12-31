@@ -1,4 +1,4 @@
-"""The compound page on a phone: units grouped by type, and the callback form."""
+"""The compound page on a phone: photos as the hero, headline figures, units grouped by type."""
 
 import os
 
@@ -14,7 +14,7 @@ from models import db, Compound, Unit, Lead       # noqa: E402
 
 with application.app_context():
     c = Compound(name="Grouped", slug="grouped", developer="Dev", area="Ras El Hekma",
-                 is_published=True, contact_whatsapp="201000000001")
+                 is_published=True, contact_whatsapp="201000000001", min_price=880000)
     empty = Compound(name="No Units", slug="no-units", is_published=True)
     db.session.add_all([c, empty])
     db.session.commit()
@@ -45,13 +45,20 @@ check("the old one-card-per-unit grid is gone", "unit-card-grid" not in page)
 check("each unit keeps a WhatsApp link that names the unit type", "Grouped%20%28Villa%29" in page)
 check("the bar's WhatsApp button names the project", "interested%20in%20Grouped." in page)
 check("and uses the compound's own number", "wa.me/201000000001" in page)
-check("the bar has a Call me button with its form", 'id="wa-callback-open"' in page and 'id="wa-callback-sheet"' in page)
+check("the Call me button and its form are gone", "wa-callback" not in page and "Call me" not in page)
+check("the bar names the project and its starting price",
+      'class="wa-price"' in page and "Grouped, from" in page and "880,000 EGP" in page)
+check("the name sits under the photos with the headline figures",
+      'class="compound-head"' in page and 'class="compound-stats"' in page and "<dt>From</dt>" in page
+      and "<dt>Bedrooms</dt>" in page and "2 to 4" in page)
+check("headings are sentence case", "<h2>Prices by unit type</h2>" in page)
+check("a page with one photo has no counter or arrows", 'id="ch-count"' not in page and "ch-slide" in page)
 check("a compound with no units has no table", "unit-groups" not in client.get("/compound/no-units").get_data(as_text=True))
 home = client.get("/").get_data(as_text=True)
-check("other pages keep the two-button bar", 'id="wa-callback-open"' not in home and "wa-float" in home)
+check("other pages keep the plain two-button bar", "wa-price" not in home.split("</head>")[1] and "wa-float" in home)
 arabic = client.get("/ar/compound/grouped").get_data(as_text=True)
-check("the Arabic page has the callback form, in Arabic",
-      'id="wa-callback-sheet"' in arabic and 'name="lang" value="ar"' in arabic)
+check("the Arabic page has the same top and bar, in Arabic",
+      "wa-callback" not in arabic and "<dt>تبدأ من</dt>" in arabic and "، يبدأ من" in arabic)
 
 token, ts = fields(client, "/compound/grouped")
 response = client.post("/compound/grouped/interested", data={

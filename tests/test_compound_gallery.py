@@ -130,11 +130,11 @@ if True:
         check("the gallery is the cover first, then the rest, without repeats",
               gallery == local, str(gallery))
         page = application.test_client().get("/compound/seeded").get_data(as_text=True)
-        check("the English page shows the gallery", "compound-gallery" in page and local[1] in page)
+        check("the English page shows the gallery", "compound-hero--slides" in page and local[1] in page and 'id="ch-count"' in page)
         check("the dead photo is not on the page", DEAD not in page)
         arabic = application.test_client().get("/ar/compound/seeded")
         check("the Arabic page shows it too",
-              arabic.status_code == 200 and "compound-gallery" in arabic.get_data(as_text=True))
+              arabic.status_code == 200 and 'id="ch-count"' in arabic.get_data(as_text=True))
 
         units_only = Compound.query.filter_by(slug="units-only").one()
         check("with no gallery of its own, a compound falls back to its unit photos",

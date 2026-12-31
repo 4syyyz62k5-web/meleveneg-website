@@ -9,7 +9,7 @@ in the rows is left out rather than worded around.
 
 import re
 
-from ar_content import plan_parts
+from ar_content import plan_parts, years_ar
 
 BRAND = "Meleven Consultancy"
 
@@ -316,3 +316,52 @@ def developer_intro(name, compounds):
     if types:
         sentences.append("Unit types include " + _join(plural(t) for t in types[:6]) + ".")
     return " ".join(sentences)
+
+
+def price_from(compound):
+    """'18.5M EGP' for a card or the bar, '' when there is no price."""
+    if compound.min_price is None:
+        return ""
+    return money(compound.min_price, compound.currency or "EGP")
+
+
+def stats(compound, lang="en"):
+    """Up to three headline figures for the strip under a compound's name:
+    (label, value, small print). Only what the rows state."""
+    arabic = lang == "ar"
+    out = []
+    if compound.min_price is not None:
+        number = float(compound.min_price)
+        currency = (compound.currency or "EGP").upper()
+        if number >= 1_000_000:
+            short = f"{number / 1_000_000:.2f}".rstrip("0").rstrip(".")
+            if arabic:
+                unit = {"EGP": "جنيه", "USD": "دولار", "EUR": "يورو"}.get(currency, currency)
+                out.append(("تبدأ من", short, f"مليون {unit}"))
+            else:
+                out.append(("From", short + "M", currency))
+        else:
+            out.append(("تبدأ من" if arabic else "From", f"{number:,.0f}",
+                        ({"EGP": "جنيه"}.get(currency, currency) if arabic else currency)))
+    downs, years = [], []
+    for unit in compound.units:
+        parts = plan_parts(unit.payment_plan)
+        if parts["down"] is not None:
+            downs.append(parts["down"])
+        if parts["years"] is not None:
+            years.append(parts["years"])
+    if years:
+        longest = max(years)
+        small = ""
+        if downs:
+            small = (f"مقدم من {min(downs):g}%" if arabic else f"from {min(downs):g}% down")
+        out.append(("التقسيط حتى" if arabic else "Instalments",
+                    years_ar(longest) if arabic else f"{longest:g} years", small))
+    beds = [u.bedrooms for u in compound.units if u.bedrooms]
+    if beds:
+        lo, hi = min(beds), max(beds)
+        value = f"{lo}" if lo == hi else (f"{lo} - {hi}" if arabic else f"{lo} to {hi}")
+        out.append(("غرف النوم" if arabic else "Bedrooms", value, ""))
+    if len(out) < 3 and compound.delivery_year:
+        out.append(("الاستلام" if arabic else "Delivery", str(compound.delivery_year), ""))
+    return out[:3]

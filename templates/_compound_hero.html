@@ -1,0 +1,44 @@
+{# The top of a compound page: its photos as one swipeable strip, full width,
+   under the floating header. The photo used to appear twice in a row (a hero,
+   then the same photo again as the gallery's first frame); now the gallery IS
+   the hero. `gallery` comes from compound_gallery() and is empty below three
+   photos, in which case the cover alone is shown.
+   Expects: compound, gallery, gallery_alt, gallery_label, launch_label. #}
+{% set shots = gallery if gallery else [photo(compound.cover_image_url)] %}
+<section class="compound-hero compound-hero--slides" aria-label="{{ gallery_label }}" dir="ltr">
+    <div class="ch-track" id="ch-track"{% if shots|length > 1 %} tabindex="0"{% endif %}>
+        {% for shot in shots %}
+        <div class="ch-slide"><img src="{{ shot }}" alt="{{ gallery_alt }}{% if not loop.first %} {{ loop.index }}{% endif %}"{% if not loop.first %} loading="lazy"{% endif %}></div>
+        {% endfor %}
+    </div>
+    <div class="ch-shade" aria-hidden="true"></div>
+    {% if compound.is_launch %}<span class="ch-badge">{{ launch_label }}</span>{% endif %}
+    {% if shots|length > 1 %}
+    <button type="button" class="ch-nav ch-nav--prev" id="ch-prev" aria-label="{{ gallery_label }} −">‹</button>
+    <button type="button" class="ch-nav ch-nav--next" id="ch-next" aria-label="{{ gallery_label }} +">›</button>
+    <span class="ch-count" id="ch-count" aria-live="polite">1 / {{ shots|length }}</span>
+    {% endif %}
+</section>
+{% if shots|length > 1 %}
+<script>
+(function(){
+  var track = document.getElementById('ch-track');
+  var count = document.getElementById('ch-count');
+  if (!track || !count) return;
+  var total = {{ shots|length }};
+  function index(){ return Math.round(track.scrollLeft / track.clientWidth); }
+  function go(i){
+    i = Math.max(0, Math.min(total - 1, i));
+    var calm = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+    track.scrollTo({ left: i * track.clientWidth, behavior: calm ? 'auto' : 'smooth' });
+  }
+  var tick;
+  track.addEventListener('scroll', function(){
+    clearTimeout(tick);
+    tick = setTimeout(function(){ count.textContent = (index() + 1) + ' / ' + total; }, 60);
+  }, { passive: true });
+  document.getElementById('ch-prev').addEventListener('click', function(){ go(index() - 1); });
+  document.getElementById('ch-next').addEventListener('click', function(){ go(index() + 1); });
+})();
+</script>
+{% endif %}

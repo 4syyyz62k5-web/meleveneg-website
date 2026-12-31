@@ -18,17 +18,24 @@
 {% endblock %}
 
 {% block content %}
-<section class="compound-hero" style="background-image: url('{{ photo(compound.cover_image_url) }}');">
-    <div class="compound-hero-overlay">
-        <div class="container">
-            <h1>{{ kind }} {{ name }}{% if compound.name and compound.name != name %} <span class="ar-hero__latin" lang="en">{{ compound.name }}</span>{% endif %}</h1>
-            <p>{% if developer %}<a href="{{ url_for('developer_ar', slug=slugify(compound.developer)) }}" class="compound-hero__dev-link">{{ developer }}</a>{% endif %}{% if developer and place %} · {% endif %}{{ place }}</p>
-            <a href="{{ url_for('compound_detail', slug=compound.slug) }}" class="lang-switch" lang="en" hreflang="en" dir="ltr">Read this page in English</a>
-        </div>
+{% with gallery_alt=name, gallery_label="صورة", launch_label="طرح جديد" %}{% include "_compound_hero.html" %}{% endwith %}
+
+<section class="compound-head">
+    <div class="container">
+        {% if place %}<p class="compound-head__place">{{ place }}</p>{% endif %}
+        <h1>{{ kind }} {{ name }}{% if compound.name and compound.name != name %} <span class="ar-hero__latin" lang="en">{{ compound.name }}</span>{% endif %}</h1>
+        {% if developer %}<p class="compound-head__dev">من <a href="{{ url_for('developer_ar', slug=slugify(compound.developer)) }}">{{ developer }}</a></p>{% endif %}
+        {% if stats %}
+        <dl class="compound-stats">
+            {% for label, value, small in stats %}
+            <div class="compound-stat"><dt>{{ label }}</dt><dd>{{ value }}{% if small %}<small>{{ small }}</small>{% endif %}</dd></div>
+            {% endfor %}
+        </dl>
+        {% endif %}
+        <a href="{{ url_for('compound_detail', slug=compound.slug) }}" class="compound-head__lang" lang="en" hreflang="en" dir="ltr">Read this page in English</a>
     </div>
 </section>
 
-{% with gallery_alt=name, gallery_label="صورة" %}{% include "_compound_gallery.html" %}{% endwith %}
 
 <section class="section">
     <div class="container detail-grid">
