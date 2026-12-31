@@ -678,5 +678,33 @@ src="https://www.facebook.com/tr?id=1546243441907512&ev=PageView&noscript=1"
     }
   }, true);
 </script>
+{# Cards rise into place as they are scrolled to (see ".rv" in style.css).
+   Only what starts below the screen is held back, and only when the browser
+   can tell us it has arrived; a visitor who asked for less motion gets none. #}
+<script>
+(function(){
+  if (!('IntersectionObserver' in window)) return;
+  if (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  var items = document.querySelectorAll('.compound-card, .bento .mv-topareas-body > .mv-topareas-grid > .mv-topareas-item, .mv-why-lead, .mv-why-feature, .calc-teaser__inner, .unit-group, .location-card');
+  if (!items.length) return;
+  var seen = new IntersectionObserver(function(entries){
+    var shown = 0;
+    entries.forEach(function(entry){
+      if (!entry.isIntersecting) return;
+      var el = entry.target;
+      el.style.transitionDelay = (Math.min(shown, 5) * 70) + 'ms';
+      shown += 1;
+      el.classList.add('rv-in');
+      seen.unobserve(el);
+    });
+  }, { rootMargin: '0px 0px -8% 0px' });
+  var fold = window.innerHeight;
+  items.forEach(function(el){
+    if (el.getBoundingClientRect().top < fold) return;
+    el.classList.add('rv');
+    seen.observe(el);
+  });
+})();
+</script>
 </body>
 </html>
