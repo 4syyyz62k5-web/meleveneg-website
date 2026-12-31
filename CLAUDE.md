@@ -141,6 +141,13 @@ gets an FAQ with `FAQPage` markup. Stored text is hidden only when it is the sho
 a leftover copy (`creekview-2`: same name, no units) to the real page with a 301 without touching the row. At
 startup a compound with no delivery year takes the earliest one its units state.
 
+**Home page and calculator**: the investment calculator is no longer a section of the home page. `home(lang,
+calc_only)` renders `index.html` either as the home page (with a link band, `.calc-teaser`) or, from `/calculator`
+and `/ar/calculator`, as the calculator alone. The New Launches row sits straight under the hero.
+
+**Static files and compression**: `url_for('static', ...)` gets a content hash as `?v=` (see `_static_version`), so
+versioned static files and `/uploads/` are cached for a year; `_cache_and_compress` also gzips text responses.
+
 **Templates**: Jinja2, no template inheritance beyond one shared `templates/base.html` (nav, footer, mobile
 menu JS, all inlined `<style>` — there's no separate layout CSS file for header/footer chrome). Admin templates
 inherit from their own `templates/admin/base.html`. `templates/index_v2.html` and `templates/base_v2.html` are

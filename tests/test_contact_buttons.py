@@ -97,7 +97,7 @@ check("the home hero loads the light photos, not the 600 KB original",
       'class="hero hero--home"' in home and "hero-home-mobile.jpg" in home
       and "url('/static/img/hero-cover.jpg')" not in home)
 check("the phone-sized photo is preloaded for phones only",
-      re.search(r'<link rel="preload" as="image" href="/static/img/hero-home-mobile\.jpg" media="\(max-width: 820px\)">', home) is not None)
+      re.search(r'<link rel="preload" as="image" href="/static/img/hero-home-mobile\.jpg(\?v=\w+)?" media="\(max-width: 820px\)">', home) is not None)
 import os as _os
 _img = _os.path.join(_os.path.dirname(_os.path.dirname(_os.path.abspath(__file__))), "static", "img")
 check("the phone photo really is small", _os.path.getsize(_os.path.join(_img, "hero-home-mobile.jpg")) < 110 * 1024)

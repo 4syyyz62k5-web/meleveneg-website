@@ -1560,6 +1560,63 @@ def create_app():
     app.jinja_env.globals["area_href"] = area_href
     app.jinja_env.globals["price_from"] = en_content.price_from
 
+    # ---------- Speed: cached static files and compressed text ----------
+    # Every /static URL carries a short hash of the file, so a browser can
+    # keep the file for a year and still get a changed one at once.
+    _static_hashes = {}
+
+    @app.url_defaults
+    def _static_version(endpoint, values):
+        if endpoint != "static" or "filename" not in values or "v" in values:
+            return
+        name = values["filename"]
+        if name not in _static_hashes:
+            try:
+                import hashlib
+                with open(os.path.join(app.static_folder, name), "rb") as handle:
+                    _static_hashes[name] = hashlib.md5(handle.read()).hexdigest()[:10]
+            except OSError:
+                _static_hashes[name] = ""
+        if _static_hashes[name]:
+            values["v"] = _static_hashes[name]
+
+    GZIP_TYPES = ("text/html", "text/css", "text/plain", "text/xml", "application/xml",
+                  "application/json", "application/javascript", "text/javascript",
+                  "image/svg+xml", "application/ld+json")
+
+    @app.after_request
+    def _cache_and_compress(response):
+        path = request.path or ""
+        if response.status_code == 200:
+            if path.startswith("/static/"):
+                response.headers["Cache-Control"] = (
+                    "public, max-age=31536000, immutable" if request.args.get("v")
+                    else "public, max-age=86400")
+            elif path.startswith("/uploads/"):
+                # Upload names are random and never reused for another file.
+                response.headers["Cache-Control"] = "public, max-age=31536000, immutable"
+        try:
+            if (response.status_code == 200
+                    and "gzip" in (request.headers.get("Accept-Encoding") or "").lower()
+                    and "Content-Encoding" not in response.headers
+                    and (response.mimetype or "") in GZIP_TYPES
+                    and request.method != "HEAD"):
+                response.direct_passthrough = False
+                body = response.get_data()
+                if len(body) >= 1024:
+                    import gzip
+                    response.set_data(gzip.compress(body, compresslevel=6))
+                    response.headers["Content-Encoding"] = "gzip"
+                    response.headers["Content-Length"] = str(len(response.get_data()))
+                    response.headers.add("Vary", "Accept-Encoding")
+                    # The compressed body is not byte-for-byte the file.
+                    etag = response.headers.get("ETag")
+                    if etag and not etag.startswith("W/"):
+                        response.headers["ETag"] = "W/" + etag
+        except Exception:                                   # noqa: BLE001
+            app.logger.warning("could not compress %s", path, exc_info=True)
+        return response
+
     @app.context_processor
     def inject_footer_areas():
         rows = db.session.query(Compound.area, db.func.count(Compound.id)).filter(
@@ -1620,6 +1677,8 @@ def create_app():
             ("home", "daily", "1.0"),
             ("compounds", "daily", "0.8"),
             ("new_launches", "daily", "0.8"),
+            ("calculator", "weekly", "0.7"),
+            ("calculator_ar", "weekly", "0.7"),
             ("resale_listings", "weekly", "0.6"),
             ("rent_listings", "weekly", "0.6"),
             ("sell_property", "monthly", "0.5"),
@@ -1693,7 +1752,7 @@ def create_app():
         )
 
     @app.route("/")
-    def home(lang="en"):
+    def home(lang="en", calc_only=False):
         featured = Compound.query.filter_by(is_featured=True, is_published=True).limit(6).all()
         latest = Compound.query.filter_by(is_published=True).order_by(Compound.created_at.desc()).limit(8).all()
 
@@ -1950,9 +2009,15 @@ def create_app():
             "index.html",
             L=ar_content.HomeText(lang, places=home_places),
             **home_extra,
-            alternates=[("en", app.config["SITE_URL"].rstrip("/") + "/"),
-                        ("ar", app.config["SITE_URL"].rstrip("/") + url_for("home_ar")),
-                        ("x-default", app.config["SITE_URL"].rstrip("/") + "/")],
+            calc_only=calc_only,
+            alternates=(
+                [("en", app.config["SITE_URL"].rstrip("/") + url_for("calculator")),
+                 ("ar", app.config["SITE_URL"].rstrip("/") + url_for("calculator_ar")),
+                 ("x-default", app.config["SITE_URL"].rstrip("/") + url_for("calculator"))]
+                if calc_only else
+                [("en", app.config["SITE_URL"].rstrip("/") + "/"),
+                 ("ar", app.config["SITE_URL"].rstrip("/") + url_for("home_ar")),
+                 ("x-default", app.config["SITE_URL"].rstrip("/") + "/")]),
             featured=featured,
             promo_compound=promo_compound,
             latest=latest,
@@ -3180,6 +3245,12 @@ def create_app():
             place["children"].sort(key=lambda p: -len(p["compounds"]))
         return places
 
+    def _place_backdrop(compounds):
+        """A photo on our own disk from one of the place's compounds, for the
+        band behind its heading; '' when none has one."""
+        return next((c.cover_image_url for c in compounds
+                     if (c.cover_image_url or "").startswith("/uploads/")), "")
+
     def _ar_regions(places):
         regions = [p for p in places.values() if p["is_region"]]
         return sorted(regions, key=lambda p: (AR_REGION_ORDER.index(p["name"])
@@ -3206,6 +3277,17 @@ def create_app():
     def home_ar():
         """The home page in Arabic: the English home, section for section."""
         return home(lang="ar")
+
+    # The investment calculator used to sit in the middle of the home page,
+    # where it was most of the page's length on a phone. It is the same
+    # panel, fed by the same figures, on a page of its own.
+    @app.route("/calculator")
+    def calculator():
+        return home(lang="en", calc_only=True)
+
+    @app.route("/ar/calculator")
+    def calculator_ar():
+        return home(lang="ar", calc_only=True)
 
     @app.route("/ar/area/<slug>")
     def area_ar(slug):
@@ -3248,6 +3330,7 @@ def create_app():
             SEO_DESCRIPTION_LIMIT)
         return render_template(
             "area_ar.html", ar=ar_content, page_lang="ar", year=year, place=place, parent=parent,
+            backdrop=_place_backdrop(compounds),
             compounds=compounds, faq=faq, crumbs=crumbs, structured_data=structured,
             intro=ar_content.place_intro_ar(title, compounds, parent["title"] if parent else ""),
             page_title=_seo_clip(f"كمبوندات {title} {year} - الأسعار وأنظمة السداد | {ar_content.BRAND_AR}",
@@ -3307,6 +3390,7 @@ def create_app():
              if len(t) <= SEO_TITLE_LIMIT), _seo_clip(f"Compounds in {name}", SEO_TITLE_LIMIT))
         return render_template(
             "area.html", place=place, parent=parent, compounds=compounds, faq=faq, crumbs=crumbs,
+            backdrop=_place_backdrop(compounds),
             year=year, structured_data=structured,
             intro=en_content.place_intro(name, compounds, parent["name"] if parent else ""),
             page_title=title, page_description=description,

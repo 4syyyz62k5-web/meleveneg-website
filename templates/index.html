@@ -1,6 +1,6 @@
 {% extends "base.html" %}
-{% block title %}{{ L.t('Meleven Consultancy — Real Estate Experts in Egypt') }}{% endblock %}
-{% block meta_description %}{% if L.ar %}ميليفين للاستشارات العقارية: احسب تقدر تشتري إيه بميزانيتك، وشوف أسعار وأنظمة سداد {{ all_compound_names|length }} كمبوند ومشروع من المطورين مباشرة في القاهرة الجديدة والساحل الشمالي والشيخ زايد والعاصمة الإدارية.{% else %}{{ super() }}{% endif %}{% endblock %}
+{% block title %}{% if calc_only %}{{ 'حاسبة الاستثمار العقاري: اعرف تقدر تشتري إيه | ميليفين' if L.ar else 'Investment Calculator: What Your Budget Buys in Egypt | Meleven' }}{% else %}{{ L.t('Meleven Consultancy — Real Estate Experts in Egypt') }}{% endif %}{% endblock %}
+{% block meta_description %}{% if calc_only %}{{ 'اكتب المقدم والقسط والمدة وشوف المشروعات والوحدات المتاحة في حدود ميزانيتك، من ميليفين للاستشارات العقارية.' if L.ar else 'Enter your down payment, instalment and duration and see the projects and units within your budget, from Meleven Consultancy.' }}{% else %}{% if L.ar %}ميليفين للاستشارات العقارية: احسب تقدر تشتري إيه بميزانيتك، وشوف أسعار وأنظمة سداد {{ all_compound_names|length }} كمبوند ومشروع من المطورين مباشرة في القاهرة الجديدة والساحل الشمالي والشيخ زايد والعاصمة الإدارية.{% else %}{{ super() }}{% endif %}{% endif %}{% endblock %}
 {# The home page is the site itself, so it is the one page that declares a
    WebSite entity. The alternateNames are what people actually search for. #}
 {% block structured_data %}
@@ -269,7 +269,7 @@
   }
   .mv-title{
     font-family: var(--font-heading); font-weight: 700; font-size: 26px;
-    color: var(--color-navy); text-transform: uppercase; letter-spacing: .3px; margin: 0;
+    color: var(--color-navy); margin: 0;
   }
   .mv-section--dark .mv-title{ color: var(--color-white); }
   .mv-viewall{
@@ -395,8 +395,7 @@
     padding: 3px 7px; border-radius: 4px;
   }
   .mv-launch-card__name{
-    font-family: var(--font-heading); font-size: 15px; font-weight: 700; text-transform: uppercase;
-    margin: 0 0 2px 0;
+    font-family: var(--font-heading); font-size: 15px; font-weight: 700; margin: 0 0 2px 0;
   }
   .mv-launch-card__developer{
     font-family: var(--font-body); font-size: 10.5px; font-weight: 600; letter-spacing: .04em;
@@ -508,8 +507,7 @@
   }
   .mv-property-card__developer-logo{ height: 15px; max-width: 70px; object-fit: contain; margin: 0 0 6px 0; display: block; }
   .mv-property-card__name{
-    font-family: var(--font-heading); font-size: 15px; font-weight: 700; text-transform: uppercase;
-    color: var(--color-navy); margin: 0 0 3px 0;
+    font-family: var(--font-heading); font-size: 15px; font-weight: 700; color: var(--color-navy); margin: 0 0 3px 0;
   }
   .mv-property-card__meta{ font-family: var(--font-body); font-size: 11.5px; color: var(--color-text-muted); margin: 0 0 8px 0; }
   .mv-property-card__price{ font-family: var(--font-body); font-size: 11.5px; color: var(--color-text-muted); margin: 0; }
@@ -580,9 +578,7 @@
   }
   .mv-promo-card__body{ position: relative; padding: 36px 5vw; max-width: 480px; }
   .mv-promo-card__eyebrow{
-    font-family: var(--font-heading); font-size: 22px; font-weight: 700; text-transform: uppercase;
-    color: var(--color-navy); margin: 0 0 2px 0; letter-spacing: .5px;
-  }
+    font-family: var(--font-heading); font-size: 22px; font-weight: 700; color: var(--color-navy); margin: 0 0 2px 0; }
   .mv-promo-card__sub{ font-family: var(--font-body); font-size: 12px; letter-spacing: .05em; text-transform: uppercase; color: var(--color-gold); margin: 0 0 16px 0; }
   .mv-promo-card__tagline{ font-family: var(--font-body); font-size: 14.5px; color: var(--color-text-muted); line-height: 1.5; margin: 0 0 20px 0; }
   .mv-promo-card__cta{
@@ -634,8 +630,7 @@
   }
   .mv-area-card__body{ position: absolute; left: 0; right: 0; bottom: 0; padding: 10px 12px; }
   .mv-area-card__name{
-    font-family: var(--font-heading); font-size: 14px; font-weight: 700; text-transform: uppercase;
-    color: var(--color-white); margin: 0 0 2px 0;
+    font-family: var(--font-heading); font-size: 14px; font-weight: 700; color: var(--color-white); margin: 0 0 2px 0;
   }
   .mv-area-card__count{ font-family: var(--font-body); font-size: 11px; color: #d7dbe2; margin: 0; }
 
@@ -658,8 +653,7 @@
     text-transform: uppercase; color: var(--color-text-muted); margin: 0 0 3px 0;
   }
   .mv-unit-card__type{
-    font-family: var(--font-heading); font-size: 14px; font-weight: 700; text-transform: uppercase;
-    color: var(--color-navy); margin: 0 0 5px 0;
+    font-family: var(--font-heading); font-size: 14px; font-weight: 700; color: var(--color-navy); margin: 0 0 5px 0;
   }
   .mv-unit-card__facts{ font-family: var(--font-body); font-size: 11.5px; color: var(--color-text-muted); margin: 0 0 8px 0; }
   .mv-unit-card__facts span:not(:last-child)::after{ content: "·"; margin: 0 5px; color: #ccc; }
@@ -683,8 +677,7 @@
   }
   .mv-why-feature__icon svg{ width: 26px; height: 26px; }
   .mv-why-feature__title{
-    font-family: var(--font-heading); font-size: 17px; font-weight: 700; text-transform: uppercase;
-    color: var(--color-navy); margin: 0 0 10px 0;
+    font-family: var(--font-heading); font-size: 17px; font-weight: 700; color: var(--color-navy); margin: 0 0 10px 0;
   }
   .mv-why-feature__text{ font-family: var(--font-body); font-size: 14px; color: var(--color-text-muted); margin: 0; }
 
@@ -823,8 +816,7 @@
     padding: 28px; box-shadow: 0 14px 34px rgba(16,35,59,.08);
   }
   .mv-consult-form-card__title{
-    font-family: var(--font-heading); font-size: 15px; font-weight: 700; text-transform: uppercase;
-    color: var(--color-navy); margin: 0 0 18px 0;
+    font-family: var(--font-heading); font-size: 15px; font-weight: 700; color: var(--color-navy); margin: 0 0 18px 0;
   }
   .mv-consult-form{ display: flex; flex-direction: column; gap: 12px; }
   .mv-consult-form input,
@@ -882,6 +874,7 @@
 </style>
 
 
+{% if not calc_only %}
 <section class="hero hero--home">
     <div class="container hero-inner">
         <p class="hero-eyebrow">{{ L.t("Curating Egypt's Finest Real Estate") }}</p>
@@ -953,6 +946,79 @@
 </div>
 
 
+{% if new_launches %}
+{# Light background on purpose: this sits below the navy hero-stats strip and
+   the navy calculator, so a light band breaks the run instead of letting them
+   read as one continuous dark block. Cream rather than the page's
+   plain white, matching the other light sections on this page and softening the
+   edge against the navy. The photo cards carry their own navy background and
+   scrim, so they stand on a light section unchanged; only the dots need the
+   --light variant to stay visible. #}
+<section class="mv-section" style="background:var(--color-cream);">
+  <div class="container">
+    <div class="mv-section__head">
+      <div>
+        <p class="mv-eyebrow">{{ L.t('Just Announced') }}</p>
+        <h2 class="mv-title">{{ L.t('New Launches') }}</h2>
+      </div>
+      <div class="mv-launch-headright">
+        <div class="mv-launch-arrows" id="launches-arrows">
+          <button type="button" class="mv-launch-arrow" id="launches-prev" aria-label="{{ L.t('Previous launches') }}" disabled>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg>
+          </button>
+          <button type="button" class="mv-launch-arrow" id="launches-next" aria-label="{{ L.t('Next launches') }}">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg>
+          </button>
+        </div>
+        <a class="mv-viewall" href="{{ url_for('compounds_ar') if L.ar else url_for('new_launches') }}">{{ L.t('View all launches →') }}</a>
+      </div>
+    </div>
+
+    <div class="mv-hscroll">
+      <div class="mv-launches" id="launches-scroll">
+        {% for c in new_launches %}
+        <a class="mv-launch-card" href="{{ url_for('compound_detail_ar' if L.ar else 'compound_detail', slug=c.slug) }}">
+          <div class="mv-card-icons">
+            <button type="button" class="mv-icon-btn mv-fav-btn" aria-label="{{ L.t('Save') }}" onclick="event.preventDefault(); event.stopPropagation(); this.classList.toggle('is-active');">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 21s-7.5-4.6-10-9.1C.4 8.6 2 5 5.6 5c2 0 3.4 1 4.4 2.4C11 6 12.4 5 14.4 5 18 5 19.6 8.6 18 11.9 15.5 16.4 8 21 8 21z"/></svg>
+            </button>
+            <button type="button" class="mv-icon-btn mv-compare-btn" aria-label="{{ L.t('Compare') }}" onclick="event.preventDefault(); event.stopPropagation(); this.classList.toggle('is-active');">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M8 3v18M16 3v18M3 8h5M16 8h5M3 16h5M16 16h5"/></svg>
+            </button>
+          </div>
+          <img class="mv-launch-card__img" src="{{ photo(c.cover_image_url) }}" alt="{{ c.name }}" loading="lazy">
+          <div class="mv-launch-card__scrim"></div>
+          <div class="mv-launch-card__body">
+            <div class="mv-launch-card__badges">
+              <span class="mv-launch-card__tag">{{ L.t('New Launch') }}</span>
+              {% if c.delivery_year %}<span class="mv-delivery-badge">{{ L.delivery(c.delivery_year) }}</span>{% endif %}
+            </div>
+            <p class="mv-launch-card__name">{{ L.compound(c) }}</p>
+            {% if c.developer %}
+            <span class="mv-dev-link-wrap" role="link" tabindex="0" onclick="event.preventDefault(); event.stopPropagation(); window.location.href='{{ url_for('developer_ar' if L.ar else 'developer_detail', slug=slugify(c.developer)) }}';">
+              {% if c.developer in developer_logos %}
+              <img class="mv-launch-card__developer-logo" src="{{ developer_logos[c.developer] }}" alt="{{ c.developer }}">
+              {% else %}
+              <p class="mv-launch-card__developer">{{ L.developer(c.developer) }}</p>
+              {% endif %}
+            </span>
+            {% endif %}
+            <p class="mv-launch-card__meta">{{ L.area(c.area) }}</p>
+            {% if c.min_price %}
+            <p class="mv-launch-card__price">{{ L.t('Starting') }} <span>{{ "{:,.0f}".format(c.min_price) }} {{ L.currency(c.currency) }}</span></p>
+            {% else %}
+            <p class="mv-launch-card__price">{{ L.t('Price on request') }}</p>
+            {% endif %}
+          </div>
+        </a>
+        {% endfor %}
+      </div>
+    </div>
+    <div class="mv-dots mv-dots--light" id="launches-dots"></div>
+  </div>
+</section>
+{% endif %}
+
 <section class="hero-stats">
   <div class="container hero-stats__grid">
     <div class="hero-stat">
@@ -971,6 +1037,12 @@
 </section>
 
 
+{% endif %}
+{% if calc_only %}
+<section class="page-hero">
+  <h1>{{ 'حاسبة الاستثمار العقاري' if L.ar else 'Investment calculator' }}</h1>
+  <p>{{ 'اعرف تقدر تشتري إيه بالمقدم والقسط اللي يناسبك.' if L.ar else 'See what you can buy with the down payment and instalment that suit you.' }}</p>
+</section>
 <section class="section" style="background:var(--color-navy-dark);">
   <div class="container">
     <div style="text-align:center; max-width:620px; margin:0 auto 26px auto;">
@@ -1076,80 +1148,20 @@
     </div>
   </div>
 </section>
-
-
-{% if new_launches %}
-{# Light background on purpose: this sits below the navy hero-stats strip and
-   the navy calculator, so a light band breaks the run instead of letting them
-   read as one continuous dark block. Cream rather than the page's
-   plain white, matching the other light sections on this page and softening the
-   edge against the navy. The photo cards carry their own navy background and
-   scrim, so they stand on a light section unchanged; only the dots need the
-   --light variant to stay visible. #}
-<section class="mv-section" style="background:var(--color-cream);">
-  <div class="container">
-    <div class="mv-section__head">
-      <div>
-        <p class="mv-eyebrow">{{ L.t('Just Announced') }}</p>
-        <h2 class="mv-title">{{ L.t('New Launches') }}</h2>
-      </div>
-      <div class="mv-launch-headright">
-        <div class="mv-launch-arrows" id="launches-arrows">
-          <button type="button" class="mv-launch-arrow" id="launches-prev" aria-label="{{ L.t('Previous launches') }}" disabled>
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg>
-          </button>
-          <button type="button" class="mv-launch-arrow" id="launches-next" aria-label="{{ L.t('Next launches') }}">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg>
-          </button>
-        </div>
-        <a class="mv-viewall" href="{{ url_for('compounds_ar') if L.ar else url_for('new_launches') }}">{{ L.t('View all launches →') }}</a>
-      </div>
+{% else %}
+<section class="mv-section calc-teaser">
+  <div class="container calc-teaser__inner">
+    <div>
+      <p class="mv-eyebrow">{{ L.t('Plan Your Investment') }}</p>
+      <h2 class="mv-title">{{ L.t('Find Properties Within Your Budget') }}</h2>
+      <p class="calc-teaser__text">{{ 'اكتب المقدم والقسط اللي يناسبك وشوف المشروعات والوحدات المتاحة في حدود ميزانيتك.' if L.ar else 'Enter the down payment and instalment that suit you and see the projects and units within your budget.' }}</p>
     </div>
-
-    <div class="mv-hscroll">
-      <div class="mv-launches" id="launches-scroll">
-        {% for c in new_launches %}
-        <a class="mv-launch-card" href="{{ url_for('compound_detail_ar' if L.ar else 'compound_detail', slug=c.slug) }}">
-          <div class="mv-card-icons">
-            <button type="button" class="mv-icon-btn mv-fav-btn" aria-label="{{ L.t('Save') }}" onclick="event.preventDefault(); event.stopPropagation(); this.classList.toggle('is-active');">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 21s-7.5-4.6-10-9.1C.4 8.6 2 5 5.6 5c2 0 3.4 1 4.4 2.4C11 6 12.4 5 14.4 5 18 5 19.6 8.6 18 11.9 15.5 16.4 8 21 8 21z"/></svg>
-            </button>
-            <button type="button" class="mv-icon-btn mv-compare-btn" aria-label="{{ L.t('Compare') }}" onclick="event.preventDefault(); event.stopPropagation(); this.classList.toggle('is-active');">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M8 3v18M16 3v18M3 8h5M16 8h5M3 16h5M16 16h5"/></svg>
-            </button>
-          </div>
-          <img class="mv-launch-card__img" src="{{ photo(c.cover_image_url) }}" alt="{{ c.name }}" loading="lazy">
-          <div class="mv-launch-card__scrim"></div>
-          <div class="mv-launch-card__body">
-            <div class="mv-launch-card__badges">
-              <span class="mv-launch-card__tag">{{ L.t('New Launch') }}</span>
-              {% if c.delivery_year %}<span class="mv-delivery-badge">{{ L.delivery(c.delivery_year) }}</span>{% endif %}
-            </div>
-            <p class="mv-launch-card__name">{{ L.compound(c) }}</p>
-            {% if c.developer %}
-            <span class="mv-dev-link-wrap" role="link" tabindex="0" onclick="event.preventDefault(); event.stopPropagation(); window.location.href='{{ url_for('developer_ar' if L.ar else 'developer_detail', slug=slugify(c.developer)) }}';">
-              {% if c.developer in developer_logos %}
-              <img class="mv-launch-card__developer-logo" src="{{ developer_logos[c.developer] }}" alt="{{ c.developer }}">
-              {% else %}
-              <p class="mv-launch-card__developer">{{ L.developer(c.developer) }}</p>
-              {% endif %}
-            </span>
-            {% endif %}
-            <p class="mv-launch-card__meta">{{ L.area(c.area) }}</p>
-            {% if c.min_price %}
-            <p class="mv-launch-card__price">{{ L.t('Starting') }} <span>{{ "{:,.0f}".format(c.min_price) }} {{ L.currency(c.currency) }}</span></p>
-            {% else %}
-            <p class="mv-launch-card__price">{{ L.t('Price on request') }}</p>
-            {% endif %}
-          </div>
-        </a>
-        {% endfor %}
-      </div>
-    </div>
-    <div class="mv-dots mv-dots--light" id="launches-dots"></div>
+    <a class="hero-cta hero-cta--primary calc-teaser__cta" href="{{ url_for('calculator_ar' if L.ar else 'calculator') }}">{{ 'افتح الحاسبة' if L.ar else 'Open the calculator' }}</a>
   </div>
 </section>
 {% endif %}
+
+{% if not calc_only %}
 
 
 
@@ -1465,6 +1477,7 @@
 
 
 
+{% endif %}
 <script>
   (function(){
     var statEls = document.querySelectorAll('.hero-stat__number');
@@ -1502,6 +1515,7 @@
   })();
 </script>
 
+{% if calc_only %}
 <script>
   (function(){
     var downpaymentSlider = document.getElementById('calc-downpayment-slider');
@@ -1699,6 +1713,7 @@
     if (deliverySelect) deliverySelect.addEventListener('change', recalculate);
   })();
 </script>
+{% endif %}
 
 <script>
   // Generic dot-pagination for horizontal-scroll carousels (New Launches,

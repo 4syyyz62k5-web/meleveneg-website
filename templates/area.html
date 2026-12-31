@@ -6,7 +6,9 @@
 {% block structured_data %}{{ cards.head_json(structured_data) }}{% endblock %}
 
 {% block content %}
-<section class="ar-index-hero">
+{# A photo from the area behind the heading, under a navy wash, when one of
+   its compounds has a photo of its own. #}
+<section class="ar-index-hero"{% if backdrop %} style="background-image: linear-gradient(rgba(10,33,68,.86), rgba(10,33,68,.86)), url('{{ backdrop }}');"{% endif %}>
     <div class="container">
         <nav class="ar-crumbs" aria-label="Breadcrumb">
             {% for name, link in crumbs %}{% if not loop.last %}<a href="{{ link }}">{{ name }}</a><span aria-hidden="true">›</span>{% else %}<span aria-current="page">{{ name }}</span>{% endif %}{% endfor %}

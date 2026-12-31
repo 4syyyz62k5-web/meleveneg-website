@@ -30,6 +30,8 @@ with application.app_context():
                  short_description="Hand-written lead.")
     c3 = compound("Gamma", "gamma", developer="Other Dev")
     lone = compound("Lone", "lone", area="Tiny Area", location="Red Sea")
+    c3.cover_image_url = "/uploads/gamma.jpg"
+    db.session.commit()
     copy = compound("alpha bay", "alpha-bay-2")
     other = compound("Phase Two", "phase-2")           # ends in a number, is not a copy
     db.session.add_all([
@@ -84,9 +86,10 @@ check("an area with three compounds has an English page", page.status_code == 20
 check("it is titled for the search", "<title>Compounds in Ras El Hekma" in html)
 check("it lists its compounds", "Alpha Bay" in html and "Beta Shore" in html and "Gamma" in html)
 check("its intro is built from the rows",
-      "Prices start from 5M EGP in Delta." in html and "Sea Developments and Other Dev" in html, "")
+      "Prices start from 5M EGP in Delta." in html and "Other Dev and Sea Developments" in html, "")
 check("it pairs with the Arabic page", 'hreflang="ar" href="http' in html and "/ar/area/ras-el-hekma" in html)
 check("it has FAQ markup", '"FAQPage"' in html)
+check("its heading sits on a photo from the area", "url('/uploads/gamma.jpg')" in html)
 check("a region has a page too", client.get("/area/north-coast").status_code == 200)
 check("the region links to its areas", 'href="/area/ras-el-hekma"' in client.get("/area/north-coast").get_data(as_text=True))
 check("an area with one compound has none", client.get("/area/tiny-area").status_code == 404)

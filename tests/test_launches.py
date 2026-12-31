@@ -87,15 +87,21 @@ home_cards = re.findall(r'<a class="mv-launch-card" href="/compound/([^"]+)"', h
 check("homepage row carries the newest launches", home_cards[:6] == tiles[:6], str(home_cards[:6]))
 check("the site navigation links to the launches page", 'href="/new-launches"' in home and ">New Launches</a>" in home)
 
-# The budget calculator sits above the launches row: a visitor who does not
-# know what they can afford is asked that first. Compared against the row's own
-# <h2>, not the ">New Launches</a>" nav link, which is in the header and so
-# precedes every section whatever the order below it.
-budget_h2 = home.find("Find Properties Within Your Budget</h2>")
+# The launches row is the first thing under the hero and its search, ahead of
+# the stats strip; the budget calculator is a page of its own, linked from the
+# home page. Compared against the row's own <h2>, not the nav link.
 launches_h2 = home.find('<h2 class="mv-title">New Launches</h2>')
-check("the budget section comes before the New Launches row on the home page",
-      budget_h2 != -1 and launches_h2 != -1 and budget_h2 < launches_h2,
-      f"budget at {budget_h2}, launches at {launches_h2}")
+stats_at = home.find('<section class="hero-stats">')
+check("the New Launches row comes straight after the hero, before the stats",
+      -1 < launches_h2 < stats_at, f"launches at {launches_h2}, stats at {stats_at}")
+check("the calculator is linked from the home page, not built into it",
+      'href="/calculator"' in home and 'id="calc-downpayment-slider"' not in home)
+calc_page = c.get("/calculator")
+calc_html = calc_page.get_data(as_text=True)
+check("the calculator page holds the panel and nothing of the home page",
+      calc_page.status_code == 200 and 'id="calc-downpayment-slider"' in calc_html
+      and "Find Properties Within Your Budget</h2>" in calc_html and 'class="hero hero--home"' not in calc_html)
+check("it is its own address for Google", '<link rel="canonical" href="' in calc_html and '/calculator">' in calc_html)
 
 sitemap = c.get("/sitemap.xml").get_data(as_text=True)
 check("the launches page is in the sitemap", "<loc>https://meleveneg.com/new-launches</loc>" in sitemap)

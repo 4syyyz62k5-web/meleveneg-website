@@ -185,16 +185,17 @@ with admin.session_transaction() as sess:
 # what these pin is that the call exists, sits in the results handler, and is
 # guarded. The guards are the fragile part: drop either and a single visitor
 # dragging the slider sends an event per step.
+calc = application.test_client().get("/calculator").get_data(as_text=True)   # its own page now
 check("the calculator sends a custom event, not a Lead",
-      "fbq('trackCustom', 'BudgetCalculatorUsed')" in home)
-handler = home.partition("function fetchLiveResults(")[2].partition(".catch(function()")[0]
+      "fbq('trackCustom', 'BudgetCalculatorUsed')" in calc)
+handler = calc.partition("function fetchLiveResults(")[2].partition(".catch(function()")[0]
 check("it fires where the results render, not on the slider",
       before(handler, "renderSampleUnits(data.sample_units);", "notePixelCalculatorUse();"))
-recalc = home.partition("function recalculate(){")[2].partition("\n    }")[0]
+recalc = calc.partition("function recalculate(){")[2].partition("\n    }")[0]
 check("the slider itself is still wired straight to recalculate",
-      "downpaymentSlider.addEventListener('input', recalculate);" in home
+      "downpaymentSlider.addEventListener('input', recalculate);" in calc
       and recalc != "" and "notePixelCalculatorUse" not in recalc)
-check("it is capped at one event per page view", "if (pixelUseSent || !window.mvPixelReady) return;" in home)
+check("it is capped at one event per page view", "if (pixelUseSent || !window.mvPixelReady) return;" in calc)
 check("the cap is checked against a pixel that really initialised",
       before(pixel_block, "fbq('init'", "window.mvPixelReady = true;"))
 check("the calculator event reaches no admin browser",

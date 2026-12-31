@@ -222,6 +222,10 @@ check("a developer with no Arabic name keeps its own",
 check("an unknown developer is a 404", c.get("/ar/developer/nobody").status_code == 404)
 
 # ---- Arabic home -----------------------------------------------------------
+calc_ar = c.get("/ar/calculator").get_data(as_text=True)
+check("the calculator has its own Arabic page, paired with the English one",
+      'id="calc-downpayment-slider"' in calc_ar and '<html lang="ar">' in calc_ar
+      and f'hreflang="en" href="{SITE}/calculator"' in calc_ar and 'class="hero hero--home"' not in calc_ar)
 r = c.get("/ar")
 page = r.get_data(as_text=True)
 english_home = c.get("/").get_data(as_text=True)
@@ -229,28 +233,29 @@ check("the Arabic home loads, marked Arabic and right to left",
       r.status_code == 200 and '<html lang="ar">' in page and 'dir="rtl" lang="ar" class="ar-page"' in page)
 check("it is the same page as the English home, section for section",
       all(marker in page and marker in english_home for marker in (
-          'class="hero hero--home"', 'class="hero-search"', 'class="hero-stats"', 'class="mv-calc-card"',
-          'id="calc-downpayment-slider"', 'id="topareas-box"', 'mv-why-section', 'id="consult-form"')))
-check("with the calculator above everything else, as on the English home",
-      page.index('class="mv-calc-card"') < page.index('id="topareas-box"'))
+          'class="hero hero--home"', 'class="hero-search"', 'class="hero-stats"', 'calc-teaser',
+          'id="topareas-box"', 'mv-why-section', 'id="consult-form"')))
+check("with the calculator's link above the areas, as on the English home",
+      page.index('calc-teaser') < page.index('id="topareas-box"') and 'href="/ar/calculator"' in page)
+calc_en = c.get("/calculator").get_data(as_text=True)
 check("its headline, calculator and form are in Arabic",
       "فرص مميزة، ونصيحة تثق فيها." in page and "اعرف تشتري إيه بميزانيتك" in page
-      and "معاك مقدم كام؟" in page and 'placeholder="رقم الموبايل"' in page and ">اطلب مكالمة</button>" in page)
+      and "معاك مقدم كام؟" in calc_ar and 'placeholder="رقم الموبايل"' in page and ">اطلب مكالمة</button>" in page)
 check("no English interface text is left on it",
-      not any(text in page.split("<footer")[0] for text in (
+      not any(text in (page + calc_ar).split("<footer")[0] for text in (
           "Find Properties Within Your Budget", "Explore Projects", "Your Match", "Installment I can afford",
           ">Matching Properties<", "See My Matches", ">Top Areas<", "Request a Callback", "Why Meleven?",
           "Book Free Consultation", ">Location<", "Any area", "Price on request")))
 check("the English home is untouched by the translation",
-      all(text in english_home for text in (
+      all(text in english_home + calc_en for text in (
           "Find Properties Within Your Budget", "Explore Projects →", "Your Match", "See My Matches",
           "Request a Callback", "Why Meleven?", ">Location<", "Curating Egypt&#39;s Finest Real Estate"))
       and "اعرف تشتري إيه بميزانيتك" not in english_home)
 check("the calculator script gets Arabic words and Arabic compound links",
-      '"compound_base": "/ar/compound/"' in page and '"ar": true' in page
-      and '"compound_base": "/compound/"' in english_home and '"ar": false' in english_home)
+      '"compound_base": "/ar/compound/"' in calc_ar and '"ar": true' in calc_ar
+      and '"compound_base": "/compound/"' in calc_en and '"ar": false' in calc_en)
 check("calculator options keep their English values and show Arabic names",
-      '<option value="North Coast">الساحل الشمالي</option>' in page and re.search(r'<option value="(Villa|Chalet|Apartment)">(فيلا|شاليه|شقة)</option>', page) is not None)
+      '<option value="North Coast">الساحل الشمالي</option>' in calc_ar and re.search(r'<option value="(Villa|Chalet|Apartment)">(فيلا|شاليه|شقة)</option>', calc_ar) is not None)
 check("its title and description are Arabic",
       "<title>ميليفين للاستشارات العقارية" in page
       and re.search(r'<meta name="description" content="ميليفين', page) is not None)
