@@ -2545,9 +2545,8 @@ def create_app():
                 "cover_image_url": sample.cover_image_url if sample else None,
             })
 
-        # The area map is shown only at ?preview=map until it is approved:
-        # the page everyone else sees is unchanged.
-        map_preview = request.args.get("preview") == "map"
+        # The area map: one marker per region that has a known point.
+        map_preview = True
         map_points = []
         if map_preview:
             for loc in location_list:

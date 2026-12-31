@@ -1,7 +1,6 @@
 {% extends "base.html" %}
 {% block title %}Locations — Meleven Consultancy{% endblock %}
 {% block meta_description %}Browse Meleven Consultancy's properties by location — New Cairo, North Coast, and more across Egypt.{% endblock %}
-{% block robots %}{% if map_preview %}<meta name="robots" content="noindex">{% endif %}{% endblock %}
 {% block content %}
 <style>
   .locations-hero{
@@ -83,8 +82,8 @@
 </div>
 
 {% if map_preview and map_points %}
-{# Preview of the area map (?preview=map). One marker per region with its
-   number of projects; tapping one fills the card under the map. #}
+{# The area map. One marker per region with its number of projects; tapping
+   one fills the card under the map. The cards below stay as the list. #}
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
 <style>
   .loc-map-wrap{ max-width: 1180px; margin: 0 auto; padding: 24px 16px 0; }

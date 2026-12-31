@@ -115,4 +115,12 @@ html = client.get("/").get_data(as_text=True)
 check("the footer links an area to its page", 'href="/area/ras-el-hekma"' in html)
 check("and a small area to the filtered list", "/compounds?area=Tiny+Area" in html)
 
+html = client.get("/locations").get_data(as_text=True)
+check("the Locations page has the area map, with a marker for a known region",
+      'id="loc-map"' in html and '"name": "North Coast"' in html and '"lat": 31.03' in html)
+check("a region with no known point gets no marker but keeps its card",
+      '"name": "Red Sea"' in html and "Tiny Area" not in html.split('id="loc-map"')[1].split("</script>")[1].split("</script>")[0])
+check("the page can be indexed and its heading is readable",
+      'content="noindex"' not in html and "color: var(--color-white);" in html)
+
 finish("area pages")
