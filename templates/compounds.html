@@ -143,7 +143,11 @@
     @media (max-width: 900px) {
         .browse-layout {
             flex-direction: column;
+            /* stretch, or the results column shrinks to its cards and sits left */
+            align-items: stretch;
+            gap: 0;
         }
+        .browse-content { width: 100%; }
         .filter-sidebar {
             width: 100%;
             position: static;
