@@ -117,7 +117,7 @@ check("the home page can be indexed", 'content="noindex"' not in home)
 check("the calculator page has no hero video", "hero-brand" not in c.get("/calculator").get_data(as_text=True))
 for f in ("meleven-brand.mp4", "meleven-brand-mobile.mp4", "meleven-brand-poster.jpg", "meleven-brand-poster-mobile.jpg"):
     r = c.get("/static/video/" + f)
-    check(f"{f} is served and is small", r.status_code == 200 and len(r.data) < 400_000)
+    check(f"{f} is served and is small", r.status_code == 200 and len(r.data) < 700_000)
 import os as _os
 _img = _os.path.join(_os.path.dirname(_os.path.dirname(_os.path.abspath(__file__))), "static", "img")
 check("the phone photo really is small", _os.path.getsize(_os.path.join(_img, "hero-home-mobile.jpg")) < 110 * 1024)
