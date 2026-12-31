@@ -2010,8 +2010,10 @@ def create_app():
             L=ar_content.HomeText(lang, places=home_places),
             **home_extra,
             calc_only=calc_only,
-            # The moving hero is shown only at ?preview=hero until approved.
-            hero_motion=(request.args.get("preview") == "hero" and not calc_only),
+            # The brand video in the hero. Its words are English, so the
+            # Arabic home keeps the photo hero (it can be previewed there
+            # with ?preview=hero).
+            hero_motion=(not calc_only and (lang == "en" or request.args.get("preview") == "hero")),
             alternates=(
                 [("en", app.config["SITE_URL"].rstrip("/") + url_for("calculator")),
                  ("ar", app.config["SITE_URL"].rstrip("/") + url_for("calculator_ar")),

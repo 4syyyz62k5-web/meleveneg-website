@@ -233,7 +233,7 @@ check("the Arabic home loads, marked Arabic and right to left",
       r.status_code == 200 and '<html lang="ar">' in page and 'dir="rtl" lang="ar" class="ar-page"' in page)
 check("it is the same page as the English home, section for section",
       all(marker in page and marker in english_home for marker in (
-          'class="hero hero--home"', 'class="hero-search"', 'class="hero-stats"', 'calc-teaser',
+          'class="hero hero--home', 'class="hero-search"', 'class="hero-stats"', 'calc-teaser',
           'id="topareas-box"', 'mv-why-section', 'id="consult-form"')))
 check("with the calculator's link above the areas, as on the English home",
       page.index('calc-teaser') < page.index('id="topareas-box"') and 'href="/ar/calculator"' in page)

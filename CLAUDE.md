@@ -156,3 +156,8 @@ unused/orphaned — not referenced anywhere in `app.py`; don't assume they're li
 **Styling**: two plain CSS files, no build step/preprocessor/bundler — `static/css/style.css` (public site,
 uses CSS custom properties like `--color-navy`, `--color-gold`) and `static/css/admin.css` (admin area). Editing
 either takes effect on refresh with no compile step.
+
+**Home hero video**: the English home hero (`hero_motion` in `home()`) shows a silent looping brand video,
+`static/video/meleven-brand.mp4` (phones get `meleven-brand-mobile.mp4`, a cut with larger small text). The poster
+shows first; the file is fetched after `load`, and never for reduce-motion or data-saver. The slogan `<h1>` is kept
+in the page with `sr-only`. The Arabic home keeps the photo hero because the video's words are English.

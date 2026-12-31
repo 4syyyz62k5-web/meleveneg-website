@@ -93,11 +93,31 @@ for path in ("/", "/about", "/compounds", "/compound/no-numbers"):
 home = c.get("/").get_data(as_text=True)
 check("with no project in mind the message asks for a consultation",
       "wa.me/201038899696?text=Hello%20Meleven%2C%20I%27d%20like%20a%20property%20consultation." in home)
-check("the home hero loads the light photos, not the 600 KB original",
-      'class="hero hero--home"' in home and "hero-home-mobile.jpg" in home
-      and "url('/static/img/hero-cover.jpg')" not in home)
+home_ar = c.get("/ar").get_data(as_text=True)
+check("the Arabic home hero loads the light photos, not the 600 KB original",
+      'class="hero hero--home"' in home_ar and "hero-home-mobile.jpg" in home_ar
+      and "url('/static/img/hero-cover.jpg')" not in home_ar)
 check("the phone-sized photo is preloaded for phones only",
-      re.search(r'<link rel="preload" as="image" href="/static/img/hero-home-mobile\.jpg(\?v=\w+)?" media="\(max-width: 820px\)">', home) is not None)
+      re.search(r'<link rel="preload" as="image" href="/static/img/hero-home-mobile\.jpg(\?v=\w+)?" media="\(max-width: 820px\)">', home_ar) is not None)
+# The English home carries the brand video instead of the photo.
+check("the English home hero holds the brand video, silent, looping, fetched late",
+      'class="hero hero--home hero--motion"' in home
+      and re.search(r'<video muted loop playsinline preload="none"', home) is not None
+      and "video/meleven-brand.mp4" in home and "video/meleven-brand-mobile.mp4" in home)
+check("it does not download the hero photo it no longer shows",
+      "hero-home-mobile.jpg" not in home and "hero-home.jpg" not in home)
+check("the video's still is preloaded, the phone one for phones only",
+      re.search(r'<link rel="preload" as="image" href="/static/video/meleven-brand-poster-mobile\.jpg(\?v=\w+)?" media="\(max-width: 820px\)">', home) is not None)
+check("the slogan stays in the page as its one heading, and both buttons stay",
+      home.count("<h1") == 1 and '<h1 class="sr-only">Exclusive Opportunities, Trusted Advice.' in home
+      and "Explore Projects" in home and "Book Consultation" in home)
+check("the video is skipped for reduce-motion and data-saver visitors",
+      "prefers-reduced-motion: reduce" in home and "saveData" in home)
+check("the home page can be indexed", 'content="noindex"' not in home)
+check("the calculator page has no hero video", "hero-brand" not in c.get("/calculator").get_data(as_text=True))
+for f in ("meleven-brand.mp4", "meleven-brand-mobile.mp4", "meleven-brand-poster.jpg", "meleven-brand-poster-mobile.jpg"):
+    r = c.get("/static/video/" + f)
+    check(f"{f} is served and is small", r.status_code == 200 and len(r.data) < 400_000)
 import os as _os
 _img = _os.path.join(_os.path.dirname(_os.path.dirname(_os.path.abspath(__file__))), "static", "img")
 check("the phone photo really is small", _os.path.getsize(_os.path.join(_img, "hero-home-mobile.jpg")) < 110 * 1024)
