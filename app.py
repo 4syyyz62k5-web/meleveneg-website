@@ -1518,6 +1518,24 @@ def create_app():
             "salt-north-coast": (9770000, 7916000),
             "zed-east": (11790000, 8900000),
         }
+        # One developer, two spellings (Dec 2026, approved by the owner). The
+        # logo row follows the name, so every Modon project gets the logo.
+        DEVELOPER_FIXES = {
+            "grova-east-hills": ("Hassan Allam Holding", "Hassan Allam Properties"),
+            "ras-el-hekma-egypt-modon": ("Modon Properties", "Modon"),
+        }
+        try:
+            for fix_slug, (was, now) in DEVELOPER_FIXES.items():
+                db.session.execute(db.text(
+                    "UPDATE compounds SET developer = :now WHERE slug = :slug AND developer = :was"),
+                    {"now": now, "slug": fix_slug, "was": was})
+            db.session.execute(db.text(
+                "UPDATE developers SET name = 'Modon' WHERE name = 'Modon Properties' "
+                "AND NOT EXISTS (SELECT 1 FROM (SELECT name FROM developers) d WHERE d.name = 'Modon')"))
+            db.session.commit()
+        except Exception:
+            db.session.rollback()
+            app.logger.warning("developer name corrections skipped", exc_info=True)
         try:
             for fix_slug, (was, now) in DELIVERY_FIXES.items():
                 db.session.execute(db.text(
@@ -3507,6 +3525,10 @@ def create_app():
         }
         developer_name = next((n for n in all_names if slugify(n) == slug), None)
         if not developer_name:
+            # Old addresses of developers since merged into one name.
+            moved = {"modon-properties": "modon", "hassan-allam-holding": "hassan-allam-properties"}.get(slug)
+            if moved and any(slugify(n) == moved for n in all_names):
+                return redirect(url_for(request.endpoint, slug=moved), code=301)
             abort(404)
 
         compounds = (
