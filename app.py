@@ -2488,6 +2488,21 @@ def create_app():
             ],
         })
 
+    # Where each region's marker sits on the Locations map: one well-known
+    # point per region (latitude, longitude). Regions, not compounds: no
+    # compound has coordinates of its own yet, and a guessed pin on a single
+    # project would be worse than none.
+    REGION_COORDS = {
+        "New Cairo": (30.03, 31.47),
+        "North Coast": (31.03, 28.30),
+        "West Cairo": (30.02, 30.97),
+        "Ain Sokhna": (29.60, 32.34),
+        "New Capital": (30.02, 31.76),
+        "Red Sea": (27.39, 33.68),
+        "Ras Sudr": (29.59, 32.71),
+        "Alexandria": (31.20, 29.92),
+    }
+
     @app.route("/locations")
     def locations():
         # Group by the top-level `location` column (e.g. "New Cairo", "North
@@ -2526,7 +2541,18 @@ def create_app():
                 "cover_image_url": sample.cover_image_url if sample else None,
             })
 
-        return render_template("locations.html", locations=location_list)
+        # The area map is shown only at ?preview=map until it is approved:
+        # the page everyone else sees is unchanged.
+        map_preview = request.args.get("preview") == "map"
+        map_points = []
+        if map_preview:
+            for loc in location_list:
+                spot = REGION_COORDS.get(loc["name"])
+                if spot:
+                    map_points.append({"name": loc["name"], "count": loc["count"], "lat": spot[0],
+                                       "lng": spot[1], "url": area_href(loc["name"])})
+        return render_template("locations.html", locations=location_list,
+                               map_preview=map_preview, map_points=map_points)
 
     @app.route("/compounds")
     def compounds():
