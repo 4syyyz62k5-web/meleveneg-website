@@ -282,19 +282,18 @@
         {% endif %}
 
         <div class="browse-layout">
-            {# Preview (?preview=filters): on a phone the filters are a sheet that
-               rises from the bottom over the results, driven by the same form. #}
-            {% set fsheet = request.args.get('preview') == 'filters' %}
+            {# On a phone the filters are a sheet that rises from the bottom over
+               the results, driven by the same form the desktop sidebar uses. #}
+            {% set fsheet = true %}
             <details class="filter-drawer{% if fsheet %} filter-drawer--sheet{% endif %}">
                 <summary class="filter-toggle-summary">Filter properties</summary>
                 <aside class="filter-sidebar">
                     <form action="{{ url_for('compounds') }}" method="get">
                         {% if fsheet %}
-                        <input type="hidden" name="preview" value="filters">
                         <div class="fsheet-head">
                             <span class="fsheet-grab" aria-hidden="true"></span>
                             <div class="fsheet-title"><strong>Filters</strong>
-                                <a href="{{ url_for('compounds', preview='filters') }}">Clear all</a>
+                                <a href="{{ url_for('compounds') }}">Clear all</a>
                                 <button type="button" class="fsheet-close" id="fsheet-close" aria-label="Close filters">✕</button></div>
                         </div>
                         {% endif %}

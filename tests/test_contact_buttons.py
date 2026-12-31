@@ -166,4 +166,12 @@ check("and nothing after it puts the bubble back over the bar",
       css.rindex(".chat-widget-bubble { bottom: calc(56px")
       > css.rindex("@media (max-width: 420px)"))
 
+# The phone filter sheet on the projects page.
+browse = c.get("/compounds?area=North+Coast&max_price=15000000").get_data(as_text=True)
+check("the projects page carries the phone filter sheet and its button",
+      'class="filter-drawer filter-drawer--sheet"' in browse and 'id="ffab"' in browse and 'id="fchips"' in browse)
+check("the sheet drives the same form, with one-tap budgets",
+      browse.count('<input type="number" name="max_price"') == 1 and 'data-max="15000000"' in browse and 'name="preview"' not in browse)
+check("the desktop sidebar is opened and un-hidden", "::details-content" in browse and "d.open = true" in browse)
+
 raise SystemExit(finish("contact_buttons"))
