@@ -15,7 +15,7 @@
 {# The WhatsApp preview. A per-project share link (?p=<id>) previews that
    project's own photo and name; the whole-page link previews the first card. #}
 {% block og_title %}{% if single %}{{ single.name }}{% if single.area %} — {{ single.area }}{% endif %}{% else %}Latest Projects — Meleven Consultancy{% endif %}{% endblock %}
-{% block og_image %}{% if lead and lead.photo_url %}{% if lead.photo_url.startswith('http') %}{{ lead.photo_url }}{% else %}{{ request.url_root.rstrip('/') }}{{ lead.photo_url }}{% endif %}{% else %}{{ url_for('static', filename='img/hero-cover.jpg', _external=True) }}{% endif %}{% endblock %}
+{% block og_image %}{% if lead and lead.photo_url %}{% if lead.photo_url.startswith('http') %}{{ lead.photo_url }}{% else %}{{ request.url_root.rstrip('/') }}{{ lead.photo_url }}{% endif %}{% else %}{{ url_for('static', filename='img/og-meleven.jpg', _external=True) }}{% endif %}{% endblock %}
 
 {% block content %}
 <section class="latest-hero">

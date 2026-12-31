@@ -88,7 +88,7 @@ check("canonical URL is built from the real domain, not the request host",
       b["canon"] == "https://meleveneg.com/compound/badya", b["canon"])
 check("an uploaded cover becomes an absolute social image", b["og"] == "https://meleveneg.com/uploads/b.jpg", b["og"])
 check("an external cover is used as it is", o["og"] == "https://cdn.example/o.webp")
-check("a compound with no cover falls back to the site image", "/static/img/hero-cover.jpg" in l["og"], l["og"])
+check("a compound with no cover falls back to the site image", "/static/img/og-meleven.jpg" in l["og"], l["og"])
 
 # ---- structured data -------------------------------------------------------
 listing = next((x for x in b["ld"] if x.get("@type") == "RealEstateListing"), None)
