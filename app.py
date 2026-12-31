@@ -2503,6 +2503,10 @@ def create_app():
         "Alexandria": (31.20, 29.92),
     }
 
+    # Pixels to shift a marker by (right, down) so neighbours do not overlap.
+    REGION_NUDGE = {"West Cairo": (-30, 6), "New Cairo": (0, -26), "New Capital": (30, 6),
+                    "Ain Sokhna": (-12, 14), "Ras Sudr": (22, 10)}
+
     @app.route("/locations")
     def locations():
         # Group by the top-level `location` column (e.g. "New Cairo", "North
@@ -2549,8 +2553,10 @@ def create_app():
             for loc in location_list:
                 spot = REGION_COORDS.get(loc["name"])
                 if spot:
+                    dx, dy = REGION_NUDGE.get(loc["name"], (0, 0))
                     map_points.append({"name": loc["name"], "count": loc["count"], "lat": spot[0],
-                                       "lng": spot[1], "url": area_href(loc["name"])})
+                                       "lng": spot[1], "dx": dx, "dy": dy,
+                                       "url": area_href(loc["name"])})
         return render_template("locations.html", locations=location_list,
                                map_preview=map_preview, map_points=map_points)
 

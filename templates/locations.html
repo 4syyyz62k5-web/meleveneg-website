@@ -7,10 +7,11 @@
   .locations-hero{
     background: var(--color-navy);
     color: var(--color-white);
-    padding: 100px 24px 48px;
+    padding: 52px 24px 40px;
     text-align: center;
   }
   .locations-hero h1{
+    color: var(--color-white);
     font-family: var(--font-heading);
     font-weight: 700;
     font-size: 34px;
@@ -134,14 +135,19 @@
   }
   points.forEach(function(p, i){
     var size = p.count >= 50 ? 46 : (p.count >= 10 ? 38 : 30);
+    // Regions that sit close together (the three around Cairo) are nudged
+    // apart by a few pixels, so no marker hides another when zoomed out.
     var icon = L.divIcon({ className: '', iconSize: [size, size],
+      iconAnchor: [size / 2 - (p.dx || 0), size / 2 - (p.dy || 0)],
       html: '<span class="loc-pin" style="width:' + size + 'px;height:' + size + 'px">' + p.count + '</span>' });
-    var m = L.marker([p.lat, p.lng], { icon: icon, title: p.name, keyboard: true, alt: p.name + ', ' + p.count + ' projects' }).addTo(map);
+    var m = L.marker([p.lat, p.lng], { icon: icon, title: p.name, keyboard: true, zIndexOffset: p.count, alt: p.name + ', ' + p.count + ' projects' }).addTo(map);
     m.on('click', function(){ pick(i); });
     markers.push(m);
   });
   map.fitBounds(points.map(function(p){ return [p.lat, p.lng]; }), { padding: [34, 34] });
-  pick(0);
+  var biggest = 0;
+  points.forEach(function(p, i){ if (p.count > points[biggest].count) biggest = i; });
+  pick(biggest);
 })();
 </script>
 {% endif %}
