@@ -921,15 +921,18 @@
         <video muted loop playsinline preload="none" tabindex="-1"
                poster="{{ url_for('static', filename='video/meleven-brand-poster.jpg') }}"
                data-src="{{ url_for('static', filename='video/meleven-brand.mp4') }}"
-               data-src-mobile="{{ url_for('static', filename='video/meleven-brand-mobile.mp4') }}"></video>
+               data-src-mobile="{{ url_for('static', filename='video/meleven-brand-mobile.mp4') }}"
+               data-poster-mobile="{{ url_for('static', filename='video/meleven-brand-poster-mobile.jpg') }}"></video>
       </div>
       <script>
       (function () {
         var v = document.querySelector('.hero-brand video'); if (!v) return;
+        var small = window.innerWidth <= 820;   // phones get the cut with larger small text
+        if (small) v.poster = v.dataset.posterMobile;
         var c = navigator.connection || {};
         if (c.saveData || (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches)) return;
         function start() {
-          v.src = (window.innerWidth <= 820) ? v.dataset.srcMobile : v.dataset.src;
+          v.src = small ? v.dataset.srcMobile : v.dataset.src;
           var p = v.play(); if (p && p.catch) p.catch(function () {});
         }
         if (document.readyState === 'complete') start(); else window.addEventListener('load', start);
