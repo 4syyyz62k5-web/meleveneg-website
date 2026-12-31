@@ -2010,6 +2010,8 @@ def create_app():
             L=ar_content.HomeText(lang, places=home_places),
             **home_extra,
             calc_only=calc_only,
+            # The moving hero is shown only at ?preview=hero until approved.
+            hero_motion=(request.args.get("preview") == "hero" and not calc_only),
             alternates=(
                 [("en", app.config["SITE_URL"].rstrip("/") + url_for("calculator")),
                  ("ar", app.config["SITE_URL"].rstrip("/") + url_for("calculator_ar")),
