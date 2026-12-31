@@ -154,6 +154,9 @@
     }
     @media (min-width: 901px){
         .filter-drawer .filter-sidebar{ display: block !important; }
+        /* Current Chrome hides everything inside a closed <details> whatever its
+           display says, which left the desktop sidebar an empty 260px column. */
+        .filter-drawer::details-content{ content-visibility: visible; display: block; }
     }
 
     /* ---------- Sub-area filter bar (shown when browsing a top-level
@@ -279,10 +282,22 @@
         {% endif %}
 
         <div class="browse-layout">
-            <details class="filter-drawer">
+            {# Preview (?preview=filters): on a phone the filters are a sheet that
+               rises from the bottom over the results, driven by the same form. #}
+            {% set fsheet = request.args.get('preview') == 'filters' %}
+            <details class="filter-drawer{% if fsheet %} filter-drawer--sheet{% endif %}">
                 <summary class="filter-toggle-summary">Filter properties</summary>
                 <aside class="filter-sidebar">
                     <form action="{{ url_for('compounds') }}" method="get">
+                        {% if fsheet %}
+                        <input type="hidden" name="preview" value="filters">
+                        <div class="fsheet-head">
+                            <span class="fsheet-grab" aria-hidden="true"></span>
+                            <div class="fsheet-title"><strong>Filters</strong>
+                                <a href="{{ url_for('compounds', preview='filters') }}">Clear all</a>
+                                <button type="button" class="fsheet-close" id="fsheet-close" aria-label="Close filters">✕</button></div>
+                        </div>
+                        {% endif %}
 
                         <div class="filter-group">
                             <h3>Search</h3>
@@ -314,6 +329,13 @@
 
                         <div class="filter-group">
                             <h3>Price Range (EGP)</h3>
+{% if fsheet %}
+                            <div class="fpills" id="fbudget">
+                                {% for v, label in [(5000000, 'Up to 5M'), (10000000, 'Up to 10M'), (15000000, 'Up to 15M'), (25000000, 'Up to 25M')] %}
+                                <button type="button" class="fpill" data-max="{{ v }}">{{ label }}</button>
+                                {% endfor %}
+                            </div>
+                            {% endif %}
                             <div class="filter-price-row">
                                 <input type="number" name="min_price" placeholder="Min" value="{{ min_price }}">
                                 <input type="number" name="max_price" placeholder="Max" value="{{ max_price }}">
@@ -349,6 +371,7 @@
             </details>
 
             <div class="browse-content">
+                {% if fsheet %}<div class="fchips" id="fchips"></div>{% endif %}
                 {% if sub_area_bar %}
                 <div class="subarea-bar">
                     {% for a in sub_area_bar %}
@@ -383,9 +406,149 @@
         </div>
     </div>
 </section>
+{% if fsheet %}
+<div class="fdim" id="fdim"></div>
+<button type="button" class="ffab" id="ffab">Filters<em id="ffab-n" hidden></em></button>
+<style>
+  .fsheet-head, .fpills, .fdim, .ffab, .fchips { display: none; }
+  @media (max-width: 900px) {
+    .filter-drawer--sheet { margin: 0; }
+    .filter-drawer--sheet > summary { display: none; }
+    .filter-drawer--sheet[open] .filter-sidebar {
+      position: fixed; left: 0; right: 0; top: auto; bottom: 0; z-index: 1210; width: auto;
+      max-height: 84vh; overflow-y: auto; overscroll-behavior: contain;
+      background: #fff; border-radius: 22px 22px 0 0; padding: 8px 18px 0;
+      box-shadow: 0 -10px 40px rgba(10, 33, 68, 0.28); animation: fsheet-up .28s ease-out;
+    }
+    @keyframes fsheet-up { from { transform: translateY(40%); opacity: 0; } to { transform: none; opacity: 1; } }
+    .fdim { position: fixed; inset: 0; z-index: 1200; background: rgba(10, 33, 68, 0.6); }
+    body.fsheet-open { overflow: hidden; }
+    body.fsheet-open .fdim { display: block; }
+    .fsheet-head { display: block; position: sticky; top: -8px; background: #fff; padding: 8px 0 6px; z-index: 2; }
+    .fsheet-grab { display: block; width: 44px; height: 5px; border-radius: 3px; background: #cfd6e2; margin: 0 auto 10px; }
+    .fsheet-title { display: flex; align-items: center; gap: 14px; }
+    .fsheet-title strong { font-family: var(--font-heading); font-size: 18px; color: var(--color-navy); margin-right: auto; }
+    .fsheet-title a { font-size: 13px; font-weight: 600; color: #a9784c; text-decoration: none; }
+    .fsheet-close { border: 0; background: #eef1f6; color: var(--color-navy); width: 34px; height: 34px; border-radius: 50%; font-size: 14px; }
+    .filter-drawer--sheet .filter-group { margin-bottom: 14px; padding-bottom: 0; border: 0; }
+    .filter-drawer--sheet .filter-group h3 { font-size: 13px; margin-bottom: 8px; }
+    .filter-drawer--sheet .filter-checkbox-list, .fpills { display: flex; flex-direction: row; flex-wrap: wrap; gap: 8px; max-height: none; overflow: visible; }
+    .fpills { margin-bottom: 10px; }
+    .filter-drawer--sheet .filter-checkbox-list label, .fpill {
+      position: relative; display: inline-flex; align-items: center; width: auto; flex: none; min-height: 42px; padding: 0 15px; margin: 0;
+      border: 1px solid #c9d2e0; border-radius: 22px; background: #fff; color: var(--color-navy);
+      font-family: var(--font-body); font-size: 13.5px; font-weight: 600; cursor: pointer;
+    }
+    .filter-drawer--sheet .filter-checkbox-list input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+    .filter-drawer--sheet .filter-checkbox-list label:has(input:checked), .fpill.is-on { background: var(--color-navy); border-color: var(--color-navy); color: #fff; }
+    .filter-drawer--sheet .filter-checkbox-list label:has(input:focus-visible), .fpill:focus-visible { outline: 2px solid var(--color-gold); outline-offset: 2px; }
+    .filter-drawer--sheet .filter-select, .filter-drawer--sheet .filter-price-row input { min-height: 44px; font-size: 16px; border-radius: 10px; }
+    .filter-drawer--sheet .fsel-hidden { display: none; }
+    .filter-drawer--sheet .filter-actions { position: sticky; bottom: 0; background: #fff; margin: 0 -18px; padding: 12px 18px calc(14px + env(safe-area-inset-bottom, 0px)); box-shadow: 0 -8px 16px rgba(255, 255, 255, 0.9); }
+    .filter-drawer--sheet .filter-apply-btn { width: 100%; min-height: 50px; border-radius: 12px; background: var(--color-gold); color: var(--color-navy); font-size: 15px; font-weight: 700; }
+    .filter-drawer--sheet .filter-reset-link { display: none; }
+    .ffab { display: inline-flex; align-items: center; gap: 8px; position: fixed; left: 50%; transform: translateX(-50%);
+      bottom: calc(64px + env(safe-area-inset-bottom, 0px)); z-index: 150; border: 0; border-radius: 26px; padding: 0 22px; min-height: 46px;
+      background: var(--color-navy); color: #fff; font-family: var(--font-body); font-size: 14px; font-weight: 700;
+      box-shadow: 0 8px 22px rgba(10, 33, 68, 0.38); }
+    .ffab em { font-style: normal; background: var(--color-gold); color: var(--color-navy); border-radius: 10px; padding: 1px 8px; font-size: 12px; }
+    body.fsheet-open .ffab { display: none; }
+    .fchips { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 10px; margin-bottom: 4px; scrollbar-width: none; }
+    .fchips:empty { display: none; }
+    .fchips a { flex: none; display: inline-flex; align-items: center; gap: 6px; min-height: 36px; padding: 0 13px; border-radius: 20px;
+      background: var(--color-navy); color: #fff; font-size: 12.5px; font-weight: 600; text-decoration: none; white-space: nowrap; }
+  }
+  @media (prefers-reduced-motion: reduce) { .filter-drawer--sheet[open] .filter-sidebar { animation: none; } }
+</style>
+<script>
+(function () {
+  var d = document.querySelector('.filter-drawer--sheet'); if (!d) return;
+  var form = d.querySelector('form'), fab = document.getElementById('ffab'), dim = document.getElementById('fdim');
+  var apply = form.querySelector('.filter-apply-btn'), mq = window.matchMedia('(max-width: 900px)');
+  function money(n) { n = Number(n); return n >= 1e6 ? (Math.round(n / 1e5) / 10) + 'M' : Math.round(n / 1e3) + 'K'; }
+  function setOpen(on) {
+    d.open = on; document.body.classList.toggle('fsheet-open', on && mq.matches);
+    if (on) { var f = d.querySelector('.fsheet-close'); if (f) f.focus(); } else { fab.focus(); }
+  }
+  fab.addEventListener('click', function () { setOpen(true); });
+  dim.addEventListener('click', function () { setOpen(false); });
+  document.getElementById('fsheet-close').addEventListener('click', function () { setOpen(false); });
+  document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && document.body.classList.contains('fsheet-open')) setOpen(false); });
+
+  // Budget: one tap fills the Max box.
+  var maxBox = form.querySelector('[name="max_price"]');
+  var bud = [].slice.call(document.querySelectorAll('#fbudget .fpill'));
+  function paintBudget() { bud.forEach(function (b) { b.classList.toggle('is-on', maxBox.value === b.dataset.max); b.setAttribute('aria-pressed', maxBox.value === b.dataset.max); }); }
+  bud.forEach(function (b) { b.addEventListener('click', function () { maxBox.value = (maxBox.value === b.dataset.max) ? '' : b.dataset.max; paintBudget(); count(); }); });
+  maxBox.addEventListener('input', paintBudget); paintBudget();
+
+  // Bedrooms: the dropdown becomes a row of buttons on a phone.
+  var bedSel = form.querySelector('[name="bedrooms"]');
+  if (bedSel && mq.matches) {
+    var row = document.createElement('div'); row.className = 'fpills';
+    [].slice.call(bedSel.options).forEach(function (o) {
+      if (!o.value) return;
+      var b = document.createElement('button'); b.type = 'button'; b.className = 'fpill'; b.textContent = o.textContent;
+      b.addEventListener('click', function () {
+        bedSel.value = (bedSel.value === o.value) ? '' : o.value;
+        [].slice.call(row.children).forEach(function (x) { x.classList.toggle('is-on', x === b && bedSel.value === o.value); });
+        count();
+      });
+      if (bedSel.value === o.value) b.classList.add('is-on');
+      row.appendChild(b);
+    });
+    bedSel.parentNode.insertBefore(row, bedSel); bedSel.classList.add('fsel-hidden');
+  }
+
+  // The button says how many projects the current choices give.
+  var timer = null, seq = 0;
+  function count() {
+    clearTimeout(timer);
+    timer = setTimeout(function () {
+      var mine = ++seq, qs = new URLSearchParams(new FormData(form)).toString();
+      fetch(form.action + '?' + qs, { headers: { 'X-Requested-With': 'fetch' } }).then(function (r) { return r.text(); }).then(function (html) {
+        if (mine !== seq) return;
+        var m = html.match(/class="browse-count">\s*([\d,]+)/);
+        var n = m ? m[1] : '0';
+        apply.textContent = n === '0' ? 'No projects match' : 'Show ' + n + (n === '1' ? ' project' : ' projects');
+      }).catch(function () { apply.textContent = 'Show projects'; });
+    }, 250);
+  }
+  form.addEventListener('change', count); form.addEventListener('input', count);
+  if (mq.matches) count();
+
+  // What is switched on shows above the results; one tap removes it.
+  var p = new URLSearchParams(location.search), chips = document.getElementById('fchips'), n = 0;
+  function chip(label, key, value) {
+    var q = new URLSearchParams(location.search);
+    if (value === undefined) q.delete(key);
+    else { var keep = q.getAll(key).filter(function (v) { return v !== value; }); q.delete(key); keep.forEach(function (v) { q.append(key, v); }); }
+    q.delete('page');
+    var a = document.createElement('a'); a.href = location.pathname + '?' + q.toString();
+    a.textContent = label + ' ✕'; a.setAttribute('aria-label', 'Remove filter: ' + label);
+    chips.appendChild(a); n++;
+  }
+  p.getAll('area').forEach(function (v) { if (v) chip(v, 'area', v); });
+  if (p.get('developer')) chip(p.get('developer'), 'developer');
+  if (p.get('min_price')) chip('From ' + money(p.get('min_price')), 'min_price');
+  if (p.get('max_price')) chip('Up to ' + money(p.get('max_price')), 'max_price');
+  if (p.get('bedrooms')) chip(p.get('bedrooms') + '+ beds', 'bedrooms');
+  if (p.get('delivery_year')) chip('Delivery ' + p.get('delivery_year'), 'delivery_year');
+  if (p.get('q')) chip('"' + p.get('q') + '"', 'q');
+  var badge = document.getElementById('ffab-n'); if (n) { badge.hidden = false; badge.textContent = n; }
+})();
+</script>
+{% endif %}
 {% endblock %}
 
 {% block extra_scripts %}
+<script>
+  // Desktop shows the filters as a sidebar, so the <details> must be open there.
+  (function(){
+    var d = document.querySelector('.filter-drawer');
+    if (d && window.matchMedia('(min-width: 901px)').matches) d.open = true;
+  })();
+</script>
 <script>
   (function(){
     var form = document.getElementById('smart-search-form');
