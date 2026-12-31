@@ -1279,3 +1279,14 @@ h1, h2, h3 {
   .calc-teaser__inner { margin: 0 16px; padding: 24px 20px; }
   .calc-teaser__cta { width: 100%; text-align: center; box-sizing: border-box; }
 }
+/* Kept as short as the plain band it replaced: the home page is being made
+   shorter, not longer. */
+.mv-section.calc-teaser { padding: 28px 0; }
+.calc-teaser__inner { padding: 22px 28px; }
+.calc-teaser .mv-title { margin-bottom: 0; }
+@media (max-width: 640px) {
+  .mv-section.calc-teaser { padding: 22px 0; }
+  .calc-teaser__inner { padding: 18px 18px 18px 16px; gap: 14px; }
+  .calc-teaser__text { display: none; }
+  .calc-teaser .mv-title { font-size: 19px; line-height: 1.3; }
+}
