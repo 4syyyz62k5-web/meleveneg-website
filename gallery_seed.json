@@ -710,5 +710,13 @@
     "photos": [
       "https://lasirenagroup.com/storage/projects/33/630f396a5e98d_19.jpg"
     ]
+  },
+  "nurai": {
+    "rev": 1,
+    "source": "https://mercondevelopments.com/nurai/ (developer's own site; the one residential render on the page, checked by eye, 30 Dec 2026; same photo as u-nurai, confirmed the same project by the owner, 2 Jan 2027)",
+    "replace_cover": "https://prod-images.nawy.com/processed/compound_image/image/13489/default.webp",
+    "photos": [
+      "https://mercondevelopments.com/wp-content/uploads/2025/06/nurai_0003_Screenshot-2025-06-01-at-3.50.16%E2%80%AFAM.jpg"
+    ]
   }
 }

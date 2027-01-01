@@ -565,6 +565,11 @@ def is_importable_image_url(url):
             and (parts.hostname or "").lower() in current_app.config["IMAGE_IMPORT_HOSTS"])
 
 
+# A launch page that is the same project as an older page, under another name
+# (so `_duplicate_of()` cannot tell from the slug). Only ever added on the
+# owner's word. The launch page sends visitors to the real one; its row stays.
+SAME_PROJECT_SLUGS = {"u-nurai": "nurai"}
+
 MAPS_SHORT_HOSTS = {"maps.app.goo.gl", "goo.gl"}
 # Egypt, with a little room: a point outside this is a wrong or mistyped link.
 MAPS_LAT_RANGE = (21.5, 32.0)
@@ -3070,6 +3075,11 @@ def create_app():
         its own. Two addresses for one project split its weight with Google
         and one of them shows an empty page, so the copy sends visitors to the
         real one. The row itself is left alone."""
+        named = SAME_PROJECT_SLUGS.get(c.slug or "")
+        if named and not c.units:
+            # Confirmed by the owner to be the same project under a launch name.
+            original = Compound.query.filter_by(slug=named, is_published=True).first()
+            return original if original is not None and original.id != c.id else None
         match = re.match(r"^(.*)-\d+$", c.slug or "")
         if not match or c.units:
             return None

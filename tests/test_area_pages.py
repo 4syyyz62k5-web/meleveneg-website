@@ -106,6 +106,17 @@ page = client.get("/ar/compound/alpha-bay-2")
 check("in Arabic too", page.status_code == 301 and page.headers["Location"].endswith("/ar/compound/alpha-bay"))
 check("a slug that merely ends in a number is not a copy", client.get("/compound/phase-2").status_code == 200)
 
+# A launch page the owner confirmed is an older project under another name.
+with application.app_context():
+    db.session.add(Compound(name="Nurai", slug="nurai", area="x", is_published=True))
+    db.session.add(Compound(name="U Nurai", slug="u-nurai", area="x", is_published=True, is_launch=True))
+    db.session.commit()
+page = client.get("/compound/u-nurai")
+check("a launch name for an existing project redirects to it",
+      page.status_code == 301 and page.headers["Location"].endswith("/compound/nurai"),
+      f"{page.status_code} {page.headers.get('Location')}")
+check("the project's own page still opens", client.get("/compound/nurai").status_code == 200)
+
 xml = client.get("/sitemap.xml").get_data(as_text=True)
 check("the sitemap lists English area pages", "/area/ras-el-hekma</loc>" in xml and "/area/north-coast</loc>" in xml)
 check("and English developer pages", "/developer/sea-developments</loc>" in xml)
