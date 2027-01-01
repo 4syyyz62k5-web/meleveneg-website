@@ -96,5 +96,258 @@
     "photos": [
       "https://lasirenagroup.com/storage/projects/42/6aeaf765de30e_Windora%20Ain%20Sokhna.png"
     ]
+  },
+  "aquamarine-june": {
+    "rev": 1,
+    "source": "https://www.sodic.com/our-developments/june (developer's own site; each photo checked by eye, 1 Jan 2027; these are the files SODIC names Aquamarine)",
+    "replace_cover": "https://prod-images.nawy.com/processed/compound_image/image/12220/default.webp",
+    "photos": [
+      "https://cms.sodic.com/uploads/Aquamarine_Lofts_04_f513f78774.jpg",
+      "https://cms.sodic.com/uploads/Aquamarine_Ch_0_92b0156233.jpg",
+      "https://cms.sodic.com/uploads/Aquamarine_Lofts_01_e78b7cc24a.jpg",
+      "https://cms.sodic.com/uploads/Aquamarine_Sandstone_02_2dc345c4d4.jpg",
+      "https://cms.sodic.com/uploads/Aquamarine_Sandstone_10_462489c24b.jpg"
+    ]
+  },
+  "pearl-june": {
+    "rev": 1,
+    "source": "https://www.sodic.com/our-developments/june (developer's own site; each photo checked by eye, 1 Jan 2027; Pearl is a phase of June and these are June photos)",
+    "replace_cover": "https://prod-images.nawy.com/processed/compound_image/image/12217/default.webp",
+    "photos": [
+      "https://cms.sodic.com/uploads/Scene_06_amends_m1_ai_860ce88a65.jpg",
+      "https://cms.sodic.com/uploads/June_Coral_V02_1_3601408a79.jpg",
+      "https://cms.sodic.com/uploads/Type_V01_Back_m2_4aa7ad90e2.jpg",
+      "https://cms.sodic.com/uploads/Twin_house_back_with_roof_annex_amends01_M01_dfcf1088ba.jpg"
+    ]
+  },
+  "caesar-extension-1": {
+    "rev": 1,
+    "source": "https://www.sodic.com/our-developments/caesar (developer's own site; each photo checked by eye, 1 Jan 2027; Caesar photos, the extension has no page of its own)",
+    "replace_cover": "https://prod-images.nawy.com/processed/compound_image/image/13271/default.webp",
+    "photos": [
+      "https://cms.sodic.com/uploads/06_Townhouse_Back_amends_3_m1_cdb2c18c61.jpg",
+      "https://cms.sodic.com/uploads/04_Twin_Back_amends_3_503f05eea9.webp",
+      "https://cms.sodic.com/uploads/03_Twin_Front_m1_d85af932b0.jpg",
+      "https://cms.sodic.com/uploads/DJI_0927_1_1ad8f46ec9_1_1211d37037.webp",
+      "https://cms.sodic.com/uploads/1_76a18a1288_1_9ece45939f.webp"
+    ]
+  },
+  "caesar-extension-2": {
+    "rev": 1,
+    "source": "https://www.sodic.com/our-developments/caesar (developer's own site; each photo checked by eye, 1 Jan 2027; Caesar photos, the extension has no page of its own)",
+    "replace_cover": "https://prod-images.nawy.com/processed/compound_image/image/13279/high.webp",
+    "photos": [
+      "https://cms.sodic.com/uploads/04_Twin_Back_amends_3_503f05eea9.webp",
+      "https://cms.sodic.com/uploads/06_Townhouse_Back_amends_3_m1_cdb2c18c61.jpg",
+      "https://cms.sodic.com/uploads/DJI_0927_1_1ad8f46ec9_1_1211d37037.webp",
+      "https://cms.sodic.com/uploads/03_Twin_Front_m1_d85af932b0.jpg",
+      "https://cms.sodic.com/uploads/1_76a18a1288_1_9ece45939f.webp"
+    ]
+  },
+  "east-vale-in-mostakbal-city": {
+    "rev": 1,
+    "source": "https://www.sodic.com/our-developments/eastvale (developer's own site; each photo checked by eye, 1 Jan 2027)",
+    "replace_cover": "https://prod-images.nawy.com/processed/inventory/compounds/1846/gallery/Screenshot%202025-12-17%20004910/default.webp",
+    "photos": [
+      "https://cms.sodic.com/uploads/image_29_e2a9eff870.webp",
+      "https://cms.sodic.com/uploads/mostakbal_city_EXT_zengarden_Cam1g_cafd487e4a.jpg",
+      "https://cms.sodic.com/uploads/mostakbal_city_EXT_Park_Cam07_Final_V3_3f5b6c811e.jpg",
+      "https://cms.sodic.com/uploads/Semi_Aerial_03_1_9f14f92670.jpg"
+    ]
+  },
+  "the-lakes-sodic-east": {
+    "rev": 1,
+    "source": "https://www.sodic.com/our-developments/sodic-east (developer's own site; each photo checked by eye, 1 Jan 2027; the first two are the ones SODIC shows for The Lakes)",
+    "replace_cover": "https://prod-images.nawy.com/processed/inventory/compounds/2726/gallery/The%20Lake/high.webp",
+    "photos": [
+      "https://cms.sodic.com/uploads/Phase_TH_1_8e3b123b47.webp",
+      "https://cms.sodic.com/uploads/Phase_TH_2_db5598583e.webp",
+      "https://cms.sodic.com/uploads/birdseye_amends04_m1_1_5687c03e73.webp"
+    ]
+  },
+  "la-vista-ras-el-hekma": {
+    "rev": 1,
+    "source": "https://lavista-developments.com/index.php/portfolio/ras-el-hikma/ (developer's own site; each photo checked by eye, 1 Jan 2027)",
+    "replace_cover": "https://prod-images.nawy.com/processed/compound_image/image/8987/default.webp",
+    "photos": [
+      "https://lavista-developments.com/wp-content/uploads/2024/08/ras-3.jpg",
+      "https://lavista-developments.com/wp-content/uploads/2024/08/ras2.jpg",
+      "https://lavista-developments.com/wp-content/uploads/2024/08/ras1.jpg",
+      "https://lavista-developments.com/wp-content/uploads/2024/08/ras4.jpg"
+    ]
+  },
+  "la-vista-city": {
+    "rev": 1,
+    "source": "https://lavista-developments.com/index.php/portfolio/la-vista-city/ (developer's own site; each photo checked by eye, 1 Jan 2027)",
+    "replace_cover": "https://prod-images.nawy.com/processed/inventory/compounds/2003/gallery/Screenshot%202026-08-02%20165251/default.webp",
+    "photos": [
+      "https://lavista-developments.com/wp-content/uploads/2024/04/city.jpg",
+      "https://lavista-developments.com/wp-content/uploads/2024/04/city2.jpg",
+      "https://lavista-developments.com/wp-content/uploads/2023/11/c10.jpg",
+      "https://lavista-developments.com/wp-content/uploads/2023/11/c1.jpg"
+    ]
+  },
+  "el-patio-oro-phase-1": {
+    "rev": 1,
+    "source": "https://lavista-developments.com/index.php/portfolio/el-patio-oro/ (developer's own site; each photo checked by eye, 1 Jan 2027; El Patio Oro photos, the phases share one page)",
+    "replace_cover": "https://prod-images.nawy.com/processed/elpatioorophase1/files/gallery-images/default.webp",
+    "photos": [
+      "https://lavista-developments.com/wp-content/uploads/2023/11/oro-05.jpg",
+      "https://lavista-developments.com/wp-content/uploads/2023/11/oro-02.jpg",
+      "https://lavista-developments.com/wp-content/uploads/2023/11/oro-01.jpg",
+      "https://lavista-developments.com/wp-content/uploads/2023/11/oro-03.jpg"
+    ]
+  },
+  "el-patio-oro-phase-3": {
+    "rev": 1,
+    "source": "https://lavista-developments.com/index.php/portfolio/el-patio-oro/ (developer's own site; each photo checked by eye, 1 Jan 2027; El Patio Oro photos, the phases share one page)",
+    "replace_cover": "https://prod-images.nawy.com/processed/elpatioorophase3/files/gallery-images/default.webp",
+    "photos": [
+      "https://lavista-developments.com/wp-content/uploads/2023/11/oro-02.jpg",
+      "https://lavista-developments.com/wp-content/uploads/2023/11/oro-05.jpg",
+      "https://lavista-developments.com/wp-content/uploads/2023/11/oro-03.jpg",
+      "https://lavista-developments.com/wp-content/uploads/2023/11/oro-01.jpg"
+    ]
+  },
+  "el-patio-oro-phase-4": {
+    "rev": 1,
+    "source": "https://lavista-developments.com/index.php/portfolio/el-patio-oro/ (developer's own site; each photo checked by eye, 1 Jan 2027; El Patio Oro photos, the phases share one page)",
+    "replace_cover": "https://prod-images.nawy.com/processed/elpatioorophase4/files/gallery-images/default.webp",
+    "photos": [
+      "https://lavista-developments.com/wp-content/uploads/2023/11/oro-01.jpg",
+      "https://lavista-developments.com/wp-content/uploads/2023/11/oro-03.jpg",
+      "https://lavista-developments.com/wp-content/uploads/2023/11/oro-05.jpg",
+      "https://lavista-developments.com/wp-content/uploads/2023/11/oro-02.jpg"
+    ]
+  },
+  "la-vista-ray": {
+    "rev": 1,
+    "source": "https://lavista-developments.com/index.php/portfolio/ray/ (developer's own site; each photo checked by eye, 1 Jan 2027)",
+    "replace_cover": "https://prod-images.nawy.com/processed/compound_image/image/1260/default.webp",
+    "photos": [
+      "https://lavista-developments.com/wp-content/uploads/2023/08/ray2.jpg",
+      "https://lavista-developments.com/wp-content/uploads/2023/08/ray1.jpg",
+      "https://lavista-developments.com/wp-content/uploads/2023/08/ray3.jpg",
+      "https://lavista-developments.com/wp-content/uploads/2023/08/ray4.jpg"
+    ]
+  },
+  "la-vista-cascada": {
+    "rev": 1,
+    "source": "https://lavista-developments.com/index.php/portfolio/cascada/ (developer's own site; each photo checked by eye, 1 Jan 2027)",
+    "replace_cover": "https://prod-images.nawy.com/processed/compound_image/image/7986/default.webp",
+    "photos": [
+      "https://lavista-developments.com/wp-content/uploads/2023/11/cascada-4.jpg",
+      "https://lavista-developments.com/wp-content/uploads/2023/11/cascada-01.jpg",
+      "https://lavista-developments.com/wp-content/uploads/2023/11/Cascada-2.jpg",
+      "https://lavista-developments.com/wp-content/uploads/2023/11/cascada-3.jpg"
+    ]
+  },
+  "la-vista-6-phase-1": {
+    "rev": 1,
+    "source": "https://lavista-developments.com/index.php/portfolio/lavista-6/ (developer's own site; each photo checked by eye, 1 Jan 2027; La Vista 6 photos, the phases share one page, which has two photos)",
+    "replace_cover": "https://prod-images.nawy.com/processed/lavista6phase1/files/gallery-images/default.webp",
+    "photos": [
+      "https://lavista-developments.com/wp-content/uploads/2024/04/lv6-1.jpg",
+      "https://lavista-developments.com/wp-content/uploads/2024/04/lv6-2.jpg"
+    ]
+  },
+  "la-vista-6-phase-2": {
+    "rev": 1,
+    "source": "https://lavista-developments.com/index.php/portfolio/lavista-6/ (developer's own site; each photo checked by eye, 1 Jan 2027; La Vista 6 photos, the phases share one page, which has two photos)",
+    "replace_cover": "https://prod-images.nawy.com/processed/lavista6phase2/files/gallery-images/default.webp",
+    "photos": [
+      "https://lavista-developments.com/wp-content/uploads/2024/04/lv6-2.jpg",
+      "https://lavista-developments.com/wp-content/uploads/2024/04/lv6-1.jpg"
+    ]
+  },
+  "el-patio-5-east": {
+    "rev": 1,
+    "source": "https://lavista-developments.com/index.php/portfolio/el-patio-5-east-2/ (developer's own site; each photo checked by eye, 1 Jan 2027)",
+    "replace_cover": "https://prod-images.nawy.com/processed/compound_image/image/7848/default.webp",
+    "photos": [
+      "https://lavista-developments.com/wp-content/uploads/2022/10/p5-11.jpg",
+      "https://lavista-developments.com/wp-content/uploads/2022/10/p5-12.jpg",
+      "https://lavista-developments.com/wp-content/uploads/2022/10/p5-10.jpg"
+    ]
+  },
+  "el-patio-casa": {
+    "rev": 1,
+    "source": "https://lavista-developments.com/index.php/portfolio/el-patio-casa/ (developer's own site; each photo checked by eye, 1 Jan 2027)",
+    "replace_cover": "https://prod-images.nawy.com/processed/compound_image/image/956/default.webp",
+    "photos": [
+      "https://lavista-developments.com/wp-content/uploads/2022/10/casa-5.jpg",
+      "https://lavista-developments.com/wp-content/uploads/2022/10/casa-2.jpg",
+      "https://lavista-developments.com/wp-content/uploads/2022/10/casa1.jpg",
+      "https://lavista-developments.com/wp-content/uploads/2022/10/casa-6.jpg"
+    ]
+  },
+  "el-patio-prime": {
+    "rev": 1,
+    "source": "https://lavista-developments.com/index.php/portfolio/el-patio-prime-3/ (developer's own site; each photo checked by eye, 1 Jan 2027)",
+    "replace_cover": "https://prod-images.nawy.com/processed/compound_image/image/1291/default.webp",
+    "photos": [
+      "https://lavista-developments.com/wp-content/uploads/2023/11/prime-0.jpg",
+      "https://lavista-developments.com/wp-content/uploads/2023/11/prime-1.jpg",
+      "https://lavista-developments.com/wp-content/uploads/2023/11/prime-3.jpg",
+      "https://lavista-developments.com/wp-content/uploads/2023/11/prime-2.jpg"
+    ]
+  },
+  "clubside-apartments-district-5": {
+    "rev": 1,
+    "source": "https://marakez.net/projects/district-5 (developer's own site; each photo checked by eye, 1 Jan 2027; Clubside is part of District 5 and these are District 5 residences photos)",
+    "replace_cover": "https://prod-images.nawy.com/processed/compound_image/image/2197/default.webp",
+    "photos": [
+      "https://backend.marakez.net/media/project/images/6d7d79ef-c0a5-49e0-bdd1-519d22487d57.jpg",
+      "https://backend.marakez.net/media/project/images/244166c1-792c-42b2-9a9d-a1500b04958c.jpg",
+      "https://backend.marakez.net/media/project/images/95345645-89e6-40c7-97ff-c0e05956d0a5.jpg",
+      "https://backend.marakez.net/media/project/images/584858e4-d62a-4537-92b1-2924cf74d3ba.jpg"
+    ]
+  },
+  "crescent-walk": {
+    "rev": 1,
+    "source": "https://marakez.net/projects/crescent-walk (developer's own site; each photo checked by eye, 1 Jan 2027)",
+    "replace_cover": "https://prod-images.nawy.com/processed/compound_image/image/9848/default.webp",
+    "photos": [
+      "https://backend.marakez.net/media/project/images/29bfebba-8fb1-4dc9-af42-ff9463f766e3.jpg",
+      "https://backend.marakez.net/media/project/images/5754eecc-43d4-4f92-a88d-3d6acbe296ff.jpg",
+      "https://backend.marakez.net/media/project/images/80ac0e84-3034-4439-9527-ffd7404f211b.jpg",
+      "https://backend.marakez.net/media/project/images/88b43397-aefc-49ce-b130-12bde912363f.jpg"
+    ]
+  },
+  "r4-the-grove": {
+    "rev": 1,
+    "source": "https://marakez.net/projects/ramla (developer's own site; each photo checked by eye, 1 Jan 2027; Ramla photos; The Grove is named on that page as a Ramla neighbourhood)",
+    "replace_cover": "https://prod-images.nawy.com/processed/compound_image/image/13220/default.webp",
+    "photos": [
+      "https://backend.marakez.net/media/project/images/bbadeb0f-7911-4fb1-b1c1-b685784acfc4.jpg",
+      "https://backend.marakez.net/media/project/images/505b13f5-b0f4-475b-a5b6-6d997ed088d1.jpg",
+      "https://backend.marakez.net/media/project/images/2b750156-0dad-45e4-9497-3a1c2322a7e7.jpg",
+      "https://backend.marakez.net/media/project/images/ae587663-e122-44ce-9998-3a630740d000.jpg",
+      "https://backend.marakez.net/media/project/images/0ff2d2a3-e65e-4a11-96be-23a4aa964e80.jpg"
+    ]
+  },
+  "r3-oasis": {
+    "rev": 1,
+    "source": "https://marakez.net/projects/ramla (developer's own site; each photo checked by eye, 1 Jan 2027; Ramla photos; matched to Ramla because it is Marakez's only Ras El Hekma project; Oasis is not named on the page)",
+    "replace_cover": "https://prod-images.nawy.com/processed/compound_image/image/13502/default.webp",
+    "photos": [
+      "https://backend.marakez.net/media/project/images/505b13f5-b0f4-475b-a5b6-6d997ed088d1.jpg",
+      "https://backend.marakez.net/media/project/images/2b750156-0dad-45e4-9497-3a1c2322a7e7.jpg",
+      "https://backend.marakez.net/media/project/images/bbadeb0f-7911-4fb1-b1c1-b685784acfc4.jpg",
+      "https://backend.marakez.net/media/project/images/ae587663-e122-44ce-9998-3a630740d000.jpg",
+      "https://backend.marakez.net/media/project/images/0ff2d2a3-e65e-4a11-96be-23a4aa964e80.jpg"
+    ]
+  },
+  "r8-breeze": {
+    "rev": 1,
+    "source": "https://marakez.net/projects/ramla (developer's own site; each photo checked by eye, 1 Jan 2027; Ramla photos; matched to Ramla because it is Marakez's only Ras El Hekma project; Breeze is not named on the page)",
+    "replace_cover": "https://prod-images.nawy.com/processed/compound_image/image/12538/default.webp",
+    "photos": [
+      "https://backend.marakez.net/media/project/images/ae587663-e122-44ce-9998-3a630740d000.jpg",
+      "https://backend.marakez.net/media/project/images/bbadeb0f-7911-4fb1-b1c1-b685784acfc4.jpg",
+      "https://backend.marakez.net/media/project/images/505b13f5-b0f4-475b-a5b6-6d997ed088d1.jpg",
+      "https://backend.marakez.net/media/project/images/2b750156-0dad-45e4-9497-3a1c2322a7e7.jpg",
+      "https://backend.marakez.net/media/project/images/0ff2d2a3-e65e-4a11-96be-23a4aa964e80.jpg"
+    ]
   }
 }
