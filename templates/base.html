@@ -410,7 +410,7 @@ src="https://www.facebook.com/tr?id=1546243441907512&ev=PageView&noscript=1"
         <nav class="main-nav" id="main-nav" aria-label="Main navigation">
             <a href="{{ url_for('home') }}" {% if request.endpoint == 'home' %}class="is-active" aria-current="page"{% endif %}>Home</a>
             <a href="{{ url_for('compounds') }}" {% if request.endpoint == 'compounds' %}class="is-active" aria-current="page"{% endif %}>Properties</a>
-{% if request.args.get('preview') == 'maplink' %}<a href="{{ url_for('locations') }}" {% if request.endpoint == 'locations' %}class="is-active" aria-current="page"{% endif %}>Locations</a>{% endif %}
+            <a href="{{ url_for('locations') }}" {% if request.endpoint == 'locations' %}class="is-active" aria-current="page"{% endif %}>Locations</a>
             <a href="{{ url_for('new_launches') }}" {% if request.endpoint == 'new_launches' %}class="is-active" aria-current="page"{% endif %}>New Launches</a>
             <a href="{{ url_for('resale_listings') }}" {% if request.endpoint == 'resale_listings' %}class="is-active" aria-current="page"{% endif %}>Resale</a>
             {# Rent stays hidden for now — resale is the side being launched, and
@@ -467,7 +467,7 @@ src="https://www.facebook.com/tr?id=1546243441907512&ev=PageView&noscript=1"
                 <div class="footer-col-links">
                     <a href="{{ url_for('home') }}">Home</a>
                     <a href="{{ url_for('compounds') }}">Properties</a>
-                    {% if request.args.get('preview') == 'maplink' %}<a href="{{ url_for('locations') }}">Locations map</a>{% endif %}
+                    <a href="{{ url_for('locations') }}">Locations map</a>
                     <a href="{{ url_for('new_launches') }}">New Launches</a>
                     <a href="{{ url_for('resale_listings') }}">Resale</a>
                     {# Rent stays hidden — see the matching comment in the nav above.
