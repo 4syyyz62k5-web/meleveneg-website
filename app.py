@@ -2529,6 +2529,30 @@ def create_app():
     REGION_NUDGE = {"West Cairo": (-30, 6), "New Cairo": (0, -26), "New Capital": (30, 6),
                     "Ain Sokhna": (-12, 14), "Ras Sudr": (22, 10)}
 
+    # Where a sub-area's marker sits once a region is opened on the map. Each
+    # point was looked up on OpenStreetMap (1 Jan 2027), except Mostakbal City
+    # and Al Dabaa, which are placed from their known position beside the
+    # looked-up neighbours. A sub-area that is not here (no reliable point, or
+    # the "area" is really one project's name) simply has no marker: it is
+    # still counted in its region and listed on the region's page.
+    AREA_COORDS = {
+        "Ras El Hekma": (31.085, 28.028),
+        "Sidi Abdel Rahman": (30.965, 28.743),
+        "Al Alamein": (30.860, 28.937),
+        "Al Dabaa": (31.030, 28.440),
+        "Marsa Matrouh": (31.356, 27.240),
+        "5th Settlement": (30.004, 31.425),
+        "Mostakbal City": (30.090, 31.710),
+        "El Shorouk": (30.149, 31.629),
+        "New Heliopolis": (30.118, 31.693),
+        "New Zayed": (30.070, 30.880),
+        "El Sheikh Zayed": (30.048, 30.983),
+        "6th of October City": (29.972, 30.941),
+        "El Gouna": (27.399, 33.674),
+        "Soma Bay": (26.835, 33.942),
+        "Sahl Hasheesh": (27.048, 33.887),
+    }
+
     @app.route("/locations")
     def locations():
         # Group by the top-level `location` column (e.g. "New Cairo", "North
@@ -2570,16 +2594,35 @@ def create_app():
         # The area map: one marker per region that has a known point.
         map_preview = True
         map_points = []
+        # Preview (?preview=pins): opening a region shows its sub-areas.
+        map_drill = request.args.get("preview") == "pins"
+        sub_areas = {}
+        if map_drill:
+            area_rows = (
+                db.session.query(location_expr.label("location_name"), Compound.area,
+                                 db.func.count(Compound.id))
+                .filter(Compound.is_published == True, Compound.area.isnot(None), Compound.area != "")
+                .group_by("location_name", Compound.area)
+                .all()
+            )
+            for location_name, area_name, n in area_rows:
+                spot = AREA_COORDS.get(area_name)
+                if spot and area_name != location_name:
+                    sub_areas.setdefault(location_name, []).append(
+                        {"name": area_name, "count": n, "lat": spot[0], "lng": spot[1],
+                         "url": area_href(area_name)})
         if map_preview:
             for loc in location_list:
                 spot = REGION_COORDS.get(loc["name"])
                 if spot:
                     dx, dy = REGION_NUDGE.get(loc["name"], (0, 0))
+                    areas = sorted(sub_areas.get(loc["name"], []), key=lambda a: -a["count"])
                     map_points.append({"name": loc["name"], "count": loc["count"], "lat": spot[0],
                                        "lng": spot[1], "dx": dx, "dy": dy,
-                                       "url": area_href(loc["name"])})
+                                       "url": area_href(loc["name"]),
+                                       "areas": areas if len(areas) >= 2 else []})
         return render_template("locations.html", locations=location_list,
-                               map_preview=map_preview, map_points=map_points)
+                               map_preview=map_preview, map_points=map_points, map_drill=map_drill)
 
     @app.route("/compounds")
     def compounds():

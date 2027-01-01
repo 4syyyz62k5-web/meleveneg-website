@@ -97,11 +97,19 @@
     display: flex; justify-content: space-between; align-items: center; gap: 12px; background: #fff; }
   .loc-pick__name{ margin: 0; font-family: var(--font-heading); font-weight: 700; font-size: 19px; color: var(--color-navy-dark); }
   .loc-pick__count{ margin: 2px 0 0; font-size: 14px; color: #5a6575; }
+  .loc-map-wrap{ position: relative; }
+  .loc-pin--area{ background: #fff; color: var(--color-navy-dark); border-color: var(--color-gold); }
+  .loc-pin--area.is-on{ background: var(--color-gold); color: var(--color-navy-dark); border-color: #fff; }
+  .loc-back{ position: absolute; top: 36px; left: 28px; z-index: 500; display: none; align-items: center; min-height: 40px;
+    padding: 0 14px; border-radius: 20px; border: 1px solid #e3dccf; background: #fff; color: var(--color-navy-dark);
+    font: 600 14px var(--font-body, inherit); box-shadow: 0 3px 10px rgba(10,33,68,.18); cursor: pointer; }
+  .loc-back.is-on{ display: inline-flex; }
   .loc-pick__go{ flex: none; display: inline-flex; align-items: center; min-height: 44px; padding: 0 16px; border-radius: 10px;
     background: var(--color-navy); color: #fff; font-weight: 600; font-size: 15px; text-decoration: none; }
 </style>
 <div class="loc-map-wrap">
   <div class="loc-map" id="loc-map" role="application" aria-label="Map of areas"></div>
+  {% if map_drill %}<button type="button" class="loc-back" id="loc-back">&larr; All regions</button>{% endif %}
   <div class="loc-pick" aria-live="polite">
     <div>
       <p class="loc-pick__name" id="loc-pick-name">{{ map_points[0].name }}</p>
@@ -123,24 +131,63 @@
   var count = document.getElementById('loc-pick-count');
   var go = document.getElementById('loc-pick-go');
   var markers = [];
-  function pick(i){
-    var p = points[i];
+  var back = document.getElementById('loc-back');
+  var areaMarkers = [];
+  var picked = -1;
+  function card(p){
     name.textContent = p.name;
     count.textContent = p.count + (p.count === 1 ? ' project' : ' projects');
     go.href = p.url;
-    markers.forEach(function(m, j){
+  }
+  function light(list, i){
+    list.forEach(function(m, j){
       var el = m.getElement(); if (el) el.firstChild.classList.toggle('is-on', j === i);
     });
   }
+  function pick(i){
+    var p = points[i];
+    picked = i;
+    card(p);
+    light(markers, i);
+  }
+  function pinIcon(p, size, cls){
+    return L.divIcon({ className: '', iconSize: [size, size],
+      iconAnchor: [size / 2 - (p.dx || 0), size / 2 - (p.dy || 0)],
+      html: '<span class="loc-pin' + cls + '" style="width:' + size + 'px;height:' + size + 'px">' + p.count + '</span>' });
+  }
+  // Opening a region: its own markers give way to one per sub-area.
+  function open(i){
+    var p = points[i];
+    markers.forEach(function(m){ map.removeLayer(m); });
+    areaMarkers = p.areas.map(function(a, j){
+      var size = a.count >= 30 ? 44 : (a.count >= 10 ? 38 : 32);
+      var m = L.marker([a.lat, a.lng], { icon: pinIcon(a, size, ' loc-pin--area'), title: a.name, keyboard: true,
+        zIndexOffset: a.count, alt: a.name + ', ' + a.count + ' projects' }).addTo(map);
+      m.on('click', function(){ card(a); light(areaMarkers, j); });
+      return m;
+    });
+    map.fitBounds(p.areas.map(function(a){ return [a.lat, a.lng]; }), { padding: [50, 50], maxZoom: 11 });
+    card(p);
+    if (back) back.classList.add('is-on');
+  }
+  function close(){
+    areaMarkers.forEach(function(m){ map.removeLayer(m); });
+    areaMarkers = [];
+    markers.forEach(function(m){ m.addTo(map); });
+    map.fitBounds(points.map(function(p){ return [p.lat, p.lng]; }), { padding: [34, 34] });
+    if (back) back.classList.remove('is-on');
+    pick(picked < 0 ? 0 : picked);
+  }
+  if (back) back.addEventListener('click', close);
   points.forEach(function(p, i){
     var size = p.count >= 50 ? 46 : (p.count >= 10 ? 38 : 30);
     // Regions that sit close together (the three around Cairo) are nudged
     // apart by a few pixels, so no marker hides another when zoomed out.
-    var icon = L.divIcon({ className: '', iconSize: [size, size],
-      iconAnchor: [size / 2 - (p.dx || 0), size / 2 - (p.dy || 0)],
-      html: '<span class="loc-pin" style="width:' + size + 'px;height:' + size + 'px">' + p.count + '</span>' });
-    var m = L.marker([p.lat, p.lng], { icon: icon, title: p.name, keyboard: true, zIndexOffset: p.count, alt: p.name + ', ' + p.count + ' projects' }).addTo(map);
-    m.on('click', function(){ pick(i); });
+    var m = L.marker([p.lat, p.lng], { icon: pinIcon(p, size, ''), title: p.name, keyboard: true, zIndexOffset: p.count, alt: p.name + ', ' + p.count + ' projects' }).addTo(map);
+    m.on('click', function(){
+      pick(i);
+      if (p.areas && p.areas.length) open(i);
+    });
     markers.push(m);
   });
   map.fitBounds(points.map(function(p){ return [p.lat, p.lng]; }), { padding: [34, 34] });
