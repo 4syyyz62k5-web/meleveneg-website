@@ -1596,6 +1596,8 @@ def create_app():
             "june": (21823000, 26768000),
             "silversands-north-coast": (8900000, 13200000),
             "tuban-el-gouna": (540000, 552000),
+        # Nawy no longer lists 13.65M; the one unit we hold is 28.7M (owner, 2 Jan 2027).
+        "il-bayou": (13654075, 28700000),
         }
         # One developer, two spellings (Dec 2026, approved by the owner). The
         # logo row follows the name, so every Modon project gets the logo.
