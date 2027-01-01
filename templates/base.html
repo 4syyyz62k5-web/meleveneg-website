@@ -364,6 +364,22 @@ src="https://www.facebook.com/tr?id=1546243441907512&ev=PageView&noscript=1"
 /></noscript>
 <!-- End Meta Pixel Code -->
 {% endif %}
+{# Preview (?preview=slim): the slim phone header. #}
+{% if request.args.get('preview') == 'slim' %}
+<style>
+  /* Phones: a slim bar, so the page itself starts higher. */
+  @media (max-width: 640px){
+    .site-header{ padding: 7px 0; }
+    .brand img{ height: 27px; }
+    .lang-pill{ min-height: 26px; padding: 2px 11px; font-size: 12px; border-width: 1px; }
+    .lang-pill[lang="ar"]{ font-size: 12.5px; }
+    .nav-toggle{ width: 32px; height: 30px; }
+    .nav-toggle span, .nav-toggle span::before, .nav-toggle span::after{ width: 18px; }
+    .nav-toggle span::before{ top: -6px; }
+    .nav-toggle span::after{ top: 6px; }
+  }
+</style>
+{% endif %}
 </head>
 <body>
 <a href="#main-content" class="skip-link">Skip to main content</a>

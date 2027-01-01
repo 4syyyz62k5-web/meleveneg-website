@@ -93,6 +93,7 @@
       -webkit-mask-image: linear-gradient(180deg, transparent, #000 16%, #000 84%, transparent);
               mask-image: linear-gradient(180deg, transparent, #000 16%, #000 84%, transparent); }
     .hero.hero--home.hero--motion { padding-top: 62px !important; padding-bottom: 58px !important; }
+    {% if request.args.get('preview') == 'slim' %}@media (max-width: 640px) { .hero.hero--home.hero--motion { padding-top: 40px !important; } }{% endif %}
     .hero--motion .hero-eyebrow { margin-bottom: 10px; }
     .hero--motion .hero-cta { padding: 8px 14px; font-size: 12.5px; }
   }
@@ -927,8 +928,9 @@
         <video muted loop playsinline preload="none" tabindex="-1"
                poster="{{ url_for('static', filename='video/meleven-brand-poster.jpg') }}"
                data-src="{{ url_for('static', filename='video/meleven-brand.mp4') }}"
-               data-src-mobile="{{ url_for('static', filename='video/meleven-brand-mobile.mp4') }}"
-               data-poster-mobile="{{ url_for('static', filename='video/meleven-brand-poster-mobile.jpg') }}"></video>
+               {% set mv = '-v2' if request.args.get('preview') == 'slim' else '' %}
+               data-src-mobile="{{ url_for('static', filename='video/meleven-brand-mobile' ~ mv ~ '.mp4') }}"
+               data-poster-mobile="{{ url_for('static', filename='video/meleven-brand-poster-mobile' ~ mv ~ '.jpg') }}"></video>
       </div>
       <script>
       (function () {
