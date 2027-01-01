@@ -5298,6 +5298,42 @@ def create_app():
             result["copied"] += 1
         return result
 
+    # ---------- Map points the owner approved (map_seed.json) ----------
+
+    def _seed_compound_points():
+        """Give a compound the map point listed for it in map_seed.json, when
+        it has none. Points there were found by name on Google Maps and approved
+        by the owner; a point saved from the admin form is never replaced, and a
+        point outside Egypt is refused like it is on the form."""
+        path = app.config.get("MAP_SEED_PATH") or os.path.join(
+            os.path.dirname(os.path.abspath(__file__)), "map_seed.json")
+        try:
+            with open(path, encoding="utf-8") as handle:
+                data = json.load(handle)
+        except (OSError, ValueError):
+            return 0
+        if not isinstance(data, dict):
+            return 0
+        done = 0
+        for slug, entry in data.items():
+            if not isinstance(entry, dict):
+                continue
+            try:
+                lat, lng = float(entry["lat"]), float(entry["lng"])
+            except (KeyError, TypeError, ValueError):
+                continue
+            if not (MAPS_LAT_RANGE[0] <= lat <= MAPS_LAT_RANGE[1]
+                    and MAPS_LNG_RANGE[0] <= lng <= MAPS_LNG_RANGE[1]):
+                continue
+            compound = Compound.query.filter_by(slug=slug).first()
+            if compound is None or compound.latitude is not None or compound.longitude is not None:
+                continue
+            compound.latitude, compound.longitude = lat, lng
+            done += 1
+        if done:
+            db.session.commit()
+        return done
+
     # ---------- Gallery seed and the automatic copy ----------
 
     def _gallery_seed():
@@ -5463,6 +5499,7 @@ def create_app():
 
     app.copy_outside_photos = _copy_outside_photos
     app.seed_compound_galleries = _seed_compound_galleries
+    app.seed_compound_points = _seed_compound_points
 
     @app.route("/admin/images", methods=["GET", "POST"])
     @login_required
@@ -6352,6 +6389,19 @@ def create_app():
                 app.logger.info("gallery seed: %d photo(s) queued for copying", seeded)
     except Exception:                                   # noqa: BLE001
         app.logger.exception("gallery seed: failed, continuing without it")
+        try:
+            with app.app_context():
+                db.session.rollback()
+        except Exception:                               # noqa: BLE001
+            pass
+
+    try:
+        with app.app_context():
+            pinned = _seed_compound_points()
+            if pinned:
+                app.logger.info("map seed: %d compound point(s) set", pinned)
+    except Exception:                                   # noqa: BLE001
+        app.logger.exception("map seed: failed, continuing without it")
         try:
             with app.app_context():
                 db.session.rollback()

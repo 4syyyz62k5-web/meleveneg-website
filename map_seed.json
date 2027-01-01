@@ -1,0 +1,11 @@
+{
+  "_about": "Compound map points found by name on Google Maps (Google Places) and approved by the owner on 2 Jan 2027. Applied at startup only to a compound that has no point yet; a point set from the admin form always wins. To take one back, remove it here and clear the field in the admin.",
+  "june": {"lat": 31.0768384, "lng": 28.0891483, "place": "June by SODIC", "maps": "https://maps.google.com/maps?cid=5430846441126843063"},
+  "la-vista-ras-el-hekma": {"lat": 31.0788548, "lng": 27.9963244, "place": "La Vista Ras El Hekma", "maps": "https://maps.google.com/maps?cid=17643682268386584065"},
+  "mountain-view-icity-october": {"lat": 29.9980007, "lng": 30.9268248, "place": "Mountain View iCity October", "maps": "https://maps.google.com/maps?cid=11903341501342495860"},
+  "the-butterfly": {"lat": 30.0746875, "lng": 31.6810625, "place": "The Butterfly Compound", "maps": "https://maps.google.com/maps?cid=3866848810622553627"},
+  "kamaran": {"lat": 27.377033, "lng": 33.6574209, "place": "Kamaran", "maps": "https://maps.google.com/maps?cid=5144416711688095241"},
+  "ogami-ras-el-hekma": {"lat": 31.0889947, "lng": 27.9927708, "place": "Nobu North Coast, inside Ogami (the project itself is not listed by name)", "maps": "https://maps.google.com/maps?cid=12241350107533601793"},
+  "mountain-view-icity-new-cairo": {"lat": 30.0710188, "lng": 31.5864856, "place": "MV park - Mountain view icity (a part inside the compound)", "maps": "https://maps.google.com/maps?cid=10031725657820734550"},
+  "crescent-walk": {"lat": 29.9563286, "lng": 31.450565, "place": "District5 - Marakez (the parent project of Crescent Walk)", "maps": "https://maps.google.com/maps?cid=955464343801265398"}
+}

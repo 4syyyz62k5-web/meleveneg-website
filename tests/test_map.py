@@ -87,4 +87,31 @@ c.post(f"/admin/compounds/{hekma_id}/edit", data=dict(form, maps_link=""))
 with application.app_context():
     check("emptying the field removes the pin", db.session.get(Compound, hekma_id).latitude is None)
 
+# Points the owner approved (map_seed.json).
+import json, tempfile                                # noqa: E402
+seed_file = tempfile.NamedTemporaryFile("w", suffix=".json", delete=False)
+json.dump({"_about": "text, not an entry",
+           "hekma-one": {"lat": 31.05, "lng": 28.01},
+           "hekma-two": {"lat": 48.85, "lng": 2.35},
+           "no-such-project": {"lat": 30.0, "lng": 31.0}}, seed_file)
+seed_file.close()
+application.config["MAP_SEED_PATH"] = seed_file.name
+with application.app_context():
+    check("an approved point is given to a project that has none", application.seed_compound_points() == 1)
+    row = db.session.get(Compound, hekma_id)
+    check("with the listed coordinates", (row.latitude, row.longitude) == (31.05, 28.01))
+    two = Compound.query.filter_by(slug="hekma-two").first()
+    check("a point outside Egypt is refused", two.latitude is None)
+    row.latitude, row.longitude = 31.2, 28.2
+    db.session.commit()
+    check("a project that already has a point is left alone",
+          application.seed_compound_points() == 0 and db.session.get(Compound, hekma_id).latitude == 31.2)
+application.config["MAP_SEED_PATH"] = "/nonexistent/map_seed.json"
+with application.app_context():
+    check("a missing file changes nothing", application.seed_compound_points() == 0)
+with application.app_context():
+    real = json.load(open(os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "map_seed.json")))
+    check("the real file parses and every point is inside Egypt",
+          all(21.5 <= e["lat"] <= 32.0 and 24.5 <= e["lng"] <= 37.0 for k, e in real.items() if isinstance(e, dict)))
+
 raise SystemExit(finish("map"))
