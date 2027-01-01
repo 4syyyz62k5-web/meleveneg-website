@@ -928,9 +928,8 @@
         <video muted loop playsinline preload="none" tabindex="-1"
                poster="{{ url_for('static', filename='video/meleven-brand-poster.jpg') }}"
                data-src="{{ url_for('static', filename='video/meleven-brand.mp4') }}"
-               {% set mv = '-v2' if request.args.get('preview') == 'slim' else '' %}
-               data-src-mobile="{{ url_for('static', filename='video/meleven-brand-mobile' ~ mv ~ '.mp4') }}"
-               data-poster-mobile="{{ url_for('static', filename='video/meleven-brand-poster-mobile' ~ mv ~ '.jpg') }}"></video>
+               data-src-mobile="{{ url_for('static', filename='video/meleven-brand-mobile.mp4') }}"
+               data-poster-mobile="{{ url_for('static', filename='video/meleven-brand-poster-mobile.jpg') }}"></video>
       </div>
       <script>
       (function () {
