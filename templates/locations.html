@@ -100,10 +100,13 @@
   .loc-map-wrap{ position: relative; }
   .loc-pin--area{ background: #fff; color: var(--color-navy-dark); border-color: var(--color-gold); }
   .loc-pin--area.is-on{ background: var(--color-gold); color: var(--color-navy-dark); border-color: #fff; }
-  .loc-back{ position: absolute; top: 36px; left: 28px; z-index: 500; display: none; align-items: center; min-height: 40px;
+  .loc-back{ position: absolute; top: 36px; right: 28px; z-index: 500; display: none; align-items: center; min-height: 40px;
     padding: 0 14px; border-radius: 20px; border: 1px solid #e3dccf; background: #fff; color: var(--color-navy-dark);
     font: 600 14px var(--font-body, inherit); box-shadow: 0 3px 10px rgba(10,33,68,.18); cursor: pointer; }
   .loc-back.is-on{ display: inline-flex; }
+  .leaflet-tooltip.loc-tip{ background: rgba(255,255,255,.94); border: 0; border-radius: 6px; padding: 2px 7px; box-shadow: 0 1px 4px rgba(10,33,68,.2);
+    color: var(--color-navy-dark); font: 600 12px var(--font-body, inherit); }
+  .leaflet-tooltip.loc-tip::before{ display: none; }
   .loc-pick__go{ flex: none; display: inline-flex; align-items: center; min-height: 44px; padding: 0 16px; border-radius: 10px;
     background: var(--color-navy); color: #fff; font-weight: 600; font-size: 15px; text-decoration: none; }
 </style>
@@ -163,6 +166,7 @@
       var size = a.count >= 30 ? 44 : (a.count >= 10 ? 38 : 32);
       var m = L.marker([a.lat, a.lng], { icon: pinIcon(a, size, ' loc-pin--area'), title: a.name, keyboard: true,
         zIndexOffset: a.count, alt: a.name + ', ' + a.count + ' projects' }).addTo(map);
+      m.bindTooltip(a.name, { permanent: true, direction: 'bottom', offset: [0, size / 2 - 2], className: 'loc-tip' });
       m.on('click', function(){ card(a); light(areaMarkers, j); });
       return m;
     });
