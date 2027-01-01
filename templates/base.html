@@ -364,8 +364,7 @@ src="https://www.facebook.com/tr?id=1546243441907512&ev=PageView&noscript=1"
 /></noscript>
 <!-- End Meta Pixel Code -->
 {% endif %}
-{# Preview (?preview=slim): the slim phone header. #}
-{% if request.args.get('preview') == 'slim' %}
+{# The slim phone header. #}
 <style>
   /* Phones: a slim bar, so the page itself starts higher. */
   @media (max-width: 640px){
@@ -379,7 +378,6 @@ src="https://www.facebook.com/tr?id=1546243441907512&ev=PageView&noscript=1"
     .nav-toggle span::after{ top: 5px; }
   }
 </style>
-{% endif %}
 </head>
 <body>
 <a href="#main-content" class="skip-link">Skip to main content</a>
