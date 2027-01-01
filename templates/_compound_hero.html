@@ -4,8 +4,8 @@
    the hero. `gallery` comes from compound_gallery() and is empty below three
    photos, in which case the cover alone is shown.
    Expects: compound, gallery, gallery_alt, gallery_label, launch_label. #}
-{# Preview (?preview=gallery): the full-screen viewer. #}
-{% set lightbox = request.args.get('preview') == 'gallery' %}
+{# The full-screen viewer: on for every page that shows a gallery. #}
+{% set lightbox = true %}
 {% set shots = gallery if gallery else [photo(compound.cover_image_url)] %}
 <section class="compound-hero compound-hero--slides" aria-label="{{ gallery_label }}" dir="ltr">
     <div class="ch-track" id="ch-track"{% if shots|length > 1 %} tabindex="0"{% endif %}>
