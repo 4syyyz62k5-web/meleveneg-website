@@ -549,6 +549,9 @@
   .mv-property-card__price{ font-family: var(--font-body); font-size: 11.5px; color: var(--color-text-muted); margin: 0; }
   .mv-property-card__price span{ font-size: 14px; font-weight: 700; color: var(--color-navy); }
 
+  .mv-topareas-header{ display:flex; align-items:center; justify-content:space-between; gap:12px; }
+  .mv-topareas-map{ display:inline-flex; align-items:center; gap:6px; min-height:36px; padding:0 12px; border-radius:18px; border:1px solid var(--color-gold);
+    color:inherit; font-size:13px; font-weight:600; text-decoration:none; white-space:nowrap; }
   /* ---------- Top Areas: compact icon-grid box ---------- */
   .mv-topareas-section{ padding-top: 0; padding-bottom: 40px; }
   .mv-topareas-box{
@@ -1247,6 +1250,7 @@
     <div class="mv-topareas-box" id="topareas-box">
       <div class="mv-topareas-header">
         <span>{{ L.t('Top Areas') }}</span>
+        {% if not L.ar and request.args.get('preview') == 'maplink' %}<a class="mv-topareas-map" href="{{ url_for('locations') }}"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 21s-7-6.2-7-11a7 7 0 0 1 14 0c0 4.800-7 11-7 11z"/><circle cx="12" cy="10" r="2.500"/></svg>View on map</a>{% endif %}
       </div>
 
       <div class="mv-topareas-body">
