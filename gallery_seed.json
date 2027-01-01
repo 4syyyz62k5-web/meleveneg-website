@@ -537,5 +537,74 @@
     "photos": [
       "https://admin.mountainviewegypt.com/uploads/Image00001_11zon_94c4b2bc5c.webp"
     ]
+  },
+  "d-bay": {
+    "rev": 1,
+    "source": "https://tatweermisr.com/destinations/d-bay (developer's own site; each photo checked by eye, 1 Jan 2027; photos sit on Tatweer Misr's media host)",
+    "replace_cover": "https://prod-images.nawy.com/processed/compound_image/image/3207/default.webp",
+    "photos": [
+      "https://assets.live.beyond-creation.net/tatweer-misr/media/library/seaside%20condo%202%20bedroom%20master08122024130331.jpg?w=1680&q=100&ext=webp",
+      "https://assets.live.beyond-creation.net/tatweer-misr/media/library/Elevated%20seaside15102024142348.png?w=1680&q=100&ext=webp",
+      "https://assets.live.beyond-creation.net/tatweer-misr/media/library/HEADER-Mobile2804202413462410112026102239.webp?w=1680&q=75&ext=webp"
+    ]
+  },
+  "marina-towers-il-monte-galala": {
+    "rev": 1,
+    "source": "https://tatweermisr.com/destinations/il-monte-galala-marina-towers (developer's own site; each photo checked by eye, 1 Jan 2027; photos sit on Tatweer Misr's media host)",
+    "replace_cover": "https://prod-images.nawy.com/processed/inventory/compounds/1984/gallery/Screenshot%202026-06-02%20150121/default.webp",
+    "photos": [
+      "https://assets.live.beyond-creation.net/tatweer-misr/media/library/marina-towers%20%281%2925022026120826.webp?w=1680&q=100&ext=webp"
+    ]
+  },
+  "salt-marina": {
+    "rev": 1,
+    "source": "https://tatweermisr.com/destinations/salt (developer's own site; each photo checked by eye, 1 Jan 2027; the Salt Marina picture on that page)",
+    "replace_cover": "https://prod-images.nawy.com/processed/inventory/compounds/2494/gallery-images/ChatGPT%20Image%20Jul%206%202026%2012_06_31%20PM/default.webp",
+    "photos": [
+      "https://assets.live.beyond-creation.net/tatweer-misr/media/library/6622072026140019.jpg?w=1680&q=100&ext=webp"
+    ]
+  },
+  "the-lakes-villas-bloomfields": {
+    "rev": 1,
+    "source": "https://tatweermisr.com/destinations/bloomfields (developer's own site; each photo checked by eye, 1 Jan 2027; a Bloomfields photo; The Lakes Villas are not pictured on the page)",
+    "replace_cover": "https://prod-images.nawy.com/processed/compound_image/image/4810/default.webp",
+    "photos": [
+      "https://assets.live.beyond-creation.net/tatweer-misr/media/library/image1909202423205610112026101846.webp?w=1680&q=75&ext=webp"
+    ]
+  },
+  "kamaran": {
+    "rev": 1,
+    "source": "https://www.elgouna.com/live-in/neighborhoods/kamaran (developer's own site; each photo checked by eye, 1 Jan 2027)",
+    "replace_cover": "https://prod-images.nawy.com/processed/compound_image/image/6414/default.webp",
+    "photos": [
+      "https://cms.elgouna.com/api/media/file/1707133510-5428207b.webp",
+      "https://cms.elgouna.com/api/media/file/1706116314-93cfe6a7.webp"
+    ]
+  },
+  "north-bay-el-gouna": {
+    "rev": 1,
+    "source": "https://www.elgouna.com/live-in/neighborhoods/north-bay (developer's own site; each photo checked by eye, 1 Jan 2027)",
+    "replace_cover": "https://prod-images.nawy.com/processed/inventory/compounds/1049/gallery/286%206%20m%202/default.webp",
+    "photos": [
+      "https://cms.elgouna.com/api/media/file/1707133522-018c703b.webp",
+      "https://cms.elgouna.com/api/media/file/1706116349-d41c4f25.webp"
+    ]
+  },
+  "the-nines-el-gouna": {
+    "rev": 1,
+    "source": "https://www.elgouna.com/live-in/neighborhoods/the-nines (developer's own site; each photo checked by eye, 1 Jan 2027)",
+    "replace_cover": "https://prod-images.nawy.com/processed/compound_image/image/6521/default.webp",
+    "photos": [
+      "https://cms.elgouna.com/api/media/file/1707133526-b0519e7b.webp",
+      "https://cms.elgouna.com/api/media/file/1706116373-f7a3fd13.webp"
+    ]
+  },
+  "nuba": {
+    "rev": 1,
+    "source": "https://www.elgouna.com/live-in/neighborhoods/nuba-serviced-apartments (developer's own site; each photo checked by eye, 1 Jan 2027)",
+    "replace_cover": "https://prod-images.nawy.com/processed/inventory/compounds/2495/gallery-images/nubaa/default.webp",
+    "photos": [
+      "https://cms.elgouna.com/api/media/file/ODF%20external%20redner%204-3%20copy%202%20(1).webp"
+    ]
   }
 }
