@@ -606,5 +606,109 @@
     "photos": [
       "https://cms.elgouna.com/api/media/file/ODF%20external%20redner%204-3%20copy%202%20(1).webp"
     ]
+  },
+  "downtown-extension-in-al-alamein": {
+    "rev": 1,
+    "source": "https://cityedgedevelopments.com/project/downtown/ (developer's own site; each photo checked by eye, 1 Jan 2027; Downtown New Alamein photos; the extension has no page of its own)",
+    "replace_cover": "https://prod-images.nawy.com/processed/inventory/compounds/1335/gallery/Screenshot%202026-08-03%20184259/default.webp",
+    "photos": [
+      "https://cityedgedevelopments.com/cityedgedevelopmentswordpress/wp-content/uploads/2025/07/Downtown-Copy.jpg",
+      "https://cityedgedevelopments.com/cityedgedevelopmentswordpress/wp-content/uploads/2025/07/1-7.webp"
+    ]
+  },
+  "etapa-square": {
+    "rev": 1,
+    "source": "https://cityedgedevelopments.com/project/etapa-square/ (developer's own site; each photo checked by eye, 1 Jan 2027)",
+    "replace_cover": "https://prod-images.nawy.com/processed/inventory/compounds/2517/gallery-images/Etapa%20square/default.webp",
+    "photos": [
+      "https://cityedgedevelopments.com/cityedgedevelopmentswordpress/wp-content/uploads/2025/07/IMG_4525-2-scaled.jpeg",
+      "https://cityedgedevelopments.com/cityedgedevelopmentswordpress/wp-content/uploads/2025/07/Etapa_Square_18-scaled.jpg"
+    ]
+  },
+  "il-latini-city-edge": {
+    "rev": 1,
+    "source": "https://cityedgedevelopments.com/project/latin-city/ (developer's own site; each photo checked by eye, 1 Jan 2027)",
+    "replace_cover": "https://prod-images.nawy.com/processed/compound_image/image/9637/default.webp",
+    "photos": [
+      "https://cityedgedevelopments.com/cityedgedevelopmentswordpress/wp-content/uploads/2025/07/Latin-City-5-scaled.jpg",
+      "https://cityedgedevelopments.com/cityedgedevelopmentswordpress/wp-content/uploads/2025/07/Latin-City-6-scaled.jpg"
+    ]
+  },
+  "v40": {
+    "rev": 1,
+    "source": "https://cityedgedevelopments.com/project/v40/ (developer's own site; each photo checked by eye, 1 Jan 2027)",
+    "replace_cover": "https://prod-images.nawy.com/processed/inventory/compounds/1045/gallery/Screenshot%202026-01-21%20000731/default.webp",
+    "photos": [
+      "https://cityedgedevelopments.com/cityedgedevelopmentswordpress/wp-content/uploads/2025/07/image.4dd3191d-627c-4fcc-8350-371307ea63e5.webp"
+    ]
+  },
+  "youd": {
+    "rev": 1,
+    "source": "https://alahlysabbour.com/en/project/youd (developer's own site; each photo checked by eye, 1 Jan 2027)",
+    "replace_cover": "https://prod-images.nawy.com/processed/compound_image/image/12645/default.webp",
+    "photos": [
+      "https://alahlysabbour.com/uploads/1126/01K4SBCCXJYGKNMW26WTB89QHP.jpg",
+      "https://alahlysabbour.com/uploads/1127/01K4SBEQGVN251HZGAP039RE33.jpg"
+    ]
+  },
+  "roofscape-at-east": {
+    "rev": 1,
+    "source": "https://alahlysabbour.com/en/project/at-east (developer's own site; each photo checked by eye, 1 Jan 2027; an At East photo; Roofscape is not named on the page)",
+    "replace_cover": "https://prod-images.nawy.com/processed/compound_image/image/12709/default.webp",
+    "photos": [
+      "https://alahlysabbour.com/uploads/435/01HZ4P54J7YPPD602PVMVDWBHB.png"
+    ]
+  },
+  "esse-residence": {
+    "rev": 1,
+    "source": "https://madinetmasr.com/en/projects/sarai/residential/esse (developer's own site; each photo checked by eye, 1 Jan 2027; photos sit on Madinet Masr's media host)",
+    "replace_cover": "https://prod-images.nawy.com/processed/compound_image/image/9080/default.webp",
+    "photos": [
+      "https://assets.live.beyond-creation.net/madinet-masr/media/library/IR%20%281%2917092024143011%20%281%2916012025101823.jpg?w=1920&q=80&ext=webp"
+    ]
+  },
+  "talala": {
+    "rev": 1,
+    "source": "https://madinetmasr.com/en/projects/talala (developer's own site; each photo checked by eye, 1 Jan 2027; photos sit on Madinet Masr's media host)",
+    "replace_cover": "https://prod-images.nawy.com/processed/inventory/compounds/1588/gallery/Screenshot%202025-10-27%20144951/default.webp",
+    "photos": [
+      "https://assets.live.beyond-creation.net/madinet-masr/media/library/standalone13082025230653.webp?w=1920&q=80&ext=webp",
+      "https://assets.live.beyond-creation.net/madinet-masr/media/library/svilla14082025011226.webp?w=1920&q=80&ext=webp"
+    ]
+  },
+  "the-butterfly": {
+    "rev": 1,
+    "source": "https://madinetmasr.com/en/projects/the-butterfly (developer's own site; each photo checked by eye, 1 Jan 2027; photos sit on Madinet Masr's media host)",
+    "replace_cover": "https://prod-images.nawy.com/processed/inventory/compounds/1287/gallery/Cover/default.webp",
+    "photos": [
+      "https://assets.live.beyond-creation.net/madinet-masr/media/library/Pano-Front14042025155110.webp?w=1920&q=80&ext=webp",
+      "https://assets.live.beyond-creation.net/madinet-masr/media/library/New%20Project%20%281%2906102024120257.jpg?w=1920&q=80&ext=webp"
+    ]
+  },
+  "lasirena-north-coast": {
+    "rev": 1,
+    "source": "https://lasirenagroup.com/ar/projects/20-north-coast (developer's own site; each photo checked by eye, 1 Jan 2027)",
+    "replace_cover": "https://prod-images.nawy.com/processed/compound_image/image/5409/default.webp",
+    "photos": [
+      "https://lasirenagroup.com/storage/projects/20/63036cf01f366_03.png",
+      "https://lasirenagroup.com/storage/projects/20/63036ceb97647_02.png"
+    ]
+  },
+  "lasirena-palm-beach": {
+    "rev": 1,
+    "source": "https://lasirenagroup.com/ar/projects/31-palm-beach (developer's own site; each photo checked by eye, 1 Jan 2027)",
+    "replace_cover": "https://prod-images.nawy.com/processed/compound_image/image/5357/default.webp",
+    "photos": [
+      "https://lasirenagroup.com/storage/projects/31/6310c0a75ff46_30.jpg",
+      "https://lasirenagroup.com/storage/projects/31/6310c0a6a0afd_29.jpg"
+    ]
+  },
+  "mini-egypt": {
+    "rev": 1,
+    "source": "https://lasirenagroup.com/ar/projects/33-mini-egypt (developer's own site; each photo checked by eye, 1 Jan 2027)",
+    "replace_cover": "https://prod-images.nawy.com/processed/miniegypt/files/gallery-images/default.webp",
+    "photos": [
+      "https://lasirenagroup.com/storage/projects/33/630f396a5e98d_19.jpg"
+    ]
   }
 }
