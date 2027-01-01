@@ -54,7 +54,7 @@ except ImportError:
 
 from config import Config
 from models import (db, Compound, CompoundImage, Unit, Lead, Developer, Listing, ListingImage,
-                    LatestProject, LatestVisit, CirclesOutbox)
+                    LatestProject, LatestVisit, CirclesOutbox, PriceAlert)
 import circles_sync
 import job_runner
 import ar_content
@@ -3781,6 +3781,55 @@ def create_app():
 
         return render_template("contact.html")
 
+    # ---------- "Notify me": price and new-launch alerts ----------
+    # The site only keeps the list. Who is due a message, and the message
+    # itself, are worked out on /admin/alerts; a person sends it on WhatsApp.
+
+    def _wa_digits(phone):
+        """A visitor's number as wa.me wants it: digits, 01... read as Egypt."""
+        digits = re.sub(r"\D", "", phone or "")
+        if digits.startswith("00"):
+            digits = digits[2:]
+        if digits.startswith("0") and len(digits) == 11:
+            digits = "2" + digits
+        return digits
+
+    def _newest_launch_id():
+        newest = (db.session.query(db.func.max(Compound.id))
+                  .filter(Compound.is_published == True, Compound.is_launch == True).scalar())
+        return newest or 0
+
+    @app.route("/alerts", methods=["POST"])
+    @limiter.limit(lambda: current_app.config["RATE_LIMIT_LEAD"], methods=["POST"])
+    def alert_subscribe():
+        slug = (request.form.get("compound") or "").strip()
+        compound = Compound.query.filter_by(slug=slug, is_published=True).first() if slug else None
+        back = url_for("compound_detail", slug=compound.slug) if compound else url_for("new_launches")
+        thanks = ("Done. We will message you on WhatsApp when the price of "
+                  f"{compound.name} changes." if compound else
+                  "Done. We will message you on WhatsApp when a new launch is added.")
+        verdict, message = public_form_gate(request.form, text_fields=("name",))
+        if verdict == "silent":
+            flash(thanks, "success")
+            return redirect(back)
+        if verdict == "reject":
+            flash(message, "error")
+            return redirect(back)
+        name = request.form.get("name", "").strip()[:150]
+        digits = _wa_digits(request.form.get("phone", ""))
+        if not name or not 10 <= len(digits) <= 15:
+            flash("Please enter your name and a WhatsApp number we can reach you on.", "error")
+            return redirect(back)
+        same = PriceAlert.query.filter_by(phone=digits, compound_id=compound.id if compound else None).first()
+        if same is None:
+            db.session.add(PriceAlert(
+                name=name, phone=digits, compound_id=compound.id if compound else None,
+                last_price=compound.min_price if compound else None,
+                last_launch_id=_newest_launch_id()))
+            db.session.commit()
+        flash(thanks, "success")
+        return redirect(back)
+
     # ---------- The unlisted /latest page ----------
     # Shared as a private link by Circles members. Nothing a visitor can see
     # or read names Circles, a referral or a commission -- to them this is a
@@ -4297,6 +4346,54 @@ def create_app():
     def admin_dashboard():
         all_compounds = Compound.query.order_by(Compound.created_at.desc()).all()
         return render_template("admin/dashboard.html", compounds=all_compounds)
+
+    def _alerts_due():
+        """(alert, what changed, the message to send) for everyone owed one."""
+        from urllib.parse import quote
+        due = []
+        newest = _newest_launch_id()
+        for a in PriceAlert.query.order_by(PriceAlert.created_at.desc()).all():
+            if a.compound_id:
+                c = a.compound
+                if c is None or c.min_price is None or a.last_price is None or c.min_price == a.last_price:
+                    continue
+                cur = c.currency or "EGP"
+                change = f"{c.name}: {a.last_price:,.0f} to {c.min_price:,.0f} {cur}"
+                text = (f"Hello {a.name}, this is Meleven. You asked us to tell you when the price of {c.name} "
+                        f"changes: the starting price is now {c.min_price:,.0f} {cur} (it was {a.last_price:,.0f}). "
+                        f"Details: {url_for('compound_detail', slug=c.slug, _external=True)}")
+            else:
+                fresh = (Compound.query.filter(Compound.is_published == True, Compound.is_launch == True,
+                                               Compound.id > (a.last_launch_id or 0))
+                         .order_by(Compound.id.desc()).limit(3).all())
+                if not fresh:
+                    continue
+                names = ", ".join(c.name for c in fresh)
+                change = f"New launch: {names}"
+                text = (f"Hello {a.name}, this is Meleven. You asked us to tell you about new launches: "
+                        f"{names}. See them here: {url_for('new_launches', _external=True)}")
+            due.append({"alert": a, "change": change,
+                        "link": f"https://wa.me/{a.phone}?text={quote(text)}"})
+        return due, newest
+
+    @app.route("/admin/alerts", methods=["GET", "POST"])
+    @login_required
+    def admin_alerts():
+        if request.method == "POST":
+            a = db.session.get(PriceAlert, request.form.get("alert_id", type=int))
+            if a is not None:
+                if request.form.get("action") == "delete":
+                    db.session.delete(a)
+                else:                                   # "sent": they now know today's state
+                    if a.compound_id and a.compound is not None:
+                        a.last_price = a.compound.min_price
+                    a.last_launch_id = _newest_launch_id()
+                    a.notified_at = datetime.utcnow()
+                db.session.commit()
+            return redirect(url_for("admin_alerts"))
+        due, _ = _alerts_due()
+        return render_template("admin/alerts.html", due=due,
+                               alerts=PriceAlert.query.order_by(PriceAlert.created_at.desc()).all())
 
     @app.route("/admin/leads")
     @login_required

@@ -172,3 +172,9 @@ they point, never followed; points outside Egypt are refused). Never fill them b
 templates' inline styles (the colour variables are not semantic, so it writes a dark twin per rule); hand corrections go
 in that script's `EXTRA`, never in the generated file. A script at the top of `base.html` loads it only in a browser
 that has opened any page with `?preview=dark`; nobody else gets the file or the sun/moon button in the header.
+
+**"Notify me" alerts**: `PriceAlert` (table `price_alerts`) keeps visitors who asked to be told when a compound's
+starting price changes (`compound_id` set) or a new launch is added (empty). `POST /alerts` saves one through the same
+`public_form_gate()` as the lead forms. The site sends nothing: `/admin/alerts` lists who is due (price differs from
+`last_price`, or a launch with a higher id than `last_launch_id`) with a wa.me link carrying the message, and "Sent"
+records today's state. The box on the compound page is preview only (`?preview=alert`). Covered by `tests/test_alerts.py`.

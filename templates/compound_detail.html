@@ -151,6 +151,39 @@
         </div>
 
         <aside class="detail-sidebar">
+            {# Preview (?preview=alert): the "Notify me" box. #}
+            {% if request.args.get('preview') == 'alert' %}
+            <details class="alert-box">
+                <summary><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 8 3 8H3s3-1 3-8"/><path d="M10 20a2 2 0 0 0 4 0"/></svg>
+                    Notify me when the price changes</summary>
+                <form action="{{ url_for('alert_subscribe') }}" method="post" class="alert-box__form">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <input type="hidden" name="compound" value="{{ compound.slug }}">
+                    <div class="hp-field" aria-hidden="true">
+                        <label for="hp-alert">Website</label>
+                        <input type="text" id="hp-alert" name="{{ honeypot_field }}" tabindex="-1" autocomplete="off">
+                    </div>
+                    <input type="hidden" name="form_ts" value="{{ form_timestamp() }}">
+                    <label for="alert-name">Your name</label>
+                    <input type="text" id="alert-name" name="name" autocomplete="name" required>
+                    <label for="alert-phone">WhatsApp number</label>
+                    <input type="tel" id="alert-phone" name="phone" autocomplete="tel" inputmode="tel" placeholder="01xxxxxxxxx" required>
+                    <button type="submit" class="btn-primary btn-block">Notify me</button>
+                    <p class="alert-box__note">One WhatsApp message when the starting price of {{ compound.name }} changes. Nothing else.</p>
+                </form>
+            </details>
+            <style>
+              .alert-box{ border: 1px solid var(--color-gold); border-radius: 12px; background: var(--color-cream); margin-bottom: 16px; }
+              .alert-box summary{ display: flex; align-items: center; gap: 8px; min-height: 48px; padding: 0 16px; cursor: pointer; list-style: none;
+                font-family: var(--font-heading); font-weight: 700; font-size: 15px; color: var(--color-navy-dark); }
+              .alert-box summary::-webkit-details-marker{ display: none; }
+              .alert-box__form{ padding: 4px 16px 16px; display: grid; gap: 6px; }
+              .alert-box__form label{ font-size: 13px; font-weight: 600; color: var(--color-navy-dark); margin-top: 6px; }
+              .alert-box__form input[type=text], .alert-box__form input[type=tel]{ min-height: 44px; padding: 0 12px; border: 1px solid #d8d0c3; border-radius: 8px; font: inherit; background: #fff; }
+              .alert-box__form .btn-primary{ margin-top: 10px; }
+              .alert-box__note{ font-size: 12.5px; color: var(--color-text-muted); margin: 6px 0 0; }
+            </style>
+            {% endif %}
             <div class="inquiry-card">
                 <h3>Interested in {{ compound.name }}?</h3>
                 <p>Leave your details and our team will contact you.</p>

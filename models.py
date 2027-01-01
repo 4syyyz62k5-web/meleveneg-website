@@ -525,3 +525,25 @@ class JobLock(db.Model):
     last_error = db.Column(db.String(500))
     last_error_at = db.Column(db.DateTime)
     runs = db.Column(db.Integer, nullable=False, default=0)
+
+
+class PriceAlert(db.Model):
+    """A visitor who asked to be told when something changes ("Notify me").
+
+    compound_id set: tell them when that project's starting price changes.
+    compound_id empty: tell them when a new launch is added. Nothing here is
+    sent by the site: /admin/alerts lists who is due a message and opens
+    WhatsApp with it written, and a person presses send.
+    """
+    __tablename__ = "price_alerts"
+    id = db.Column(db.Integer, primary_key=True)
+    name = db.Column(db.String(150), nullable=False)
+    phone = db.Column(db.String(50), nullable=False)
+    compound_id = db.Column(db.Integer, db.ForeignKey("compounds.id", ondelete="CASCADE"), nullable=True)
+    compound = db.relationship("Compound")
+    # What they last knew: the starting price when they asked (or were last
+    # told), and the newest launch that existed then.
+    last_price = db.Column(db.Numeric(14, 2))
+    last_launch_id = db.Column(db.Integer, default=0)
+    created_at = db.Column(db.DateTime, default=datetime.utcnow)
+    notified_at = db.Column(db.DateTime)
