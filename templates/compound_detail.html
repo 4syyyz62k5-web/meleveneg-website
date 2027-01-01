@@ -78,7 +78,7 @@
 
             <h2>Key facts</h2>
             <ul class="fact-list">
-                <li><strong>Location:</strong> {{ compound.location_detail or compound.area }}{% if compound.area or compound.location %} · <a href="{{ area_href(compound.area or compound.location) }}">All projects in {{ compound.area or compound.location }}</a>{% endif %}</li>
+                <li><strong>Location:</strong> {{ compound.location_detail or compound.area }}{% if compound.area or compound.location %} · <a href="{{ area_href(compound.area or compound.location) }}">All projects in {{ compound.area or compound.location }}</a>{% endif %}{% if compound.latitude is not none and compound.longitude is not none %} · <a href="https://www.google.com/maps?q={{ compound.latitude }},{{ compound.longitude }}" target="_blank" rel="noopener">Open in Google Maps</a>{% endif %}</li>
                 {% if compound.land_area_acres %}<li><strong>Land Area:</strong> {{ compound.land_area_acres }} acres</li>{% endif %}
                 {% if compound.delivery_year %}<li><strong>Delivery:</strong> {{ compound.delivery_year }}</li>{% endif %}
                 <li><strong>Price Range:</strong> {{ compound.price_range_display() }}</li>

@@ -104,6 +104,8 @@
     padding: 0 14px; border-radius: 20px; border: 1px solid #e3dccf; background: #fff; color: var(--color-navy-dark);
     font: 600 14px var(--font-body, inherit); box-shadow: 0 3px 10px rgba(10,33,68,.18); cursor: pointer; }
   .loc-back.is-on{ display: inline-flex; }
+  .loc-dot{ display: block; width: 14px; height: 14px; border-radius: 50%; background: var(--color-navy); border: 2px solid #fff; box-shadow: 0 1px 5px rgba(10,33,68,.45); box-sizing: border-box; }
+  .loc-dot.is-on{ background: var(--color-gold); }
   .leaflet-tooltip.loc-tip{ background: rgba(255,255,255,.94); border: 0; border-radius: 6px; padding: 2px 7px; box-shadow: 0 1px 4px rgba(10,33,68,.2);
     color: var(--color-navy-dark); font: 600 12px var(--font-body, inherit); }
   .leaflet-tooltip.loc-tip::before{ display: none; }
@@ -112,7 +114,7 @@
 </style>
 <div class="loc-map-wrap">
   <div class="loc-map" id="loc-map" role="application" aria-label="Map of areas"></div>
-  {% if map_drill %}<button type="button" class="loc-back" id="loc-back">&larr; All regions</button>{% endif %}
+  <button type="button" class="loc-back" id="loc-back">&larr; All regions</button>
   <div class="loc-pick" aria-live="polite">
     <div>
       <p class="loc-pick__name" id="loc-pick-name">{{ map_points[0].name }}</p>
@@ -139,7 +141,8 @@
   var picked = -1;
   function card(p){
     name.textContent = p.name;
-    count.textContent = p.count + (p.count === 1 ? ' project' : ' projects');
+    count.textContent = p.count === undefined ? 'Project location' : p.count + (p.count === 1 ? ' project' : ' projects');
+    go.textContent = p.count === undefined ? 'View project' : 'View projects';
     go.href = p.url;
   }
   function light(list, i){
@@ -162,15 +165,26 @@
   function open(i){
     var p = points[i];
     markers.forEach(function(m){ map.removeLayer(m); });
+    // Neighbours along a coast share one line: names go below and above in turn.
+    var order = p.areas.slice().sort(function(a, b){ return a.lng - b.lng; });
     areaMarkers = p.areas.map(function(a, j){
+      var up = order.indexOf(a) % 2 === 1;
       var size = a.count >= 30 ? 44 : (a.count >= 10 ? 38 : 32);
       var m = L.marker([a.lat, a.lng], { icon: pinIcon(a, size, ' loc-pin--area'), title: a.name, keyboard: true,
         zIndexOffset: a.count, alt: a.name + ', ' + a.count + ' projects' }).addTo(map);
-      m.bindTooltip(a.name, { permanent: true, direction: 'bottom', offset: [0, size / 2 - 2], className: 'loc-tip' });
+      m.bindTooltip(a.name, { permanent: true, direction: up ? 'top' : 'bottom', offset: [0, up ? 2 - size / 2 : size / 2 - 2], className: 'loc-tip' });
       m.on('click', function(){ card(a); light(areaMarkers, j); });
       return m;
     });
-    map.fitBounds(p.areas.map(function(a){ return [a.lat, a.lng]; }), { padding: [50, 50], maxZoom: 11 });
+    // Projects with a point of their own: a small dot each.
+    (p.spots || []).forEach(function(s){
+      var k = areaMarkers.length;
+      var m = L.marker([s.lat, s.lng], { icon: L.divIcon({ className: '', iconSize: [14, 14], iconAnchor: [7, 7], html: '<span class="loc-dot"></span>' }),
+        title: s.name, keyboard: true, alt: s.name, zIndexOffset: 1000 }).addTo(map);
+      m.on('click', function(){ card(s); light(areaMarkers, k); });
+      areaMarkers.push(m);
+    });
+    map.fitBounds(p.areas.map(function(a){ return [a.lat, a.lng]; }).concat((p.spots || []).map(function(s){ return [s.lat, s.lng]; })), { padding: [50, 50], maxZoom: 11 });
     card(p);
     if (back) back.classList.add('is-on');
   }
@@ -190,7 +204,7 @@
     var m = L.marker([p.lat, p.lng], { icon: pinIcon(p, size, ''), title: p.name, keyboard: true, zIndexOffset: p.count, alt: p.name + ', ' + p.count + ' projects' }).addTo(map);
     m.on('click', function(){
       pick(i);
-      if (p.areas && p.areas.length) open(i);
+      if ((p.areas && p.areas.length) || (p.spots && p.spots.length)) open(i);
     });
     markers.push(m);
   });

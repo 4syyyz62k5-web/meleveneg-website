@@ -9,7 +9,7 @@ import uuid
 import xml.etree.ElementTree as ET
 from datetime import date, datetime, timedelta
 from decimal import Decimal, InvalidOperation
-from urllib.parse import urlencode
+from urllib.parse import urlencode, urlparse
 from functools import wraps
 from flask import Flask, render_template, request, redirect, url_for, flash, session, send_from_directory, jsonify, Response, make_response, abort, current_app
 from werkzeug.utils import secure_filename
@@ -563,6 +563,63 @@ def is_importable_image_url(url):
         return False
     return (parts.scheme in ("http", "https")
             and (parts.hostname or "").lower() in current_app.config["IMAGE_IMPORT_HOSTS"])
+
+
+MAPS_SHORT_HOSTS = {"maps.app.goo.gl", "goo.gl"}
+# Egypt, with a little room: a point outside this is a wrong or mistyped link.
+MAPS_LAT_RANGE = (21.5, 32.0)
+MAPS_LNG_RANGE = (24.5, 37.0)
+_MAPS_PATTERNS = (
+    re.compile(r"!3d(-?\d+\.\d+)!4d(-?\d+\.\d+)"),        # the place's own pin
+    re.compile(r"[?&](?:q|ll|query|destination)=(?:loc:)?(-?\d+\.\d+)(?:,|%2C)\s*(-?\d+\.\d+)"),
+    re.compile(r"@(-?\d+\.\d+),(-?\d+\.\d+)"),              # the map's centre
+    re.compile(r"^\s*(-?\d+\.\d+)\s*,\s*(-?\d+\.\d+)\s*$"),  # "30.01, 31.42" typed as is
+)
+
+
+def coords_from_maps_link(text, resolve=None):
+    """(lat, lng) from a pasted Google Maps link or a "lat, lng" pair, else None.
+
+    A short share link (maps.app.goo.gl/...) holds no coordinates itself, so
+    it is asked once where it points and that address is read instead. Only
+    those two Google hosts are ever asked, and the redirect is not followed:
+    the server never fetches an address a link merely points to. `resolve` is
+    a stand-in for that one request, for the tests.
+    """
+    text = (text or "").strip()
+    if not text:
+        return None
+    parts = urlparse(text) if "://" in text else None
+    if parts is not None and (parts.hostname or "").lower() in MAPS_SHORT_HOSTS and parts.scheme == "https":
+        text = (resolve or _maps_short_target)(text) or ""
+    for pattern in _MAPS_PATTERNS:
+        found = pattern.search(text)
+        if found:
+            lat, lng = float(found.group(1)), float(found.group(2))
+            if MAPS_LAT_RANGE[0] <= lat <= MAPS_LAT_RANGE[1] and MAPS_LNG_RANGE[0] <= lng <= MAPS_LNG_RANGE[1]:
+                return round(lat, 6), round(lng, 6)
+            return None
+    return None
+
+
+def _maps_short_target(url):
+    """The address a Google Maps short link redirects to, without going there."""
+    import urllib.error
+    import urllib.request
+
+    class _NoRedirect(urllib.request.HTTPRedirectHandler):
+        def redirect_request(self, *args, **kwargs):
+            return None
+
+    opener = urllib.request.build_opener(_NoRedirect)
+    try:
+        opener.open(urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0"}), timeout=6)
+    except urllib.error.HTTPError as err:
+        if err.code in (301, 302, 303, 307, 308):
+            return err.headers.get("Location") or ""
+    except Exception:                                   # noqa: BLE001
+        return ""
+    return ""
 
 
 def fetch_remote_image(url):
@@ -1344,6 +1401,18 @@ def create_app():
                 if "gallery_seed_rev" not in [
                         col["name"] for col in db.inspect(db.engine).get_columns("compounds")]:
                     raise
+
+        for coord_column in ("latitude", "longitude"):
+            if coord_column not in existing_columns:
+                try:
+                    with db.engine.connect() as connection:
+                        connection.execute(db.text(
+                            f"ALTER TABLE compounds ADD COLUMN {coord_column} DOUBLE PRECISION"))
+                        connection.commit()
+                except Exception:                       # noqa: BLE001
+                    if coord_column not in [
+                            col["name"] for col in db.inspect(db.engine).get_columns("compounds")]:
+                        raise
 
         existing_unit_columns = [col["name"] for col in inspector.get_columns("units")]
         if "is_launch" not in existing_unit_columns:
@@ -2553,6 +2622,24 @@ def create_app():
         "Sahl Hasheesh": (27.048, 33.887),
     }
 
+    def _apply_maps_link(compound):
+        """Sets or clears a compound's point from the admin form's map field.
+        A link that gives no point inside Egypt changes nothing and says so."""
+        if "maps_link" not in request.form:
+            return
+        raw = request.form.get("maps_link", "").strip()
+        if not raw:
+            compound.latitude = compound.longitude = None
+            return
+        if compound.latitude is not None and raw == f"{compound.latitude}, {compound.longitude}":
+            return
+        spot = coords_from_maps_link(raw)
+        if spot is None:
+            flash("The map link was not saved: no location inside Egypt could be read from it. "
+                  "Open the project in Google Maps, use Share > Copy link, and paste that.", "error")
+            return
+        compound.latitude, compound.longitude = spot
+
     @app.route("/locations")
     def locations():
         # Group by the top-level `location` column (e.g. "New Cairo", "North
@@ -2594,9 +2681,18 @@ def create_app():
         # The area map: one marker per region that has a known point.
         map_preview = True
         map_points = []
-        # Preview (?preview=pins): opening a region shows its sub-areas.
-        map_drill = request.args.get("preview") == "pins"
+        # Opening a region shows its sub-areas, and every project in it that
+        # has a point of its own (from a Google Maps link in the admin).
+        map_drill = True
         sub_areas = {}
+        region_spots = {}
+        for c in (Compound.query
+                  .filter(Compound.is_published == True, Compound.latitude.isnot(None),
+                          Compound.longitude.isnot(None))
+                  .order_by(Compound.name).all()):
+            region_spots.setdefault(c.location or c.area, []).append(
+                {"name": c.name, "lat": c.latitude, "lng": c.longitude,
+                 "url": url_for("compound_detail", slug=c.slug)})
         if map_drill:
             area_rows = (
                 db.session.query(location_expr.label("location_name"), Compound.area,
@@ -2620,7 +2716,8 @@ def create_app():
                     map_points.append({"name": loc["name"], "count": loc["count"], "lat": spot[0],
                                        "lng": spot[1], "dx": dx, "dy": dy,
                                        "url": area_href(loc["name"]),
-                                       "areas": areas if len(areas) >= 2 else []})
+                                       "areas": areas if len(areas) >= 2 else [],
+                                       "spots": region_spots.get(loc["name"], [])})
         return render_template("locations.html", locations=location_list,
                                map_preview=map_preview, map_points=map_points, map_drill=map_drill)
 
@@ -4333,6 +4430,7 @@ def create_app():
                 is_launch=bool(request.form.get("is_launch")),
                 is_published=bool(request.form.get("is_published")),
             )
+            _apply_maps_link(c)
             db.session.add(c)
             db.session.commit()
             flash("Compound created.", "success")
@@ -4401,6 +4499,7 @@ def create_app():
             c.location = request.form.get("location", "").strip()
             c.area = request.form.get("area", "").strip()
             c.location_detail = request.form.get("location_detail", "").strip()
+            _apply_maps_link(c)
             c.short_description = request.form.get("short_description", "").strip()
             c.full_description = request.form.get("full_description", "").strip()
             c.expert_view = request.form.get("expert_view", "").strip()

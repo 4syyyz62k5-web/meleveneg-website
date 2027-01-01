@@ -161,3 +161,9 @@ either takes effect on refresh with no compile step.
 `static/video/meleven-brand.mp4` (phones get `meleven-brand-mobile.mp4`, a cut with larger small text). The poster
 shows first; the file is fetched after `load`, and never for reduce-motion or data-saver. The slogan `<h1>` is kept
 in the page with `sr-only`. The Arabic home keeps the photo hero because the video's words are English.
+
+**Locations map**: `/locations` shows a Leaflet map with one marker per region (`REGION_COORDS`). Tapping a region
+opens it into its sub-areas (`AREA_COORDS`, points looked up on OpenStreetMap; a sub-area missing from it has no
+marker) plus a dot for every compound that has `latitude`/`longitude`. Those two columns are only ever filled from the
+"Google Maps link" field on the admin compound form (`coords_from_maps_link()`; short share links are asked once where
+they point, never followed; points outside Egypt are refused). Never fill them by guessing. Covered by `tests/test_map.py`.

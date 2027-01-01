@@ -41,6 +41,10 @@ class Compound(db.Model):
     # how a compound first seeded with photos that could never be fetched gets
     # the developer's own photos later.
     gallery_seed_rev = db.Column(db.Integer, default=0)
+    # Where the project is, taken from a Google Maps link pasted in the admin.
+    # Empty for most compounds: a pin is only ever shown from a real link.
+    latitude = db.Column(db.Float)
+    longitude = db.Column(db.Float)
     created_at = db.Column(db.DateTime, default=datetime.utcnow)
     units = db.relationship("Unit", backref="compound", lazy=True, cascade="all, delete-orphan")
     # The compound's own photo gallery (see CompoundImage). cascade matters:
