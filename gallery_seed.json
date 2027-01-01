@@ -349,5 +349,17 @@
       "https://backend.marakez.net/media/project/images/2b750156-0dad-45e4-9497-3a1c2322a7e7.jpg",
       "https://backend.marakez.net/media/project/images/0ff2d2a3-e65e-4a11-96be-23a4aa964e80.jpg"
     ]
+  },
+  "rock-capital-ii": {
+    "rev": 1,
+    "source": "https://rock-developments.com/portfolio/rock-capital-2/ (developer's own site; each photo checked by eye, 1 Jan 2027; the page notes the images are illustrative)",
+    "replace_cover": "https://prod-images.cooingestate.com/launches/cover_images/6b0703fafa0c974e5ddd255a/high.webp",
+    "photos": [
+      "https://rock-developments.com/wp-content/uploads/2026/12/2.webp",
+      "https://rock-developments.com/wp-content/uploads/2026/12/1.webp",
+      "https://rock-developments.com/wp-content/uploads/2026/12/4.webp",
+      "https://rock-developments.com/wp-content/uploads/2026/12/8.webp",
+      "https://rock-developments.com/wp-content/uploads/2026/12/6.webp"
+    ]
   }
 }
