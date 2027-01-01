@@ -1,11 +1,871 @@
 {
-  "_about": "Compound map points found by name on Google Maps (Google Places) and approved by the owner on 2 Jan 2027. Applied at startup only to a compound that has no point yet; a point set from the admin form always wins. To take one back, remove it here and clear the field in the admin.",
-  "june": {"lat": 31.0768384, "lng": 28.0891483, "place": "June by SODIC", "maps": "https://maps.google.com/maps?cid=5430846441126843063"},
-  "la-vista-ras-el-hekma": {"lat": 31.0788548, "lng": 27.9963244, "place": "La Vista Ras El Hekma", "maps": "https://maps.google.com/maps?cid=17643682268386584065"},
-  "mountain-view-icity-october": {"lat": 29.9980007, "lng": 30.9268248, "place": "Mountain View iCity October", "maps": "https://maps.google.com/maps?cid=11903341501342495860"},
-  "the-butterfly": {"lat": 30.0746875, "lng": 31.6810625, "place": "The Butterfly Compound", "maps": "https://maps.google.com/maps?cid=3866848810622553627"},
-  "kamaran": {"lat": 27.377033, "lng": 33.6574209, "place": "Kamaran", "maps": "https://maps.google.com/maps?cid=5144416711688095241"},
-  "ogami-ras-el-hekma": {"lat": 31.0889947, "lng": 27.9927708, "place": "Nobu North Coast, inside Ogami (the project itself is not listed by name)", "maps": "https://maps.google.com/maps?cid=12241350107533601793"},
-  "mountain-view-icity-new-cairo": {"lat": 30.0710188, "lng": 31.5864856, "place": "MV park - Mountain view icity (a part inside the compound)", "maps": "https://maps.google.com/maps?cid=10031725657820734550"},
-  "crescent-walk": {"lat": 29.9563286, "lng": 31.450565, "place": "District5 - Marakez (the parent project of Crescent Walk)", "maps": "https://maps.google.com/maps?cid=955464343801265398"}
+ "_about": "Compound map points found by name on Google Maps (Google Places) on 2 Jan 2027 at the owner's request. 'place' is the name of the Google listing the point comes from; where that is a parent project, a part inside it or a showroom, it says so. Applied at startup only to a compound that has no point yet; a point set from the admin form always wins. To take one back, remove it here and clear the field in the admin.",
+ "june": {
+  "lat": 31.0768384,
+  "lng": 28.0891483,
+  "place": "June by SODIC",
+  "maps": "https://maps.google.com/maps?cid=5430846441126843063"
+ },
+ "la-vista-ras-el-hekma": {
+  "lat": 31.0788548,
+  "lng": 27.9963244,
+  "place": "La Vista Ras El Hekma",
+  "maps": "https://maps.google.com/maps?cid=17643682268386584065"
+ },
+ "mountain-view-icity-october": {
+  "lat": 29.9980007,
+  "lng": 30.9268248,
+  "place": "Mountain View iCity October",
+  "maps": "https://maps.google.com/maps?cid=11903341501342495860"
+ },
+ "the-butterfly": {
+  "lat": 30.0746875,
+  "lng": 31.6810625,
+  "place": "The Butterfly Compound",
+  "maps": "https://maps.google.com/maps?cid=3866848810622553627"
+ },
+ "kamaran": {
+  "lat": 27.377033,
+  "lng": 33.6574209,
+  "place": "Kamaran",
+  "maps": "https://maps.google.com/maps?cid=5144416711688095241"
+ },
+ "ogami-ras-el-hekma": {
+  "lat": 31.0889947,
+  "lng": 27.9927708,
+  "place": "Nobu North Coast, inside Ogami (the project itself is not listed by name)",
+  "maps": "https://maps.google.com/maps?cid=12241350107533601793"
+ },
+ "mountain-view-icity-new-cairo": {
+  "lat": 30.0710188,
+  "lng": 31.5864856,
+  "place": "MV park - Mountain view icity (a part inside the compound)",
+  "maps": "https://maps.google.com/maps?cid=10031725657820734550"
+ },
+ "crescent-walk": {
+  "lat": 29.9563286,
+  "lng": 31.450565,
+  "place": "District5 - Marakez (the parent project of Crescent Walk)",
+  "maps": "https://maps.google.com/maps?cid=955464343801265398"
+ },
+ "97-hills": {
+  "lat": 30.0734707,
+  "lng": 31.5940773,
+  "place": "97 Hills by Palm Hills"
+ },
+ "acasa-alma": {
+  "lat": 29.9458264,
+  "lng": 31.5518647,
+  "place": "Acasa Alma"
+ },
+ "aliva-mountain-view-mostakbal-city": {
+  "lat": 30.050917,
+  "lng": 31.6733178,
+  "place": "Mountain View ALIVA"
+ },
+ "aquamarine-june": {
+  "lat": 31.0768384,
+  "lng": 28.0891483,
+  "place": "June by SODIC (parent project)"
+ },
+ "aria": {
+  "lat": 30.0517658,
+  "lng": 31.6140135,
+  "place": "Aria Compound - Mostakbal City"
+ },
+ "ashgar-city": {
+  "lat": 29.9373357,
+  "lng": 31.0258074,
+  "place": "104 ashgar city (a building inside the project)"
+ },
+ "azha": {
+  "lat": 29.7200202,
+  "lng": 32.3682443,
+  "place": "Azha Ain Sokhna"
+ },
+ "azha-north-coast": {
+  "lat": 31.0944552,
+  "lng": 27.9214364,
+  "place": "AZHA North"
+ },
+ "badya": {
+  "lat": 29.8493342,
+  "lng": 30.9234952,
+  "place": "Badya by Palm Hills Developments"
+ },
+ "begonia-residence": {
+  "lat": 30.0027571,
+  "lng": 31.4746016,
+  "place": "Begonia Residence"
+ },
+ "beta-greens": {
+  "lat": 30.0620589,
+  "lng": 31.6551294,
+  "place": "Compound Beta Greens New Cairo"
+ },
+ "blanca-gardens": {
+  "lat": 26.8622443,
+  "lng": 33.9809211,
+  "place": "Blanca Gardens"
+ },
+ "blanca-gardens-2": {
+  "lat": 26.8622443,
+  "lng": 33.9809211,
+  "place": "Blanca Gardens"
+ },
+ "blanca-gardens-collection": {
+  "lat": 26.8622443,
+  "lng": 33.9809211,
+  "place": "Blanca Gardens"
+ },
+ "boho-el-sokhna": {
+  "lat": 29.3088415,
+  "lng": 32.5997754,
+  "place": "BOHO Sokhna"
+ },
+ "brellia-the-groove": {
+  "lat": 29.4960634,
+  "lng": 32.4238179,
+  "place": "The Groove Sokhna"
+ },
+ "canyon8": {
+  "lat": 29.9884599,
+  "lng": 31.7955096,
+  "place": "Canyon8"
+ },
+ "catalan-in-new-capital-city": {
+  "lat": 29.9541974,
+  "lng": 31.7252644,
+  "place": "Catalan Mall, N5 R7 New Capital"
+ },
+ "centrada-one": {
+  "lat": 29.8962282,
+  "lng": 30.9031255,
+  "place": "Centrada One Mall"
+ },
+ "centrada-rise": {
+  "lat": 30.011263,
+  "lng": 31.015955,
+  "place": "Centrada Rise"
+ },
+ "chapters-residence-r8": {
+  "lat": 29.983158,
+  "lng": 31.784019,
+  "place": "Chapters Residence New Capital"
+ },
+ "citystars-park-street": {
+  "lat": 29.9849149,
+  "lng": 31.3686859,
+  "place": "City stars park st."
+ },
+ "cityzen": {
+  "lat": 30.0640569,
+  "lng": 31.6402563,
+  "place": "Cityzen - AlQamzi"
+ },
+ "cityzen-2": {
+  "lat": 30.0640569,
+  "lng": 31.6402563,
+  "place": "Cityzen - AlQamzi"
+ },
+ "club-hill-solare": {
+  "lat": 31.0848847,
+  "lng": 28.0380963,
+  "place": "Solare Misr Italia Properties"
+ },
+ "club-views-sarai": {
+  "lat": 30.0957165,
+  "lng": 31.7064954,
+  "place": "Eastwave, Sarai Compound (inside Sarai)"
+ },
+ "clubside-apartments-district-5": {
+  "lat": 29.9563286,
+  "lng": 31.450565,
+  "place": "District5 - Marakez (parent project)"
+ },
+ "collage-ivoire-east": {
+  "lat": 29.9886924,
+  "lng": 31.536509,
+  "place": "IVOIRE EAST - PRE DEVELOPMENT"
+ },
+ "commonhaus": {
+  "lat": 30.0381736,
+  "lng": 30.9793528,
+  "place": "Commonhaus Upwyde"
+ },
+ "diplo-east": {
+  "lat": 29.9788064,
+  "lng": 31.763408,
+  "place": "Diplo East - MBG Developments"
+ },
+ "downtown-extension-in-al-alamein": {
+  "lat": 30.8546015,
+  "lng": 28.8522568,
+  "place": "Alamein Downtown Towers (Downtown New Alamein)"
+ },
+ "el-patio-5-east": {
+  "lat": 30.1522735,
+  "lng": 31.6318994,
+  "place": "El Patio 5 East By La Vista Developments"
+ },
+ "el-patio-oro-phase-1": {
+  "lat": 30.0233215,
+  "lng": 31.591666,
+  "place": "El Patio Oro By La Vista Developments"
+ },
+ "el-patio-oro-phase-3": {
+  "lat": 30.0233215,
+  "lng": 31.591666,
+  "place": "El Patio Oro By La Vista Developments"
+ },
+ "el-patio-oro-phase-4": {
+  "lat": 30.0233215,
+  "lng": 31.591666,
+  "place": "El Patio Oro By La Vista Developments"
+ },
+ "el-patio-prime": {
+  "lat": 30.1720762,
+  "lng": 31.6015285,
+  "place": "El Patio Prime"
+ },
+ "elea-azha-north": {
+  "lat": 31.0944552,
+  "lng": 27.9214364,
+  "place": "AZHA North"
+ },
+ "elva-il-monte-galala": {
+  "lat": 29.5046586,
+  "lng": 32.4110946,
+  "place": "Il Monte Galala Beach"
+ },
+ "esse-residence": {
+  "lat": 30.096142,
+  "lng": 31.6923786,
+  "place": "Esse Residence"
+ },
+ "etapa-square": {
+  "lat": 30.0573626,
+  "lng": 30.9779722,
+  "place": "Etapa Square"
+ },
+ "golden-gate": {
+  "lat": 30.0197181,
+  "lng": 31.5106542,
+  "place": "Redcon Properties, at Golden Gate"
+ },
+ "hacienda-waters": {
+  "lat": 31.0857895,
+  "lng": 28.1166466,
+  "place": "Hacienda Waters"
+ },
+ "hacienda-west": {
+  "lat": 31.0851689,
+  "lng": 27.9531338,
+  "place": "Hacienda West - Palm Hills"
+ },
+ "hadaba": {
+  "lat": 30.0038962,
+  "lng": 31.0905782,
+  "place": "Hadaba by PRE Developments"
+ },
+ "hom-october-gardens": {
+  "lat": 29.922116,
+  "lng": 31.0726525,
+  "place": "HOM zaya developments"
+ },
+ "home-residence": {
+  "lat": 29.9442961,
+  "lng": 31.5692856,
+  "place": "Home Residence"
+ },
+ "il-bayou": {
+  "lat": 27.0183068,
+  "lng": 33.8896868,
+  "place": "il Bayou"
+ },
+ "il-latini-city-edge": {
+  "lat": 30.8569677,
+  "lng": 28.9072378,
+  "place": "Latin District, New Alamein"
+ },
+ "il-latini-sed": {
+  "lat": 30.8569677,
+  "lng": 28.9072378,
+  "place": "Latin District, New Alamein"
+ },
+ "ivoire-east": {
+  "lat": 29.9886924,
+  "lng": 31.536509,
+  "place": "IVOIRE EAST - PRE DEVELOPMENT"
+ },
+ "ivoire-west": {
+  "lat": 30.063222,
+  "lng": 30.9757421,
+  "place": "Ivoire By PRE Developments"
+ },
+ "jebal-el-sokhna": {
+  "lat": 29.4662509,
+  "lng": 32.4621721,
+  "place": "Jebal beach"
+ },
+ "jebal-el-sokhna-aqua-zone": {
+  "lat": 29.4662509,
+  "lng": 32.4621721,
+  "place": "Jebal beach"
+ },
+ "jebal-el-sokhna-sea-walk": {
+  "lat": 29.4662509,
+  "lng": 32.4621721,
+  "place": "Jebal beach"
+ },
+ "jirian-mountain-view": {
+  "lat": 30.034596,
+  "lng": 30.8292102,
+  "place": "Jirian Palmhills (one city by the three developers)"
+ },
+ "jirian-nations-of-sky": {
+  "lat": 30.034596,
+  "lng": 30.8292102,
+  "place": "Jirian Palmhills (one city by the three developers)"
+ },
+ "jirian-palm-hills": {
+  "lat": 30.034596,
+  "lng": 30.8292102,
+  "place": "Jirian Palmhills (one city by the three developers)"
+ },
+ "jura-phase-2": {
+  "lat": 29.4700001,
+  "lng": 32.4556089,
+  "place": "JURA El Galala Ain Sokhna"
+ },
+ "karmell-new-zayed": {
+  "lat": 30.0605709,
+  "lng": 30.8841452,
+  "place": "compound karmell sodic"
+ },
+ "kings-way": {
+  "lat": 29.949548,
+  "lng": 30.8333089,
+  "place": "Kingsway Mountain View"
+ },
+ "koun": {
+  "lat": 31.0800565,
+  "lng": 28.0151203,
+  "place": "Koun North Coast"
+ },
+ "la-verde-casette": {
+  "lat": 29.986614,
+  "lng": 31.7763446,
+  "place": "La Verde New Capital"
+ },
+ "la-verde-new-capital": {
+  "lat": 29.986614,
+  "lng": 31.7763446,
+  "place": "La Verde New Capital"
+ },
+ "la-vista-6": {
+  "lat": 29.3835815,
+  "lng": 32.5482089,
+  "place": "La Vista 6"
+ },
+ "la-vista-6-phase-1": {
+  "lat": 29.3835815,
+  "lng": 32.5482089,
+  "place": "La Vista 6"
+ },
+ "la-vista-6-phase-2": {
+  "lat": 29.3835815,
+  "lng": 32.5482089,
+  "place": "La Vista 6"
+ },
+ "la-vista-cascada": {
+  "lat": 30.9868595,
+  "lng": 28.7155999,
+  "place": "La Vista Cascada"
+ },
+ "la-vista-city": {
+  "lat": 30.0058832,
+  "lng": 31.5843341,
+  "place": "La vista City New Capital"
+ },
+ "la-vista-gardens": {
+  "lat": 29.3408985,
+  "lng": 32.5822206,
+  "place": "LA VISTA GARDENS"
+ },
+ "la-vista-ray": {
+  "lat": 29.1853853,
+  "lng": 32.6326142,
+  "place": "LA VISTA RAY"
+ },
+ "lacerta": {
+  "lat": 29.7200202,
+  "lng": 32.3682443,
+  "place": "Azha Ain Sokhna"
+ },
+ "lagoona-la-vista-ras-el-hekma": {
+  "lat": 31.0788548,
+  "lng": 27.9963244,
+  "place": "La Vista Ras El Hekma (parent project)"
+ },
+ "lagoons-new-capital": {
+  "lat": 29.9868056,
+  "lng": 31.7814167,
+  "place": "Lagoons New Capital"
+ },
+ "laguna-bay": {
+  "lat": 29.3408639,
+  "lng": 32.5927234,
+  "place": "Laguna Bay"
+ },
+ "lasirena-north-coast": {
+  "lat": 31.0228412,
+  "lng": 28.5255196,
+  "place": "la sirena north coast"
+ },
+ "lasirena-palm-beach": {
+  "lat": 29.7358895,
+  "lng": 32.3969002,
+  "place": "La Sirena Palm Beach Resort"
+ },
+ "lvls-mountain-view": {
+  "lat": 31.0589888,
+  "lng": 28.2373356,
+  "place": "LVLS - Mountain View"
+ },
+ "m-residence": {
+  "lat": 29.5046586,
+  "lng": 32.4110946,
+  "place": "Il Monte Galala Beach"
+ },
+ "maesta-il-monte-galala": {
+  "lat": 29.5046586,
+  "lng": 32.4110946,
+  "place": "Il Monte Galala Beach"
+ },
+ "maesta-towers-il-mont-glala": {
+  "lat": 29.5046586,
+  "lng": 32.4110946,
+  "place": "Il Monte Galala Beach"
+ },
+ "mall-t-square": {
+  "lat": 30.031467,
+  "lng": 31.000809,
+  "place": "T-Square mall"
+ },
+ "marina-towers-il-monte-galala": {
+  "lat": 29.5046586,
+  "lng": 32.4110946,
+  "place": "Il Monte Galala Beach"
+ },
+ "marsa-baghush": {
+  "lat": 31.1775746,
+  "lng": 27.6561502,
+  "place": "Marsa Baghush"
+ },
+ "marseilia-beach-4": {
+  "lat": 30.946845,
+  "lng": 28.803854,
+  "place": "Marseilia beach 4"
+ },
+ "masaya-in-sidi-abdel-rahman": {
+  "lat": 31.0020216,
+  "lng": 28.7049982,
+  "place": "Masaya Sidi Abdelrahman - EGYGAB"
+ },
+ "mayan": {
+  "lat": 30.077795,
+  "lng": 31.472474,
+  "place": "MAYAN Compound New Cairo"
+ },
+ "mayan-el-shorouk": {
+  "lat": 30.1193257,
+  "lng": 31.6325019,
+  "place": "Mayan El Shorouk by STM"
+ },
+ "mini-egypt": {
+  "lat": 29.7529529,
+  "lng": 32.394774,
+  "place": "Lasirena Mini Egypt"
+ },
+ "mountain-view-4": {
+  "lat": 29.9849216,
+  "lng": 31.0800406,
+  "place": "Mountain view 4"
+ },
+ "mountain-view-chillout-park": {
+  "lat": 29.9939588,
+  "lng": 30.8906851,
+  "place": "Mountain view Chillout park"
+ },
+ "mountain-view-executive-residence-katameya": {
+  "lat": 29.9901046,
+  "lng": 31.5103916,
+  "place": "Mountain View Executive Residence Katameya"
+ },
+ "mountain-view-hyde-park": {
+  "lat": 29.9907783,
+  "lng": 31.5550366,
+  "place": "Mountain View Hyde Park - MVHP"
+ },
+ "mountain-view-sokhna": {
+  "lat": 29.1838265,
+  "lng": 32.6337917,
+  "place": "Mountain View sokhna 1"
+ },
+ "naia-bay-phase-1": {
+  "lat": 31.0868005,
+  "lng": 27.9254001,
+  "place": "Naia Bay"
+ },
+ "naia-bay-phase-2": {
+  "lat": 31.0868005,
+  "lng": 27.9254001,
+  "place": "Naia Bay"
+ },
+ "nurai": {
+  "lat": 30.0240388,
+  "lng": 31.5252246,
+  "place": "Nurai"
+ },
+ "ojo-murano": {
+  "lat": 29.5908024,
+  "lng": 32.3403872,
+  "place": "Murano wadi degla"
+ },
+ "olive-oasis-solare": {
+  "lat": 31.0848847,
+  "lng": 28.0380963,
+  "place": "Solare Misr Italia Properties"
+ },
+ "one-ninety": {
+  "lat": 30.0136025,
+  "lng": 31.4078961,
+  "place": "One Ninety"
+ },
+ "ophelia-azha-ras-el-hekma": {
+  "lat": 31.0944552,
+  "lng": 27.9214364,
+  "place": "AZHA North"
+ },
+ "palm-hills-alexandria": {
+  "lat": 31.1587995,
+  "lng": 29.9465056,
+  "place": "Palm Hills Alexandria"
+ },
+ "park-central-terraces": {
+  "lat": 30.0462288,
+  "lng": 31.6601014,
+  "place": "Haptown Hassan Allam Properties (parent project)"
+ },
+ "pearl-june": {
+  "lat": 31.0768384,
+  "lng": 28.0891483,
+  "place": "June by SODIC (parent project)"
+ },
+ "phia-il-monte-galala": {
+  "lat": 29.5046586,
+  "lng": 32.4110946,
+  "place": "Il Monte Galala Beach"
+ },
+ "point-90-mall": {
+  "lat": 30.0203208,
+  "lng": 31.4950277,
+  "place": "Point 90 Mall"
+ },
+ "prk-vie": {
+  "lat": 30.028026,
+  "lng": 31.5276647,
+  "place": "Prk Vie New Cairo"
+ },
+ "q-north": {
+  "lat": 30.9789095,
+  "lng": 28.7156808,
+  "place": "Q North"
+ },
+ "r4-the-grove": {
+  "lat": 31.069445,
+  "lng": 28.121653,
+  "place": "Ramla North Coast (parent project)"
+ },
+ "ranches": {
+  "lat": 30.0956878,
+  "lng": 30.8703294,
+  "place": "Ranches Dorra"
+ },
+ "ray-residence": {
+  "lat": 29.9682683,
+  "lng": 31.7804606,
+  "place": "O1 - R8 - New Capital (Ray Residence- Radix Development)"
+ },
+ "red": {
+  "lat": 30.0615099,
+  "lng": 31.6578615,
+  "place": "RED by Cornerstone Development"
+ },
+ "riva-the-groove": {
+  "lat": 29.4960634,
+  "lng": 32.4238179,
+  "place": "The Groove Sokhna"
+ },
+ "rivette-amwaj": {
+  "lat": 30.9962921,
+  "lng": 28.6800808,
+  "place": "Amwaj north coast (parent project)"
+ },
+ "rock-eden": {
+  "lat": 29.9372695,
+  "lng": 31.052221,
+  "place": "B1 Rock Eden Compound"
+ },
+ "rock-green": {
+  "lat": 30.118562,
+  "lng": 31.692549,
+  "place": "Rock Green"
+ },
+ "rosail-in-mostakbal-city": {
+  "lat": 30.0701875,
+  "lng": 31.6423125,
+  "place": "Rosail city"
+ },
+ "safia-ras-el-hekma": {
+  "lat": 31.0620891,
+  "lng": 28.2022195,
+  "place": "Safia - IL Cazar"
+ },
+ "salt-north-coast": {
+  "lat": 31.0811775,
+  "lng": 28.166758,
+  "place": "Salt - Tatweer Misr"
+ },
+ "seazen": {
+  "lat": 31.0688546,
+  "lng": 28.3525583,
+  "place": "Seazen North Coast - AlQamzi"
+ },
+ "seazen-phase-1": {
+  "lat": 31.0688546,
+  "lng": 28.3525583,
+  "place": "Seazen North Coast - AlQamzi"
+ },
+ "sereia-the-groove": {
+  "lat": 29.4960634,
+  "lng": 32.4238179,
+  "place": "The Groove Sokhna"
+ },
+ "sodic-east": {
+  "lat": 30.1607443,
+  "lng": 31.6655555,
+  "place": "Sodic East New Heliopolis"
+ },
+ "stei8ht": {
+  "lat": 30.0795613,
+  "lng": 31.4882205,
+  "place": "Steight compound by LMD"
+ },
+ "stone-residence": {
+  "lat": 29.9788554,
+  "lng": 31.3801266,
+  "place": "Stone Residence Gate 1"
+ },
+ "suli-golf-residence": {
+  "lat": 29.9671936,
+  "lng": 31.7837405,
+  "place": "Suli Golf Residence"
+ },
+ "surf-and-sand-seazen": {
+  "lat": 31.0688546,
+  "lng": 28.3525583,
+  "place": "Seazen North Coast - AlQamzi"
+ },
+ "swan-lake-west": {
+  "lat": 30.0037703,
+  "lng": 30.9978578,
+  "place": "Swan Lake October Compound"
+ },
+ "swanlake-residences": {
+  "lat": 30.0746822,
+  "lng": 31.463687,
+  "place": "Swan Lake Residences"
+ },
+ "swissotel-residences-naia-bay": {
+  "lat": 31.0868005,
+  "lng": 27.9254001,
+  "place": "Naia Bay"
+ },
+ "talah-in-new-capital-city": {
+  "lat": 29.9564485,
+  "lng": 31.7247862,
+  "place": "TALAH New Plan Development - New Capital"
+ },
+ "talala": {
+  "lat": 30.1611371,
+  "lng": 31.6821533,
+  "place": "Talala NewHeliopolis"
+ },
+ "telal-east": {
+  "lat": 30.079409,
+  "lng": 31.5980362,
+  "place": "Telal East (Roya)"
+ },
+ "telal-north-coast": {
+  "lat": 31.0081696,
+  "lng": 28.608729,
+  "place": "Telal El Alamein"
+ },
+ "telal-shores": {
+  "lat": 29.39286,
+  "lng": 32.5399151,
+  "place": "Telal Ain Sokhna"
+ },
+ "telal-sokhna": {
+  "lat": 29.39286,
+  "lng": 32.5399151,
+  "place": "Telal Ain Sokhna"
+ },
+ "the-beach-top-lvls": {
+  "lat": 31.0589888,
+  "lng": 28.2373356,
+  "place": "LVLS - Mountain View"
+ },
+ "the-brooks": {
+  "lat": 29.9805802,
+  "lng": 31.3749926,
+  "place": "The BROOKS Compound New Cairo"
+ },
+ "the-crown-extension": {
+  "lat": 29.9899158,
+  "lng": 31.0491044,
+  "place": "The Crown Palm Hills (parent project)"
+ },
+ "the-flow": {
+  "lat": 30.0710357,
+  "lng": 30.9901501,
+  "place": "The flow. Zaya development"
+ },
+ "the-great-lawn-park-central": {
+  "lat": 30.0462288,
+  "lng": 31.6601014,
+  "place": "Haptown Hassan Allam Properties (parent project)"
+ },
+ "the-island-zahra": {
+  "lat": 30.9315877,
+  "lng": 28.7927113,
+  "place": "Zahra - Morshedy Group"
+ },
+ "the-lakes-sodic-east": {
+  "lat": 30.1607443,
+  "lng": 31.6655555,
+  "place": "Sodic East New Heliopolis"
+ },
+ "the-lakes-villas-bloomfields": {
+  "lat": 30.0713258,
+  "lng": 31.6526711,
+  "place": "BloomFields Site - Mostakbal City"
+ },
+ "the-phoenix-swanlake-residences": {
+  "lat": 30.0746822,
+  "lng": 31.463687,
+  "place": "Swan Lake Residences"
+ },
+ "the-red-residence": {
+  "lat": 30.044558,
+  "lng": 31.5288939,
+  "place": "The Red Residence By ABM"
+ },
+ "the-valleys": {
+  "lat": 30.0462288,
+  "lng": 31.6601014,
+  "place": "Haptown Hassan Allam Properties (parent project)"
+ },
+ "the-valleys-phase-3": {
+  "lat": 30.0462288,
+  "lng": 31.6601014,
+  "place": "Haptown Hassan Allam Properties (parent project)"
+ },
+ "the-view-waterway": {
+  "lat": 30.0196278,
+  "lng": 31.5133417,
+  "place": "The WaterWay - The View"
+ },
+ "the-waterway-new-cairo": {
+  "lat": 30.041309,
+  "lng": 31.4771017,
+  "place": "The Waterway Residential"
+ },
+ "the-waterway-north-coast": {
+  "lat": 31.0689544,
+  "lng": 28.3450598,
+  "place": "The Waterway North Coast"
+ },
+ "the-waterway-north-coast-phase-two": {
+  "lat": 31.0689544,
+  "lng": 28.3450598,
+  "place": "The Waterway North Coast"
+ },
+ "the-waterway-villas": {
+  "lat": 30.0402249,
+  "lng": 31.5085015,
+  "place": "The Waterway Villas"
+ },
+ "three-sixty": {
+  "lat": 30.0277362,
+  "lng": 31.5510843,
+  "place": "3sixty By LMD"
+ },
+ "v40": {
+  "lat": 30.0279783,
+  "lng": 31.5032322,
+  "place": "V40 - City Edge Development"
+ },
+ "vela-azha-ras-el-hekma": {
+  "lat": 31.0944552,
+  "lng": 27.9214364,
+  "place": "AZHA North"
+ },
+ "vie-halo": {
+  "lat": 30.0599586,
+  "lng": 31.5375735,
+  "place": "Vie\\Halo"
+ },
+ "vye-sodic": {
+  "lat": 30.0639796,
+  "lng": 30.8829127,
+  "place": "VYE Sodic New Zayed"
+ },
+ "w-signature": {
+  "lat": 30.0195837,
+  "lng": 31.4755411,
+  "place": "W Signature by The Waterway Developments"
+ },
+ "w55": {
+  "lat": 30.0419111,
+  "lng": 31.508651,
+  "place": "W55 by The Waterway Developments"
+ },
+ "westrict": {
+  "lat": 30.0516691,
+  "lng": 31.0428516,
+  "place": "Westrict TLD"
+ },
+ "zahra-morshedy-group": {
+  "lat": 30.9315877,
+  "lng": 28.7927113,
+  "place": "Zahra - Morshedy Group"
+ },
+ "zed": {
+  "lat": 30.0474312,
+  "lng": 31.0023451,
+  "place": "ZED Tower Mall (at ZED Sheikh Zayed)"
+ },
+ "zed-east": {
+  "lat": 29.9835381,
+  "lng": 31.5630881,
+  "place": "Zed East New Cairo - Ora Developers"
+ },
+ "zoya-ghazala-bay": {
+  "lat": 31.0240543,
+  "lng": 28.5989309,
+  "place": "Zoya Ghazala Bay Showroom (on the coast road at the project)"
+ }
 }
