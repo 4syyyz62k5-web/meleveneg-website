@@ -90,6 +90,31 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@600;700;800&family=Jost:wght@400;500;600&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+{# Dark mode, preview only: it starts once the page is opened with ?preview=dark
+   and stays on for that browser; nothing loads for anyone else. #}
+<script>
+(function(){
+  var s; try { s = window.localStorage; } catch (e) { return; }
+  try {
+    if (/[?&]preview=dark(&|$)/.test(location.search)) { s.setItem('mv_dark_preview', '1'); if (!s.getItem('mv_theme')) s.setItem('mv_theme', 'dark'); }
+    if (s.getItem('mv_dark_preview') !== '1') return;
+    var l = document.createElement('link'); l.rel = 'stylesheet'; l.href = "{{ url_for('static', filename='css/dark.css') }}";
+    document.head.appendChild(l);
+    var set = function(t){ document.documentElement.setAttribute('data-theme', t); };
+    set(s.getItem('mv_theme') === 'dark' ? 'dark' : 'light');
+    document.addEventListener('DOMContentLoaded', function(){
+      var pill = document.querySelector('.site-header .lang-pill'); if (!pill) return;
+      var b = document.createElement('button'); b.type = 'button'; b.className = 'theme-toggle';
+      var draw = function(){ var d = document.documentElement.getAttribute('data-theme') === 'dark';
+        b.setAttribute('aria-label', d ? 'Switch to light mode' : 'Switch to dark mode');
+        b.innerHTML = d ? '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="4.500"/><path d="M12 2v2.500M12 19.500V22M2 12h2.500M19.500 12H22M4.900 4.900l1.800 1.800M17.300 17.300l1.800 1.800M4.900 19.100l1.800-1.800M17.300 6.700l1.800-1.800"/></svg>'
+                        : '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M20 14.500A8 8 0 1 1 9.500 4a6.500 6.500 0 0 0 10.500 10.500z"/></svg>'; };
+      b.addEventListener('click', function(){ var n = document.documentElement.getAttribute('data-theme') === 'dark' ? 'light' : 'dark'; set(n); try { s.setItem('mv_theme', n); } catch (e) {} draw(); });
+      draw(); pill.parentNode.insertBefore(b, pill);
+    });
+  } catch (e) {}
+})();
+</script>
 <style>
   /* ---------------------------------------------------------------
      Header overlay — floats transparently on top of the hero image
