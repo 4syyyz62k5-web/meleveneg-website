@@ -151,8 +151,7 @@
         </div>
 
         <aside class="detail-sidebar">
-            {# Preview (?preview=alert): the "Notify me" box. #}
-            {% if request.args.get('preview') == 'alert' %}
+            {# The "Notify me" box. #}
             <details class="alert-box">
                 <summary><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 8 3 8H3s3-1 3-8"/><path d="M10 20a2 2 0 0 0 4 0"/></svg>
                     Notify me when the price changes</summary>
@@ -183,7 +182,6 @@
               .alert-box__form .btn-primary{ margin-top: 10px; }
               .alert-box__note{ font-size: 12.5px; color: var(--color-text-muted); margin: 6px 0 0; }
             </style>
-            {% endif %}
             <div class="inquiry-card">
                 <h3>Interested in {{ compound.name }}?</h3>
                 <p>Leave your details and our team will contact you.</p>

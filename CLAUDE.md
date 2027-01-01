@@ -177,4 +177,4 @@ that has opened any page with `?preview=dark`; nobody else gets the file or the 
 starting price changes (`compound_id` set) or a new launch is added (empty). `POST /alerts` saves one through the same
 `public_form_gate()` as the lead forms. The site sends nothing: `/admin/alerts` lists who is due (price differs from
 `last_price`, or a launch with a higher id than `last_launch_id`) with a wa.me link carrying the message, and "Sent"
-records today's state. The box on the compound page is preview only (`?preview=alert`). Covered by `tests/test_alerts.py`.
+records today's state. The box sits in the sidebar of the English compound page. Covered by `tests/test_alerts.py`.

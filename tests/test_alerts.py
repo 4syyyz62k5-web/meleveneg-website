@@ -19,11 +19,9 @@ with application.app_context():
     db.session.commit()
 
 page = c.get("/compound/ogami").get_data(as_text=True)
-check("visitors do not see the box before it is approved", "alert-box" not in page)
-page = c.get("/compound/ogami?preview=alert").get_data(as_text=True)
-check("the preview shows the box with its form", 'class="alert-box"' in page and 'name="phone"' in page)
+check("the compound page shows the box with its form", 'class="alert-box"' in page and 'name="phone"' in page)
 
-token, ts = fields(c, "/compound/ogami?preview=alert")
+token, ts = fields(c, "/compound/ogami")
 form = {"csrf_token": token, "form_ts": ts, "compound": "ogami", "name": "Ahmed Hassan", "phone": "010 1234 5678"}
 c.post("/alerts", data=form)
 with application.app_context():
@@ -58,7 +56,7 @@ with application.app_context():
     check("pressing Sent clears them until the next change",
           "Nobody is waiting" in page and float(PriceAlert.query.one().last_price) == 17500000)
 
-token, ts = fields(c, "/compound/ogami?preview=alert")
+token, ts = fields(c, "/compound/ogami")
 c.post("/alerts", data={"csrf_token": token, "form_ts": ts, "name": "Mona Adel", "phone": "+20 111 222 3334"})
 with application.app_context():
     db.session.add(Compound(name="New Tower", slug="new-tower", developer="Ora", location="New Cairo",
