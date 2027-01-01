@@ -1586,6 +1586,11 @@ def create_app():
             "seashore-hyde-park-north": (8480000, 7497658),
             "salt-north-coast": (9770000, 7916000),
             "zed-east": (11790000, 8900000),
+            # Jan 2027: "From" sat below the cheapest unit actually listed, so
+            # it now equals that unit. Il Bayou is left alone: one unit only.
+            "june": (21823000, 26768000),
+            "silversands-north-coast": (8900000, 13200000),
+            "tuban-el-gouna": (540000, 552000),
         }
         # One developer, two spellings (Dec 2026, approved by the owner). The
         # logo row follows the name, so every Modon project gets the logo.
