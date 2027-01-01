@@ -867,5 +867,167 @@
   "lat": 31.0240543,
   "lng": 28.5989309,
   "place": "Zoya Ghazala Bay Showroom (on the coast road at the project)"
+ },
+ "baymount": {
+  "lat": 29.4889885,
+  "lng": 32.4314824,
+  "place": "MAVEN Baymount Sokhna Engineering Office (an office, not the project)",
+  "unsure": "Not the project's own listing; added on the owner's word, 2 Jan 2027"
+ },
+ "palm-hills-new-cairo": {
+  "lat": 30.0446497,
+  "lng": 31.5418305,
+  "place": "Gate 1 - Palm Hills Katameya PK2 (another Palm Hills project?)",
+  "unsure": "Not the project's own listing; added on the owner's word, 2 Jan 2027"
+ },
+ "mountain-view-1-1": {
+  "lat": 30.0473142,
+  "lng": 31.4969666,
+  "place": "Mountain View 1.1 (a broker's listing, not the site)",
+  "unsure": "Not the project's own listing; added on the owner's word, 2 Jan 2027"
+ },
+ "mountain-view-1-1-phase-2": {
+  "lat": 30.0473142,
+  "lng": 31.4969666,
+  "place": "Mountain View 1.1 (a broker's listing, not the site)",
+  "unsure": "Not the project's own listing; added on the owner's word, 2 Jan 2027"
+ },
+ "rock-capital-ii": {
+  "lat": 30.0121655,
+  "lng": 31.6231983,
+  "place": "Rock Capital 2 (point looks outside the New Capital)",
+  "unsure": "Not the project's own listing; added on the owner's word, 2 Jan 2027"
+ },
+ "r3-oasis": {
+  "lat": 31.069445,
+  "lng": 28.121653,
+  "place": "Ramla North Coast (only if these two are Ramla; still waiting for your answer)",
+  "unsure": "Not the project's own listing; added on the owner's word, 2 Jan 2027"
+ },
+ "r8-breeze": {
+  "lat": 31.069445,
+  "lng": 28.121653,
+  "place": "Ramla North Coast (only if these two are Ramla; still waiting for your answer)",
+  "unsure": "Not the project's own listing; added on the owner's word, 2 Jan 2027"
+ },
+ "the-boardwalk-condos-cali-coast": {
+  "lat": 31.0867418,
+  "lng": 28.1032333,
+  "place": "MAVEN Cali Coast Engineering Office (an office, maybe on site)",
+  "unsure": "Not the project's own listing; added on the owner's word, 2 Jan 2027"
+ },
+ "kynd-cabanas": {
+  "lat": 31.085535,
+  "lng": 28.0819854,
+  "place": "Kynd 01 (a Kynd hotel; same place as Kynd Cabanas?)",
+  "unsure": "Not the project's own listing; added on the owner's word, 2 Jan 2027"
+ },
+ "ras-el-hekma-egypt-modon": {
+  "lat": 31.1182063,
+  "lng": 27.7843504,
+  "place": "Modon Holding office Ras El Hekma (an office in the project zone)",
+  "unsure": "Not the project's own listing; added on the owner's word, 2 Jan 2027"
+ },
+ "marina-waterfront-residences": {
+  "lat": 31.1182063,
+  "lng": 27.7843504,
+  "place": "Modon Holding office Ras El Hekma (an office in the project zone)",
+  "unsure": "Not the project's own listing; added on the owner's word, 2 Jan 2027"
+ },
+ "the-lighthouse-village": {
+  "lat": 31.1182063,
+  "lng": 27.7843504,
+  "place": "Modon Holding office Ras El Hekma (an office in the project zone)",
+  "unsure": "Not the project's own listing; added on the owner's word, 2 Jan 2027"
+ },
+ "wadi-west-ras-el-hekma": {
+  "lat": 31.1182063,
+  "lng": 27.7843504,
+  "place": "Modon Holding office Ras El Hekma (an office in the project zone)",
+  "unsure": "Not the project's own listing; added on the owner's word, 2 Jan 2027"
+ },
+ "yemm-beach-plaza-ras-el-hekma": {
+  "lat": 31.1182063,
+  "lng": 27.7843504,
+  "place": "Modon Holding office Ras El Hekma (an office in the project zone)",
+  "unsure": "Not the project's own listing; added on the owner's word, 2 Jan 2027"
+ },
+ "yemm-boulevard-ras-el-hekma": {
+  "lat": 31.1182063,
+  "lng": 27.7843504,
+  "place": "Modon Holding office Ras El Hekma (an office in the project zone)",
+  "unsure": "Not the project's own listing; added on the owner's word, 2 Jan 2027"
+ },
+ "yemm-links-villas": {
+  "lat": 31.1182063,
+  "lng": 27.7843504,
+  "place": "Modon Holding office Ras El Hekma (an office in the project zone)",
+  "unsure": "Not the project's own listing; added on the owner's word, 2 Jan 2027"
+ },
+ "yemm-views": {
+  "lat": 31.1182063,
+  "lng": 27.7843504,
+  "place": "Modon Holding office Ras El Hekma (an office in the project zone)",
+  "unsure": "Not the project's own listing; added on the owner's word, 2 Jan 2027"
+ },
+ "seavia": {
+  "lat": 31.0788548,
+  "lng": 27.9963244,
+  "place": "La Vista Ras El Hekma (is Seavia inside it?)",
+  "unsure": "Not the project's own listing; added on the owner's word, 2 Jan 2027"
+ },
+ "fanadir-shores": {
+  "lat": 27.4191159,
+  "lng": 33.6701785,
+  "place": "Fanadir Marina (nearby, not the project)",
+  "unsure": "Not the project's own listing; added on the owner's word, 2 Jan 2027"
+ },
+ "wadi-soma": {
+  "lat": 26.8624732,
+  "lng": 33.9908409,
+  "place": "Soma Bay Wadi Jebal (another name; same place?)",
+  "unsure": "Not the project's own listing; added on the owner's word, 2 Jan 2027"
+ },
+ "greens-baywest-valley": {
+  "lat": 26.8624732,
+  "lng": 33.9908409,
+  "place": "Soma Bay Wadi Jebal (another name; same place?)",
+  "unsure": "Not the project's own listing; added on the owner's word, 2 Jan 2027"
+ },
+ "coral-coves": {
+  "lat": 26.887651,
+  "lng": 33.9888135,
+  "place": "Soma Coves (another name; same place?)",
+  "unsure": "Not the project's own listing; added on the owner's word, 2 Jan 2027"
+ },
+ "c9": {
+  "lat": 29.9351601,
+  "lng": 30.8533258,
+  "place": "C09 (an apartment building; is this Centrada's C9?)",
+  "unsure": "Not the project's own listing; added on the owner's word, 2 Jan 2027"
+ },
+ "palmet-6-october": {
+  "lat": 30.0048358,
+  "lng": 31.0363768,
+  "place": "Palm Hills October (is Palmet inside it?)",
+  "unsure": "Not the project's own listing; added on the owner's word, 2 Jan 2027"
+ },
+ "park-valley-lake": {
+  "lat": 30.0321714,
+  "lng": 30.9427424,
+  "place": "\"park valley\" (listed as a villa; the right place?)",
+  "unsure": "Not the project's own listing; added on the owner's word, 2 Jan 2027"
+ },
+ "park-valley-zayed-13": {
+  "lat": 30.0321714,
+  "lng": 30.9427424,
+  "place": "\"park valley\" (listed as a villa; the right place?)",
+  "unsure": "Not the project's own listing; added on the owner's word, 2 Jan 2027"
+ },
+ "alam-al-roum": {
+  "lat": 31.3204886,
+  "lng": 27.360066,
+  "place": "Alam Al Roum by Qatari Diar - Sales Office (a sales office)",
+  "unsure": "Not the project's own listing; added on the owner's word, 2 Jan 2027"
  }
 }
