@@ -361,5 +361,181 @@
       "https://rock-developments.com/wp-content/uploads/2026/12/8.webp",
       "https://rock-developments.com/wp-content/uploads/2026/12/6.webp"
     ]
+  },
+  "aliva-mountain-view-mostakbal-city": {
+    "rev": 1,
+    "source": "https://www.mountainviewegypt.com/projects/aliva (developer's own site; each photo checked by eye, 1 Jan 2027)",
+    "replace_cover": "https://prod-images.nawy.com/processed/compound_image/image/6327/default.webp",
+    "photos": [
+      "https://admin.mountainviewegypt.com/uploads/Project_Cover_Overview_6_96bf9bc2d9.webp",
+      "https://admin.mountainviewegypt.com/uploads/Project_Cover_Overview_3_cbe9eaca60.webp",
+      "https://admin.mountainviewegypt.com/uploads/OV_c2556b20e7.webp"
+    ]
+  },
+  "creekview-2": {
+    "rev": 1,
+    "source": "https://www.mountainviewegypt.com/projects/creekview (developer's own site; each photo checked by eye, 1 Jan 2027)",
+    "replace_cover": "https://prod-images.nawy.com/processed/inventory/compounds/2248/gallery/Screenshot%202026-07-01%20141048/default.webp",
+    "photos": [
+      "https://admin.mountainviewegypt.com/uploads/Creek_Views_LP_Visual_4_46706eb94f.webp",
+      "https://admin.mountainviewegypt.com/uploads/Creek_Views_LP_Visual_6_923d85d2a9.webp",
+      "https://admin.mountainviewegypt.com/uploads/Creek_Views_LP_Visual_7_f366ffe96b.webp"
+    ]
+  },
+  "crysta": {
+    "rev": 1,
+    "source": "https://www.mountainviewegypt.com/projects/crysta (developer's own site; each photo checked by eye, 1 Jan 2027)",
+    "replace_cover": "https://prod-images.nawy.com/processed/compound_image/image/13717/default.webp",
+    "photos": [
+      "https://admin.mountainviewegypt.com/uploads/Beach_Club_3_4f0dcc6642.jpg",
+      "https://admin.mountainviewegypt.com/uploads/Hotel_Mastershot_11zon_f22b1dfd3b.webp",
+      "https://admin.mountainviewegypt.com/uploads/Greek_Hotel_2_11zon_bf0b64c157.webp"
+    ]
+  },
+  "kin-island-crysta": {
+    "rev": 1,
+    "source": "https://www.mountainviewegypt.com/projects/crysta (developer's own site; each photo checked by eye, 1 Jan 2027; Crysta photos; Kin Island is not named on the page)",
+    "replace_cover": "https://prod-images.nawy.com/processed/kinislandcrysta/files/gallery-images/Mountain%20View%20-%20Crysta%20North%20Coast%20-%20Kin%20Island%20-%20E_brochure%20V1_Page_22_Image_0003/default.webp",
+    "photos": [
+      "https://admin.mountainviewegypt.com/uploads/Hotel_Mastershot_11zon_f22b1dfd3b.webp",
+      "https://admin.mountainviewegypt.com/uploads/Beach_Club_3_4f0dcc6642.jpg",
+      "https://admin.mountainviewegypt.com/uploads/Greek_Hotel_2_11zon_bf0b64c157.webp"
+    ]
+  },
+  "evia-mountain-view": {
+    "rev": 1,
+    "source": "https://www.mountainviewegypt.com/projects/evia (developer's own site; each photo checked by eye, 1 Jan 2027)",
+    "replace_cover": "https://prod-images.nawy.com/processed/compound_image/image/5360/default.webp",
+    "photos": [
+      "https://admin.mountainviewegypt.com/uploads/EVIA_MV_Ras_El_Hekma_Hero_223ade2439.webp",
+      "https://admin.mountainviewegypt.com/uploads/2_11zon_f2e9702326.webp",
+      "https://admin.mountainviewegypt.com/uploads/DJI_20240617101953_0029_D_3_11zon_5233f05453.webp",
+      "https://admin.mountainviewegypt.com/uploads/OV_1_45230aa99f.webp"
+    ]
+  },
+  "grand-valleys-kayan-city": {
+    "rev": 1,
+    "source": "https://www.mountainviewegypt.com/projects/grand-valleys (developer's own site; each photo checked by eye, 1 Jan 2027)",
+    "replace_cover": "https://prod-images.nawy.com/processed/compound_image/image/11402/default.webp",
+    "photos": [
+      "https://admin.mountainviewegypt.com/uploads/20250224_MV_Kayan_87_copy33_11zon_ddf6929a0f.webp",
+      "https://admin.mountainviewegypt.com/uploads/Valley_11zon_eb38801baf.webp",
+      "https://admin.mountainviewegypt.com/uploads/2_1_2d3f3d0765.webp"
+    ]
+  },
+  "jirian-mountain-view": {
+    "rev": 1,
+    "source": "https://www.mountainviewegypt.com/projects/jirian (developer's own site; each photo checked by eye, 1 Jan 2027)",
+    "replace_cover": "https://prod-images.nawy.com/processed/compound_image/image/11804/default.webp",
+    "photos": [
+      "https://admin.mountainviewegypt.com/uploads/Nile_House_1_ce3b403fe8.webp",
+      "https://admin.mountainviewegypt.com/uploads/River_Twin_1_2f4a491240.webp",
+      "https://admin.mountainviewegypt.com/uploads/River_Villa_1_c9d0ae0908.webp"
+    ]
+  },
+  "kings-way": {
+    "rev": 1,
+    "source": "https://www.mountainviewegypt.com/projects/kingsway-october (developer's own site; each photo checked by eye, 1 Jan 2027)",
+    "replace_cover": "https://prod-images.nawy.com/processed/compound_image/image/13925/default.webp",
+    "photos": [
+      "https://admin.mountainviewegypt.com/uploads/1_e60e472a19.webp",
+      "https://admin.mountainviewegypt.com/uploads/3_04f33de9c1.webp",
+      "https://admin.mountainviewegypt.com/uploads/2_2134d27440.webp"
+    ]
+  },
+  "lvls-mountain-view": {
+    "rev": 1,
+    "source": "https://www.mountainviewegypt.com/projects/lvls (developer's own site; each photo checked by eye, 1 Jan 2027)",
+    "replace_cover": "https://prod-images.nawy.com/processed/compound_image/image/8522/default.webp",
+    "photos": [
+      "https://admin.mountainviewegypt.com/uploads/Image00004_11zon_7d11132397.webp",
+      "https://admin.mountainviewegypt.com/uploads/2_31021ebb4e.webp",
+      "https://admin.mountainviewegypt.com/uploads/Image00007_8fdfdc867d.webp"
+    ]
+  },
+  "the-beach-top-lvls": {
+    "rev": 1,
+    "source": "https://www.mountainviewegypt.com/projects/lvls (developer's own site; each photo checked by eye, 1 Jan 2027; LVLS photos; The Beach Top is not named on the page)",
+    "replace_cover": "https://prod-images.nawy.com/processed/thebeachtoplvls/files/gallery-images/default.webp",
+    "photos": [
+      "https://admin.mountainviewegypt.com/uploads/Image00007_8fdfdc867d.webp",
+      "https://admin.mountainviewegypt.com/uploads/Image00004_11zon_7d11132397.webp",
+      "https://admin.mountainviewegypt.com/uploads/2_31021ebb4e.webp"
+    ]
+  },
+  "mountain-view-1-1": {
+    "rev": 1,
+    "source": "https://www.mountainviewegypt.com/projects/mountainview1.1 (developer's own site; each photo checked by eye, 1 Jan 2027)",
+    "replace_cover": "https://prod-images.nawy.com/processed/compound_image/image/12822/default.webp",
+    "photos": [
+      "https://admin.mountainviewegypt.com/uploads/IMG_7724_728c1c5085.webp",
+      "https://admin.mountainviewegypt.com/uploads/MV_1_2026_62_4228ca4097.webp"
+    ]
+  },
+  "mountain-view-4": {
+    "rev": 1,
+    "source": "https://www.mountainviewegypt.com/projects/mountain-view-4 (developer's own site; each photo checked by eye, 1 Jan 2027)",
+    "replace_cover": "https://prod-images.nawy.com/processed/compound_image/image/5830/default.webp",
+    "photos": [
+      "https://admin.mountainviewegypt.com/uploads/MV_4_4_4f8cbff544.webp",
+      "https://admin.mountainviewegypt.com/uploads/MV_4_9aacb4cefd.webp",
+      "https://admin.mountainviewegypt.com/uploads/MV_4_1_11zon_c228617b54.webp"
+    ]
+  },
+  "mountain-view-executive-residence-katameya": {
+    "rev": 1,
+    "source": "https://www.mountainviewegypt.com/projects/executive-residence-katameya (developer's own site; each photo checked by eye, 1 Jan 2027)",
+    "replace_cover": "https://prod-images.nawy.com/processed/compound_image/image/2795/default.webp",
+    "photos": [
+      "https://admin.mountainviewegypt.com/uploads/Image00004_7f10fc5ab3.webp",
+      "https://admin.mountainviewegypt.com/uploads/Image00008_11zon_d0e11fdd0a.webp",
+      "https://admin.mountainviewegypt.com/uploads/Image00009_11zon_410ee1c362.webp"
+    ]
+  },
+  "mountain-view-hyde-park": {
+    "rev": 1,
+    "source": "https://www.mountainviewegypt.com/projects/mv-hydepark (developer's own site; each photo checked by eye, 1 Jan 2027)",
+    "replace_cover": "https://prod-images.nawy.com/processed/compound_image/image/48/default.webp",
+    "photos": [
+      "https://admin.mountainviewegypt.com/uploads/Image00004_60_11zon_d416ef4892.webp",
+      "https://admin.mountainviewegypt.com/uploads/Image00001_59_11zon_e8b7472e4a.webp",
+      "https://admin.mountainviewegypt.com/uploads/Image00008_19cf81b179.webp"
+    ]
+  },
+  "mountain-view-icity-new-cairo": {
+    "rev": 1,
+    "source": "https://www.mountainviewegypt.com/projects/icity-new-cairo (developer's own site; each photo checked by eye, 1 Jan 2027)",
+    "replace_cover": "https://prod-images.nawy.com/processed/compound_image/image/12377/default.webp",
+    "photos": [
+      "https://admin.mountainviewegypt.com/uploads/222_11zon_b8b0e0d2cd.webp",
+      "https://admin.mountainviewegypt.com/uploads/Image00007_11zon_9b7c79c42b.webp",
+      "https://admin.mountainviewegypt.com/uploads/11_43_11zon_4bd4e6b4a0.webp"
+    ]
+  },
+  "mountain-view-icity-october": {
+    "rev": 1,
+    "source": "https://www.mountainviewegypt.com/projects/icity-october (developer's own site; each photo checked by eye, 1 Jan 2027)",
+    "replace_cover": "https://prod-images.nawy.com/processed/compound_image/image/3579/default.webp",
+    "photos": [
+      "https://admin.mountainviewegypt.com/uploads/3333_52_11zon_d0c87bd327.webp",
+      "https://admin.mountainviewegypt.com/uploads/Image00001_27c8479cd4.webp"
+    ]
+  },
+  "mountain-view-ras-el-hekma": {
+    "rev": 1,
+    "source": "https://www.mountainviewegypt.com/projects/mv-ras-elhekma (developer's own site; each photo checked by eye, 1 Jan 2027)",
+    "replace_cover": "https://prod-images.nawy.com/processed/compound_image/image/12815/default.webp",
+    "photos": [
+      "https://admin.mountainviewegypt.com/uploads/MV_Sahel_488_8fd3727cbd.webp",
+      "https://admin.mountainviewegypt.com/uploads/Ras_El_Hikma_to_be_added_to_the_gallery_1_206997b98d.webp"
+    ]
+  },
+  "mountain-view-sokhna": {
+    "rev": 1,
+    "source": "https://www.mountainviewegypt.com/projects/mv-sokhna-1 (developer's own site; each photo checked by eye, 1 Jan 2027; the page is MV Sokhna 1)",
+    "replace_cover": "https://prod-images.nawy.com/processed/compound_image/image/546/default.webp",
+    "photos": [
+      "https://admin.mountainviewegypt.com/uploads/Image00001_11zon_94c4b2bc5c.webp"
+    ]
   }
 }

@@ -72,7 +72,8 @@ class Config:
         "prod-images.nawy.com,prod-images.cooingestate.com,"
         "cityedgedevelopments.com,alahlysabbour.com,mercondevelopments.com,"
         "lasirenagroup.com,cms.sodic.com,lavista-developments.com,"
-        "stm.com.eg,backend.marakez.net,rock-developments.com").split(",") if h.strip()]
+        "stm.com.eg,backend.marakez.net,rock-developments.com,"
+        "admin.mountainviewegypt.com").split(",") if h.strip()]
     # Hosts on the list above that answer our server with a refusal (403).
     # The automatic copy does not ask them at all; the button on /admin/images
     # still can. Developers' own sites are added to the list above one by one
